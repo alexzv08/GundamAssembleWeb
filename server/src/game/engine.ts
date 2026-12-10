@@ -19,6 +19,8 @@ import { cloneState, pushLog, withForcedChoices, NeedForcedChoice } from './dama
 import { rollD10, type Rng } from './combat'
 import { NeedDice, manualDice } from './dice'
 import { forfeit } from './victory'
+import { otherPlayer, damagedAllies, responseMatches, responseAbilityOptionsFor } from './queries'
+import type { PendingResponse } from '../types'
 
 export interface ProcessResult {
     success: boolean
@@ -87,7 +89,7 @@ export function processAction(
         if (!pf) return no('No hay ningún movimiento forzado pendiente')
         if (pf.forPlayerId !== playerId) return no('Le toca elegir al rival')
         const to = action.to
-        if (to && !pf.request.options.some(o => o.q === to.q && o.r === to.r)) return no('Ese hex no es válido para el movimiento')
+        if (to && ![...pf.request.options, ...(pf.request.collisions ?? [])].some(o => o.q === to.q && o.r === to.r)) return no('Ese hex no es válido para el movimiento')
         const plans: (HexCoord | null)[][] = []
         for (let i = 0; i <= Math.max(pf.planIndex, pf.plans.length - 1); i++) plans.push([...(pf.plans[i] ?? [])])
         plans[pf.planIndex].push(to)
@@ -125,6 +127,36 @@ function resolve(state: GameState, action: GameAction, playerId: PlayerId, rng: 
     }
 }
 
+// Blitzing Slash / Char Kick: tras moverse, el dueño decide si las usa. Va antes que
+// la ventana del rival (Protective Shot), que espera en la cola: decide primero quien activa.
+function openMoveWindow(s: GameState): void {
+    const m = s.pendingMoved
+    if (!m || s.pendingAttack || s.pendingForcedMove || s.phase === 'finished') return
+    s.pendingMoved = null
+    const unit = s.units[m.unitId]
+    if (!unit?.position) return
+    const window: PendingResponse = { trigger: 'after_move', forPlayerId: unit.playerId, movedUnitId: unit.id, newlyAdjacent: m.newlyAdjacent, dashed: m.dashed }
+    if (responseAbilityOptionsFor(s, unit.playerId, window).length === 0) return
+    if (s.pendingResponse) s.responseQueue = [s.pendingResponse, ...(s.responseQueue ?? [])]
+    s.pendingResponse = window
+}
+
+// "After an allied unit is dealt [Damage]" (Sayla's Encouragement): al acabar la acción,
+// si alguna unidad ha recibido daño fuera de la ventana del ataque, su dueño puede
+// responder (primero el jugador activo). Cada jugador tiene una sola ventana por acción.
+function openDamageWindow(s: GameState): void {
+    if (!s.pendingDamaged?.length || s.pendingResponse || s.pendingAttack || s.pendingForcedMove || s.phase === 'finished') return
+    for (const player of [s.activePlayerId, otherPlayer(s.activePlayerId)]) {
+        const ids = damagedAllies(s, player, s.pendingDamaged)
+        s.pendingDamaged = s.pendingDamaged.filter(id => s.units[id]?.playerId !== player)
+        if (ids.length && s.players[player].tactics.hand.some(c => c.type === 'response' && c.effectData && responseMatches(c.effectData, 'after_damage'))) {
+            s.pendingResponse = { trigger: 'after_damage', forPlayerId: player, damagedUnitIds: ids }
+            return
+        }
+    }
+    s.pendingDamaged = []
+}
+
 function run(state: GameState, action: GameAction, playerId: PlayerId, rng: Rng): ProcessResult {
     const isResponse = action.type === 'PLAY_RESPONSE' || action.type === 'PASS_RESPONSE' ||
         action.type === 'USE_RESPONSE_ABILITY' || action.type === 'SET_AUTO_RESPONSES' || action.type === 'FOLLOW_UP'
@@ -133,6 +165,8 @@ function run(state: GameState, action: GameAction, playerId: PlayerId, rng: Rng)
     const result = applyAction(state, action, playerId, rng)
     if (!result.success || !result.newState) return no(result.error ?? 'Acción no válida')
     let s = result.newState
+    openMoveWindow(s)
+    openDamageWindow(s)
 
     // Si la unidad activa es derrotada durante su activación, esta termina ya
     // (una vez resueltas las ventanas de respuesta pendientes).

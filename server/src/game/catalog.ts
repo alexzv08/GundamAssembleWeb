@@ -67,6 +67,8 @@ export function buildUnit(card: UnitCardJSON, playerId: PlayerId, instance: numb
             name: w.name, range: w.range, strength: w.strength, tlCost: w.tlCost,
             effect: w.effect || undefined, critEffect: w.crit || undefined,
             effectData: w.effectData ?? null, critData: w.critData ?? null, energyCost: w.energyCost,
+            // Plantilla de área ("Range: SP"): sin estos campos el arma atacaría a un solo objetivo
+            ...(w.area ? { area: w.area } : {}), ...(w.areaCells ? { areaCells: w.areaCells } : {}),
         })),
         abilities: card.abilities.map(a => ({
             name: a.name, type: a.type, description: a.effect,

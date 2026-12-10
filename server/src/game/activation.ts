@@ -2,7 +2,8 @@
 // Timeline (TL) System", "Ending a Phase", "Deploying your Units").
 // Las funciones MUTAN el estado recibido y lo devuelven.
 import type { GameState, ActivationState, PlayerId } from '../types'
-import { hexKey, getNeighbors } from './hexGrid'
+import { hexKey } from './hexGrid'
+import { reachableFor } from './queries'
 import { advanceToken, getNextActivation, getCurrentRound, reorderSlotForTie } from './timeline'
 import { reactivateShields, pushLog, drawTactics } from './damage'
 import { collectTokens, applySetupAbilities } from './effects'
@@ -21,25 +22,32 @@ function drawInPlace(state: GameState, playerId: PlayerId, count: number): void 
     drawTactics(state, playerId, count)
 }
 
-// Despliegue: la primera vez que se activa (o tras ser derrotada) la unidad
-// entra en el hex de su Base. Si está ocupado, en el primer hex libre adyacente.
-// Si no hay sitio, hace Energize (2 TL) y sigue en la Reserva.
+// Despliegue ("Deploying your Units"): la primera vez que se activa (o tras ser
+// derrotada) la unidad entra en el hex de su Base. Si la Base está ocupada, entra
+// igualmente "como si estuviera vacía" y lo primero que hace es Advance a un hex
+// legal (activation.mustAdvance). Si tampoco hay adónde avanzar, hace Energize
+// (2 TL) y sigue en la Reserva.
 function deploy(state: GameState, unitId: string): boolean {
     const unit = state.units[unitId]
     const base = state.players[unit.playerId].deployHex
     if (!base) return false
-    const candidates = [base, ...getNeighbors(base)]
-    for (const c of candidates) {
-        const key = hexKey(c)
-        const hex = state.board[key]
-        if (!hex || hex.occupiedBy || hex.garrisonToken || hex.terrain === 'impassable') continue
+    const key = hexKey(base)
+    const hex = state.board[key]
+    if (!hex) return false
+    unit.position = base
+    if (!hex.occupiedBy) {
         hex.occupiedBy = unitId
-        unit.position = c
         pushLog(state, unit.playerId, `${unit.name} se despliega`, 'move', [key])
         collectTokens(state, unitId)
         return true
     }
-    return false
+    if (reachableFor(state, unitId, { kind: 'advance' }).size === 0) {
+        unit.position = null
+        return false
+    }
+    state.activation!.mustAdvance = true
+    pushLog(state, unit.playerId, `${unit.name} se despliega en la Base ocupada y debe hacer Advance`, 'move', [key])
+    return true
 }
 
 export function beginActivation(state: GameState): GameState {

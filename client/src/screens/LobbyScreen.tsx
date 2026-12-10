@@ -30,6 +30,9 @@ interface LobbyScreenProps {
   onJoinRoom: () => void
   onPlayBot: (level: 'facil' | 'normal' | 'dificil' | 'experto') => void
   onCreateMesa: (rivalName: string) => void
+  /** Sandbox de pruebas: unidades de cada bando (solo en desarrollo o con VITE_SANDBOX_ENABLED=1) */
+  onCreateSandbox?: (p1: string[], p2: string[]) => void
+  units?: { cardId: string; name: string; signature?: string; set: string }[]
   maps: { id: string; name: string; description?: string }[]
   mapId: string
   onMapIdChange: (id: string) => void
@@ -42,6 +45,8 @@ interface LobbyScreenProps {
 
 // Modo mesa: desactivado por ahora; se enseña solo con VITE_MESA_ENABLED=1
 const MESA_ENABLED = import.meta.env.VITE_MESA_ENABLED === '1'
+// Sandbox de pruebas: en desarrollo o con VITE_SANDBOX_ENABLED=1
+const SANDBOX_ENABLED = import.meta.env.DEV || import.meta.env.VITE_SANDBOX_ENABLED === '1'
 
 const input: React.CSSProperties = {
   width: '100%', padding: '10px 12px', background: C.bgDeep, border: `1px solid ${C.lineStrong}`,
@@ -53,7 +58,7 @@ const input: React.CSSProperties = {
 export function LobbyScreen({
   user, profile, connected, playerName, onPlayerNameChange, isSearching, lobbyMode, onSetLobbyMode,
   lobbyError, onClearLobbyError, roomInput, onRoomInputChange, showProfile, onShowProfile, onProfileUpdated,
-  onFindMatch, onCancelMatch, onCreateRoom, onJoinRoom, onPlayBot, onCreateMesa, maps, mapId, onMapIdChange, squadSize, onSquadSizeChange,
+  onFindMatch, onCancelMatch, onCreateRoom, onJoinRoom, onPlayBot, onCreateMesa, onCreateSandbox, units = [], maps, mapId, onMapIdChange, squadSize, onSquadSizeChange,
   onSpectate, onListReplays, onOpenReplay,
 }: LobbyScreenProps) {
   const mobile = useIsMobile()
@@ -63,6 +68,10 @@ export function LobbyScreen({
   // Modo mesa: apuntar una partida real y recibir consejos
   const [mesaSetup, setMesaSetup] = useState(false)
   const [rivalName, setRivalName] = useState('')
+  // Sandbox: unidades elegidas para cada bando
+  const [sandboxSetup, setSandboxSetup] = useState(false)
+  const [sbx, setSbx] = useState<{ player1: string[]; player2: string[] }>({ player1: [], player2: [] })
+  const [sbxDemo, setSbxDemo] = useState(false)
   const canPlay = playerName.trim().length > 0 && connected
   const [replays, setReplays] = useState<ReplaySummary[] | null>(null)
   const [loadingReplays, setLoadingReplays] = useState(false)
@@ -143,6 +152,47 @@ export function LobbyScreen({
                 </div>
                 <button onClick={() => setReplays(null)} style={button('ghost')}>Volver</button>
               </div>
+            ) : lobbyMode === 'main' && sandboxSetup ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <span style={{ fontFamily: FONT.display, fontSize: 17, fontWeight: 700 }}>Sandbox de pruebas</span>
+                <span style={{ fontSize: 13, color: C.textSoft, lineHeight: 1.5 }}>
+                  Llevas los dos bandos y puedes cambiarlo todo: posiciones, HP, Upgrades, estados, Timeline, tablero, manos y dados.
+                  Las acciones las valida el motor de verdad.
+                </span>
+                <span style={eyebrow}>Mapa</span>
+                <MapPicker maps={maps} mapId={mapId} onChange={onMapIdChange} />
+                {(['player1', 'player2'] as const).map(side => (
+                  <div key={side} style={{ display: 'flex', flexWrap: 'wrap', gap: 4, alignItems: 'center' }}>
+                    <span style={{ ...eyebrow, color: side === 'player1' ? C.ally : C.enemy, minWidth: 44 }}>{side === 'player1' ? 'Azul' : 'Rojo'}</span>
+                    {sbx[side].length === 0 && <span style={{ fontSize: 12, color: C.textDim }}>sin unidades</span>}
+                    {sbx[side].map((id, i) => (
+                      <button key={i} type="button" onClick={() => setSbx({ ...sbx, [side]: sbx[side].filter((_, j) => j !== i) })}
+                        title="Quitar" style={{ ...button('subtle'), padding: '3px 8px', fontSize: 12 }}>
+                        {units.find(u => u.cardId === id)?.name ?? id} ✕
+                      </button>
+                    ))}
+                  </div>
+                ))}
+                <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12, color: C.textSoft }}>
+                  <input type="checkbox" checked={sbxDemo} onChange={e => setSbxDemo(e.target.checked)} /> Mostrar unidades de la demo
+                </label>
+                <div style={{ maxHeight: 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 3, border: `1px solid ${C.line}`, borderRadius: 8, padding: 6 }}>
+                  {units.filter(u => sbxDemo || !u.cardId.startsWith('DM')).map(u => (
+                    <div key={u.cardId} style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 12.5 }}>
+                      <span style={{ flex: 1 }}>{u.name} <span style={{ color: C.textDim }}>· {u.signature ?? u.cardId}</span></span>
+                      {(['player1', 'player2'] as const).map(side => (
+                        <button key={side} type="button" disabled={sbx[side].length >= 8} onClick={() => setSbx({ ...sbx, [side]: [...sbx[side], u.cardId] })}
+                          style={{ ...button('subtle', sbx[side].length >= 8), padding: '2px 8px', fontSize: 12, color: side === 'player1' ? C.ally : C.enemy }}>
+                          + {side === 'player1' ? 'Azul' : 'Rojo'}
+                        </button>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                <button disabled={!connected || !sbx.player1.length || !sbx.player2.length} onClick={() => onCreateSandbox?.(sbx.player1, sbx.player2)}
+                  style={{ ...button('amber', !connected || !sbx.player1.length || !sbx.player2.length), padding: 12, fontWeight: 600 }}>Empezar</button>
+                <button onClick={() => setSandboxSetup(false)} style={button('ghost')}>Volver</button>
+              </div>
             ) : lobbyMode === 'main' && mesaSetup ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <span style={{ fontFamily: FONT.display, fontSize: 17, fontWeight: 700 }}>Modo mesa</span>
@@ -202,6 +252,10 @@ export function LobbyScreen({
                 {MESA_ENABLED && (
                   <ModeOption disabled={!canPlay} onClick={() => setMesaSetup(true)} icon="▦"
                     title="Modo mesa" text="Juegas en una mesa real: apuntas la partida y el consejero te dice la mejor jugada." />
+                )}
+                {SANDBOX_ENABLED && onCreateSandbox && (
+                  <ModeOption disabled={!connected} onClick={() => setSandboxSetup(true)} icon="⚙"
+                    title="Sandbox de pruebas" text="Llevas los dos bandos y editas la partida para probar reglas, habilidades y cartas." />
                 )}
                 <ModeOption disabled={!canPlay} onClick={() => onSetLobbyMode('private')} icon="⌂"
                   title="Sala privada" text="Crea una sala y comparte el enlace, o únete con un código." />

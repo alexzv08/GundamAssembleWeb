@@ -5,8 +5,8 @@ import type { GameState, PlayerId, HexCoord, AbilityEffect } from '../types'
 import { rollMany, type Rng } from './dice'
 import type { CardEffect, PendingResponse } from '../types/tactics'
 import { hexKey, keyToHex, getNeighbors, gridDistance, checkLineOfSight, findPath } from './hexGrid'
-import { upgradeCount, enemyHexes, moveOptionsFor, rwsDeployHexes, alliedRws, rwsAdjacentTo, isEmptyHex, targetAt } from './queries'
-import { damageUnit, damageAt, destroyGarrison, forceMove, pushLog, drawTactics } from './damage'
+import { upgradeCount, enemyHexes, moveOptionsFor, rwsDeployHexes, alliedRws, rwsAdjacentTo, isEmptyHex, targetAt, withinRange } from './queries'
+import { damageUnit, damageAt, destroyGarrison, forceMove, pushLog, drawTactics, collectAt } from './damage'
 import { advanceToken, retreatToken } from './timeline'
 import { captureObjective } from './victory'
 
@@ -72,7 +72,7 @@ export function getAttackModifiers(
                 if (!unit.position) break
                 const allies = Object.values(state.units).filter(u =>
                     u.id !== unitId && u.playerId === unit.playerId && u.position &&
-                    gridDistance(unit.position!, u.position) <= (d.range ?? 3))
+                    withinRange(state, unit.playerId, unit.position!, u.position, d.range ?? 3))
                 mods.strengthBonus += allies.length * (d.amount ?? 2)
                 break
             }
@@ -96,23 +96,21 @@ function firstAdjacentEnemyUnit(state: GameState, unitId: string): string | null
     return null
 }
 
-// Char Kick: "After this unit Dashes: It deals [Damage 1] to an adjacent enemy."
+// Char Kick ("After this unit Dashes: It deals [Damage 1] to an adjacent enemy.")
+// y Blitzing Slash ("After this unit ends its movement: It deals [Damage 1] to each
+// enemy it moved adjacent to."): el movimiento se apunta en `pendingMoved` y, al
+// acabar la acción, el jugador decide en la ventana after_move (engine.ts).
 export function triggerAfterDash(state: GameState, unitId: string): void {
     const unit = state.units[unitId]
-    for (const a of unit.abilities) {
-        if (a.abilityData?.type !== 'damage_after_dash' || !unit.position) continue
-        const enemy = firstAdjacentEnemyUnit(state, unitId)
-        if (!enemy) continue
-        pushLog(state, unit.playerId, `${a.name}: ${state.units[enemy].name} recibe ${a.abilityData.amount ?? 1} de daño`, 'ability')
-        damageUnit(state, enemy, a.abilityData.amount ?? 1)
-    }
+    if (!unit?.position || !unit.abilities.some(a => a.abilityData?.type === 'damage_after_dash')) return
+    if (state.pendingMoved?.unitId === unitId) state.pendingMoved.dashed = true
+    else state.pendingMoved = { unitId, newlyAdjacent: [], dashed: true }
 }
 
-// Blitzing Slash: "After this unit ends its movement: It deals [Damage 1] to
-// each enemy it moved adjacent to." `before` = hexes enemigos adyacentes al empezar.
+// `before` = hexes enemigos adyacentes al empezar el movimiento.
 export function triggerAfterMove(state: GameState, unitId: string, before: Set<string>): void {
     const unit = state.units[unitId]
-    if (!unit.position || !unit.abilities.some(a => a.abilityData?.type === 'damage_after_move')) return
+    if (!unit.position || !unit.abilities.some(a => a.abilityData?.type === 'damage_after_move' || a.abilityData?.type === 'damage_after_dash')) return
     const newly = getNeighbors(unit.position).map(hexKey).filter(key => {
         if (before.has(key)) return false
         const hex = state.board[key]
@@ -120,10 +118,7 @@ export function triggerAfterMove(state: GameState, unitId: string, before: Set<s
         const isEnemyGarrison = hex?.garrisonToken && hex.garrisonToken.owner !== unit.playerId
         return isEnemyUnit || isEnemyGarrison
     })
-    if (newly.length === 0) return
-    const data = useResponseAbility(state, unitId, 'damage_after_move')
-    if (!data) return
-    for (const key of newly) damageAt(state, key, data.amount ?? 1, unit.playerId)
+    state.pendingMoved = { unitId, newlyAdjacent: newly, dashed: false }
 }
 
 // Habilidades Response automáticas: se usan cuando se cumple su condición. Si
@@ -238,14 +233,7 @@ export function moveUnitTo(state: GameState, unitId: string, to: HexCoord, path:
 
 // Recoger Upgrades / Energy al terminar un movimiento (o desplegar) en su hex.
 export function collectTokens(state: GameState, unitId: string): void {
-    const unit = state.units[unitId]
-    if (!unit?.position) return
-    const hex = state.board[hexKey(unit.position)]
-    const token = hex?.upgradeToken
-    if (!token) return
-    hex.upgradeToken = null
-    gainUpgrade(state, unitId, token.type, token.value || 1)
-    pushLog(state, unit.playerId, `${unit.name} recoge un Upgrade (${token.type})`, 'move', [hexKey(unit.position)])
+    collectAt(state, unitId)
 }
 
 export function abilityMove(state: GameState, unitId: string, amount: number, to: HexCoord | undefined, ignoreEngagement = false): EffectResult {
@@ -356,7 +344,7 @@ export function applyCommandAbility(
         case 'rescue_at_range': {
             if (!unit.position) return fail('La unidad no está en el tablero')
             const entry = Object.entries(state.board).find(([, h]) =>
-                h.garrisonToken?.owner === playerId && gridDistance(unit.position!, h.coord) <= (d.range ?? 3) &&
+                h.garrisonToken?.owner === playerId && withinRange(state, playerId, unit.position!, h.coord, d.range ?? 3) &&
                 (!targetId || h.garrisonToken.id === targetId))
             if (!entry) return fail('No hay Garrisons aliadas a ese alcance')
             rescueGarrison(state, unitId, entry[0])
@@ -393,7 +381,7 @@ export function applyCommandAbility(
         case 'upgrade_ally_choice': {
             const ally = targetId ? state.units[targetId] : null
             if (!unit.position || !ally?.position || ally.playerId !== playerId || ally.id === unitId) return fail('Elige otra unidad aliada')
-            if (gridDistance(unit.position, ally.position) > (d.range ?? 3)) return fail(`Fuera de alcance (${d.range ?? 3})`)
+            if (!withinRange(state, playerId, unit.position, ally.position, d.range ?? 3)) return fail(`Fuera de alcance o sin línea de visión (${d.range ?? 3})`)
             if (ally.upgrades.length > (d.amount ?? 1)) return fail('Ese aliado tiene demasiadas Upgrades')
             if (!pick.choice || !UPGRADE_CHOICES.includes(pick.choice)) return fail('Elige el tipo de Upgrade')
             gainUpgrade(state, ally.id, pick.choice)
@@ -403,7 +391,7 @@ export function applyCommandAbility(
         case 'redistribute_upgrades': {
             const ally = targetId ? state.units[targetId] : null
             if (!unit.position || !ally?.position || ally.playerId !== playerId || ally.id === unitId) return fail('Elige otra unidad aliada')
-            if (gridDistance(unit.position, ally.position) > (d.range ?? 3)) return fail(`Fuera de alcance (${d.range ?? 3})`)
+            if (!withinRange(state, playerId, unit.position, ally.position, d.range ?? 3)) return fail(`Fuera de alcance o sin línea de visión (${d.range ?? 3})`)
             return redistribute(state, unitId, ally.id, pick.choices)
         }
 
@@ -428,7 +416,7 @@ export function applyCommandAbility(
             if (!targetHex) return fail('Elige un hex vacío')
             const key = hexKey(targetHex)
             if (!rwsDeployHexes(state, unitId, d.range ?? 3).includes(key)) return fail('Ese hex no está vacío o está fuera de alcance')
-            placeRws(state, rws.id, targetHex)
+            placeRws(state, rws.id, targetHex, targetId)
             return ok
         }
 
@@ -460,7 +448,7 @@ export function applyCardEffect(
         const t = state.units[targetId]
         if (!t?.position || t.playerId === playerId) return fail('Objetivo no válido')
         if (!unit.position) return fail('La unidad no está en el tablero')
-        if (gridDistance(unit.position, t.position) > range) return fail(`Fuera de alcance (${range})`)
+        if (!withinRange(state, playerId, unit.position, t.position, range)) return fail(`Fuera de alcance o sin línea de visión (${range})`)
         return null
     }
 
@@ -576,7 +564,7 @@ export function applyCardEffect(
                 return fail(`La unidad activa debe tener el rasgo ${effect.requiresActiveTrait}`)
             }
             for (const enemy of Object.values(state.units)) {
-                if (enemy.playerId !== playerId && enemy.position && gridDistance(unit.position, enemy.position) <= (effect.range ?? 3)) {
+                if (enemy.playerId !== playerId && enemy.position && withinRange(state, playerId, unit.position, enemy.position, effect.range ?? 3)) {
                     addStatus(state, enemy.id, effect.status ?? 'disarm')
                 }
             }
@@ -600,7 +588,7 @@ export function applyCardEffect(
             const pos = state.units[unitId].position
             if (res.success && effect.thenStatus && pos) {
                 for (const enemy of Object.values(state.units)) {
-                    if (enemy.playerId !== playerId && enemy.position && gridDistance(pos, enemy.position) <= (effect.thenRange ?? 2)) {
+                    if (enemy.playerId !== playerId && enemy.position && withinRange(state, playerId, pos, enemy.position, effect.thenRange ?? 2)) {
                         addStatus(state, enemy.id, effect.thenStatus)
                     }
                 }
@@ -612,7 +600,7 @@ export function applyCardEffect(
             // Breaker Sweep: "destroys up to 2 Upgrades on an enemy unit within [Range 2]"
             const t = targetId ? unitById(state, targetId) : null
             if (!unit.position || !t?.position || t.playerId === playerId) return fail('Elige un enemigo')
-            if (gridDistance(unit.position, t.position) > (effect.range ?? 2)) return fail(`Fuera de alcance (${effect.range ?? 2})`)
+            if (!withinRange(state, playerId, unit.position, t.position, effect.range ?? 2)) return fail(`Fuera de alcance o sin línea de visión (${effect.range ?? 2})`)
             destroyUpgrade(state, t.id, 'any', effect.amount ?? 2)
             return ok
         }
@@ -622,7 +610,8 @@ export function applyCardEffect(
             if ((state.players[playerId].garrisonsDefeated ?? 0) < (effect.threshold ?? 3)) {
                 return fail(`Necesitas haber derrotado ${effect.threshold ?? 3} Garrisons`)
             }
-            if (state.activation) state.activation.strengthBonus += effect.strength ?? 4
+            // "[Before Attack Roll] ... the attacker gains [Strength +4] this attack": solo el siguiente ataque
+            if (state.activation) state.activation.nextAttackStrength = (state.activation.nextAttackStrength ?? 0) + (effect.strength ?? 4)
             return ok
         }
 
@@ -654,7 +643,8 @@ export function applyCardEffect(
             // choices = ["rwsId=q,r", ...] con todas las RWS del tablero
             const onBoard = Object.values(state.rws ?? {}).filter(r => r.position)
             if (onBoard.length === 0) return fail('No hay RWS en el tablero')
-            const dest = new Map((pick.choices ?? []).map(c => c.split('=') as [string, string]))
+            const dest = new Map((pick.choices ?? []).filter(c => c.includes('=')).map(c => c.split('=') as [string, string]))
+            const hits = new Map((pick.choices ?? []).filter(c => c.includes('>')).map(c => c.split('>') as [string, string]))
             if (dest.size !== onBoard.length || onBoard.some(r => !dest.has(r.id))) return fail('Elige un hex para cada RWS del tablero')
             if (new Set(dest.values()).size !== dest.size) return fail('Cada RWS necesita un hex distinto')
             const saved = onBoard.map(r => [r.id, r.position] as const)
@@ -666,20 +656,33 @@ export function applyCardEffect(
                 }
                 state.rws[id].position = keyToHex(key)
             }
-            // Todas se mueven antes de hacer daño (Q&A 46)
+            // Todas se mueven antes de hacer daño (Q&A 46); cada una daña a la unidad
+            // enemiga adyacente elegida ("rwsId>unitId") o, sin elección, a la primera
             for (const r of onBoard) {
-                const enemy = getNeighbors(r.position!).map(hexKey).map(k => targetAt(state, k, playerId)).find(t => t?.kind === 'unit')
-                if (enemy) damageUnit(state, enemy.id, 1)
+                const near = getNeighbors(r.position!).map(hexKey).map(k => targetAt(state, k, playerId)).filter(t => t?.kind === 'unit').map(t => t!.id)
+                const chosen = hits.get(r.id)
+                if (chosen && !near.includes(chosen)) {
+                    for (const [rid, pos] of saved) state.rws[rid].position = pos
+                    return fail(`${state.rws[r.id].name}: esa unidad no está adyacente`)
+                }
+                const id = chosen ?? near[0]
+                if (id) damageUnit(state, id, 1)
             }
             return ok
         }
 
         // ── Cartas de RWS ──
         case 'rws_damage': {
-            // Drone Assault: cada RWS aliada hace [Damage 1] a un enemigo adyacente
+            // Drone Assault: "Each allied RWS deals [Damage 1] to an adjacent enemy."
+            // choices = ["rwsId=hex", ...] (el enemigo puede ser unidad, Garrison o RWS);
+            // sin elección, la primera unidad adyacente
+            const picks = new Map((pick.choices ?? []).map(c => c.split('=') as [string, string]))
             for (const r of alliedRws(state, playerId)) {
-                const enemy = getNeighbors(r.position!).map(hexKey).map(k => targetAt(state, k, playerId)).find(t => t?.kind === 'unit')
-                if (enemy) damageUnit(state, enemy.id, effect.amount ?? 1)
+                const near = getNeighbors(r.position!).map(hexKey).filter(k => targetAt(state, k, playerId))
+                const chosen = picks.get(r.id)
+                if (chosen !== undefined && chosen !== '' && !near.includes(chosen)) return fail(`${r.name}: ese hex no tiene un enemigo adyacente`)
+                const key = chosen !== undefined ? chosen : near.find(k => targetAt(state, k, playerId)?.kind === 'unit') ?? near[0]
+                if (key) damageAt(state, key, effect.amount ?? 1, playerId)
             }
             return ok
         }
@@ -746,9 +749,12 @@ export function applyCardEffect(
             // "takes an [Energy] and 1 Upgrade from a unit within [Range 3]"
             const t = targetId ? unitById(state, targetId) : null
             if (!unit.position || !t?.position || t.id === unitId) return fail('Elige otra unidad')
-            if (gridDistance(unit.position, t.position) > (effect.range ?? 3)) return fail(`Fuera de alcance (${effect.range ?? 3})`)
+            if (!withinRange(state, playerId, unit.position, t.position, effect.range ?? 3)) return fail(`Fuera de alcance o sin línea de visión (${effect.range ?? 3})`)
+            // choice = tipo de Upgrade que se lleva (attack / movement / shield); sin elección, la primera
+            const idx = pick.choice ? t.upgrades.findIndex(u => u.type === pick.choice) : 0
+            if (pick.choice && idx === -1) return fail('Esa unidad no tiene una Upgrade de ese tipo')
             if (t.energy > 0) { t.energy -= 1; unit.energy += 1 }
-            const up = t.upgrades.shift()
+            const [up] = t.upgrades.splice(idx, 1)
             if (up) unit.upgrades.push(up.type === 'shield' ? { ...up, active: true } : up)
             return ok
         }
@@ -807,6 +813,14 @@ export function applyResponseCardEffect(
             return ok
         }
 
+        case 'gain_energy': {
+            // Sayla's Encouragement tras daño fuera de un ataque: la unidad aliada dañada gana Energy
+            const id = (context.damagedUnitIds ?? []).find(d => state.units[d]?.playerId === playerId && state.units[d].position)
+            if (!id) return fail('Ninguna unidad aliada ha recibido daño')
+            state.units[id].energy += effect.amount ?? 2
+            return ok
+        }
+
         case 'damage_on_adjacent_enemy': {
             const moved = context.movedUnitId ? state.units[context.movedUnitId] : null
             if (!moved?.position) return fail('La unidad enemiga ya no está en el tablero')
@@ -834,13 +848,15 @@ export function hasAbilityType(state: GameState, unitId: string, type: string): 
 
 // Coloca (o recoloca) una RWS. Iśvara B Type "Beam Saber Drones": al
 // desplegarse o recolocarse hace [Damage 1] a una unidad enemiga adyacente.
-export function placeRws(state: GameState, rwsId: string, to: HexCoord): void {
+export function placeRws(state: GameState, rwsId: string, to: HexCoord, targetId?: string): void {
     const rws = state.rws[rwsId]
     rws.position = to
     pushLog(state, rws.owner, `${rws.name} se despliega en (${to.q},${to.r})`, 'ability', [hexKey(to)])
     if (rws.kind === 'isvara') {
-        const enemy = getNeighbors(to).map(hexKey).map(k => targetAt(state, k, rws.owner)).find(t => t?.kind === 'unit')
-        if (enemy) damageUnit(state, enemy.id, 1)
+        // "Deal [Damage 1] to an adjacent enemy unit": la elegida (targetId) o la primera
+        const near = getNeighbors(to).map(hexKey).map(k => targetAt(state, k, rws.owner)).filter(t => t?.kind === 'unit').map(t => t!.id)
+        const id = targetId && near.includes(targetId) ? targetId : near[0]
+        if (id) damageUnit(state, id, 1)
     }
 }
 

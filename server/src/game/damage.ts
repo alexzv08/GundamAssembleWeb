@@ -4,7 +4,7 @@
 import type { GameState, PlayerId, HexCoord, ForcedMoveRequest } from '../types'
 import { hexKey, keyToHex, getNeighbors, gridDistance } from './hexGrid'
 import { advanceToken, getCurrentRound } from './timeline'
-import { otherPlayer, upgradeCount, rwsAt } from './queries'
+import { otherPlayer, upgradeCount, rwsAt, baseOwnerAt } from './queries'
 
 export function cloneState(state: GameState): GameState {
     return structuredClone(state)
@@ -82,6 +82,11 @@ export function damageUnit(state: GameState, unitId: string, amount: number, opt
     }
 
     unit.currentHp = Math.max(0, unit.currentHp - dealt)
+    // Para "After an allied unit is dealt [Damage]" (Sayla's Encouragement): cualquier daño
+    if (dealt > 0) {
+        state.pendingDamaged ??= []
+        if (!state.pendingDamaged.includes(unitId)) state.pendingDamaged.push(unitId)
+    }
     if (unit.currentHp <= 0 && preventDefeat(state, unitId)) return { dealt, defeated: false }
     if (unit.currentHp <= 0) {
         defeatUnit(state, unitId)
@@ -176,7 +181,23 @@ export function withForcedChoices<T>(plans: (HexCoord | null)[][] | null, fn: ()
 
 function isFreeForForcedMove(state: GameState, k: string, fromElevation: number): boolean {
     const h = state.board[k]
-    return !!h && !h.occupiedBy && !h.garrisonToken && !rwsAt(state, k) && h.terrain !== 'impassable' && h.elevation <= fromElevation
+    return !!h && !h.occupiedBy && !h.garrisonToken && !rwsAt(state, k) && h.terrain !== 'impassable' &&
+        h.elevation <= fromElevation && baseOwnerAt(state, k) === null
+}
+
+// Recoger el Upgrade o la Energy del hex donde la unidad termina un movimiento
+// (también Push, Pull o desplazamientos de efectos: "ends any movement action").
+export function collectAt(state: GameState, unitId: string): void {
+    const unit = state.units[unitId]
+    if (!unit?.position) return
+    const key = hexKey(unit.position)
+    const token = state.board[key]?.upgradeToken
+    if (!token) return
+    state.board[key].upgradeToken = null
+    const n = token.value || 1
+    if (token.type === 'energy') unit.energy += n
+    else for (let i = 0; i < n; i++) unit.upgrades.push(token.type === 'shield' ? { type: 'shield', value: 1, active: true } : { type: token.type, value: 1 })
+    pushLog(state, unit.playerId, `${unit.name} recoge un Upgrade (${token.type})`, 'move', [key])
 }
 
 // Hexes a los que puede ir la unidad en el siguiente paso (vacío si no puede moverse)
@@ -202,42 +223,53 @@ export function forceMove(
 ): void {
     const ctx = forcedCtx
     const planIndex = ctx ? ctx.index++ : -1
+    let moved = false
     for (let i = 0; i < hexes; i++) {
         const unit = state.units[unitId]
         if (!unit?.position) return
         const curKey = hexKey(unit.position)
         const curHex = state.board[curKey]
         const { candidates, free } = forcedMoveCandidates(state, sourceKey, unitId, mode)
-        if (candidates.length === 0) return
+        if (candidates.length === 0) break
+        const same = (a: HexCoord, b: HexCoord) => a.q === b.q && a.r === b.r
+        const collisions = candidates.filter(c => !free.some(f => same(f, c)))
 
-        if (free.length) {
-            let to: HexCoord = free[0]
-            if (ctx) {
-                const plan = ctx.plans[planIndex] ?? []
-                if (plan.length <= i) {
-                    throw new NeedForcedChoice({ unitId, mode, sourceKey, step: i + 1, total: hexes, options: free }, byPlayer, planIndex)
-                }
-                const chosen = plan[i]
-                if (chosen === null) return   // el jugador decide parar aquí
-                to = free.find(n => n.q === chosen.q && n.r === chosen.r) ?? free[0]
+        // Quien empuja elige: un hex libre, chocar contra uno bloqueado (el ejemplo
+        // del Knuckle Shield en el reglamento) o parar (Q&A 7). Sin contexto de
+        // elección (tests, llamadas directas) se mueve al primer hex libre o, si no
+        // hay, choca.
+        let to: HexCoord = free[0] ?? candidates[0]
+        if (ctx) {
+            const plan = ctx.plans[planIndex] ?? []
+            if (plan.length <= i) {
+                throw new NeedForcedChoice({ unitId, mode, sourceKey, step: i + 1, total: hexes, options: free, collisions }, byPlayer, planIndex)
             }
-            const k = hexKey(to)
+            const chosen = plan[i]
+            if (chosen === null) break   // el jugador decide parar aquí
+            to = candidates.find(n => same(n, chosen)) ?? to
+        }
+
+        if (free.some(f => same(f, to))) {
             curHex.occupiedBy = null
-            state.board[k].occupiedBy = unitId
+            state.board[hexKey(to)].occupiedBy = unitId
             unit.position = to
+            moved = true
             continue
         }
 
-        // Colisión
-        const blockedKey = hexKey(candidates[0])
+        // Colisión: con terreno o una estructura recibe 2 la unidad; con otra
+        // unidad, Garrison o RWS reciben 2 todos los implicados.
+        const blockedKey = hexKey(to)
         const blocked = state.board[blockedKey]
-        if (blocked && (blocked.occupiedBy || blocked.garrisonToken || rwsAt(state, blockedKey))) {
+        if (blocked && baseOwnerAt(state, blockedKey) === null && (blocked.occupiedBy || blocked.garrisonToken || rwsAt(state, blockedKey))) {
             damageAt(state, blockedKey, 2, byPlayer)
         }
+        if (moved) collectAt(state, unitId)
         damageUnit(state, unitId, 2)
         pushLog(state, byPlayer, `${unit.name} colisiona (2 de daño)`, 'attack', [curKey])
         return
     }
+    if (moved) collectAt(state, unitId)
 }
 
 // ─── ROBAR CARTAS ─────────────────────────────────────────────────────────────

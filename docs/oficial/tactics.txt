@@ -1,0 +1,1302 @@
+DX01-T01
+
+Last Shooting
+Effect Type
+response
+Signature Tag
+Committed to the End
+Trait
+-
+Effect
+Beam Rifle
+When Gundam would be defeated by an attacker, before returning it to your Reserve, make this attack.
+Critical
+[Damage +5].
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T02
+
+Cowardly Reflex
+Effect Type
+response
+Signature Tag
+Bastion of Fire
+Trait
+-
+Effect
+After an enemy ends its movement within [Range 3] of Guncannon: Guncannon Moves 3.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T03
+
+Dig In
+Effect Type
+command
+Signature Tag
+Long-Range Support
+Trait
+-
+Effect
+Guntank captures an Objective it is on or adjacent to. Then, it makes an additional Quadruple Bop Missile attack at [Timeline 1].
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T04
+
+Bold Stand
+Effect Type
+response
+Signature Tag
+Federation Backbone
+Trait
+-
+Effect
+[Before Attack Roll] GM may use Challenge on units within [Range 4] this attack. GM is dealt [Damage -2] this attack.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T05
+
+Ball Reinforcements
+Effect Type
+command
+Signature Tag
+Tactical Pod
+Trait
+-
+Effect
+Add a Ball Reinforcement to your Reserve and place its [Timeline] token at the end of the next round. After it is defeated, remove both the unit and its [Timeline] token from the game.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T06
+
+Federation Advance
+Effect Type
+command
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+Each allied Earth Federation unit Moves 1, ignoring Engagement and terrain penalties. Your active unit's next attack this activation gains [Strength +2].
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T07
+
+Pin Down
+Effect Type
+command
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+Your active unit applies [Slow] to an enemy unit within [Range 2]. Then, your active unit and each other allied unit within [Range 2] of that unit gains [Energy 1].
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T08
+
+Three Man Team
+Effect Type
+command
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+Your allied (RX-78-2) Gundam, (RX-77-2) Guncannon, and (RX-75) Guntank may each make an additional [Timeline 2] attack at [Timeline 1].
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T09
+
+White Base Support
+Effect Type
+command
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+An allied Garrison Moves 2. Then, if it is adjacent to an allied unit, that unit Rescues it. If you've Rescued 3 or more Garrisons, draw 1 card.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T10
+
+Federation Fire
+Effect Type
+response
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+[Before Attack Roll] The attacking Earth Federation unit gains [Strength +4] this attack.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T11
+
+Federation Shield
+Effect Type
+response
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+[After Attack Roll] An allied Earth Federation defender is dealt [Damage -2] this attack and gains 1 [Shield] Upgrade.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T12
+
+Formation Defense
+Effect Type
+response
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+[After Attack Roll] Each defender is dealt [Damage -3] this attack.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T13
+
+Contest Ground
+Effect Type
+command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit contests an Objective it is on or adjacent to.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T14
+
+Patch System
+Effect Type
+command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit Repairs [Damage 2] and removes all status effects.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T15
+
+Defensive Matrix
+Effect Type
+response
+Signature Tag
+-
+Trait
+-
+Effect
+[After Attack Roll] If this attack is [Timeline 3] or less, it deals [Damage -4].
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T16
+
+Veteran Swing
+Effect Type
+response
+Signature Tag
+Early Prototype
+Trait
+-
+Effect
+[After Attack Roll] If Zaku I is attacking, set 1 die to a [Crit]. Increase collision [Damage] dealt by it this activation by 1.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T17
+
+Three-Pronged Assault
+Effect Type
+attack
+Signature Tag
+Charging Bulwark
+Trait
+-
+Effect
+Bazooka
+[After Combat Damage] Each other allied unit within [Range 3] of this unit Moves 2 towards the target, then may make an attack against the target.
+Critical
+[Damage +2].
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T18
+
+Dominion of Zeong
+Effect Type
+command
+Signature Tag
+Zeon's Final Weapon
+Trait
+-
+Effect
+Zeong deals [Damage 1] to each enemy within [Range 3].
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T19
+
+Minefield Cascade
+Effect Type
+command
+Signature Tag
+Minefield Architect
+Trait
+-
+Effect
+Up to two allied Space Mines Move 1 ignoring terrain penalties. Then, Detonate any number of allied Space Mines.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T20
+
+Oggo Reinforcements
+Effect Type
+command
+Signature Tag
+Last Reserves
+Trait
+-
+Effect
+Add an Oggo Reinforcement to your Reserve and place its [Timeline] token at the end of the next round. After it is defeated, remove both the unit and its [Timeline] token from the game.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T21
+
+Clean Shot
+Effect Type
+command
+Signature Tag
+-
+Trait
+Zeon
+Effect
+Your active unit deals [Damage 1] to an enemy unit within [Range 3]. If this defeats it, draw 1 card.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T22
+
+Guerrilla Tactics
+Effect Type
+command
+Signature Tag
+-
+Trait
+Zeon
+Effect
+An allied Garrison Moves 2. Then, it deals [Damage 2] to an adjacent enemy.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T23
+
+Through the Debris
+Effect Type
+command
+Signature Tag
+-
+Trait
+Zeon
+Effect
+Your active Zeon unit's next attack this activation gains [Strength +2] and ignores Line of Sight.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T24
+
+Zeonic Devotion
+Effect Type
+command
+Signature Tag
+-
+Trait
+Zeon
+Effect
+Each allied Zeon unit deals [Damage 1] to an enemy within [Range 2].
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T25
+
+Colony Suppression
+Effect Type
+response
+Signature Tag
+-
+Trait
+Zeon
+Effect
+After an enemy unit is dealt non-combat [Damage]: [Fracture] and [Slow] it.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T26
+
+Zaku Ambush Tactics
+Effect Type
+response
+Signature Tag
+-
+Trait
+Zeon
+Effect
+After an enemy ends its movement within [Range 3] of an allied Zeon unit: That allied unit makes an attack against that enemy.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T27
+
+Zeon Fortification
+Effect Type
+response
+Signature Tag
+-
+Trait
+Zeon
+Effect
+[After Attack Roll] A defender is dealt [Damage -2] this attack. Then, if it survives this attack, it deals [Damage 2] to the attacker.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T28
+
+Focus
+Effect Type
+command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit gains [Energy 1].
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T29
+
+Shoulder Bash
+Effect Type
+command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit Pushes 2 an adjacent enemy.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T30
+
+Underdog Strike
+Effect Type
+response
+Signature Tag
+-
+Trait
+-
+Effect
+[Before Attack Roll] The attacker gains [Strength +4] this attack if it is worth fewer VP than any defenders.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T31
+
+Hyperspeed
+Effect Type
+command
+Signature Tag
+Committed to the End
+Trait
+Earth Federation
+Effect
+Gundam's Hyper Bazooka costs [Timeline -3] this activation (min. 1).
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T32
+
+Amuro's Guidance
+Effect Type
+command
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+Two allied Evacuation Launches Move 2. Then, draw 1 card.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T33
+
+N Field Assault
+Effect Type
+command
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+Your active unit gains 1 Upgrade of your choice. If you control the Vantage Point, that unit gains 1 Upgrade of each type instead.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T34
+
+Casval's Vengeance
+Effect Type
+command
+Signature Tag
+Zeon's Final Weapon
+Trait
+Zeon
+Effect
+Zeong Moves 2. If Zeong is adjacent to Kycilia's Command Post and it is Phase 2, remove Kycilia's Command Post from the battlefield and gain 10 VP.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T35
+
+Kycilia's Final Stand
+Effect Type
+command
+Signature Tag
+-
+Trait
+Zeon
+Effect
+Deal [Damage 1] to up to two enemy units within [Range 3] of an Objective you control. If Kycilia's Command Post is still on the battlefield, draw 1 card.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-T36
+
+N Field Defense
+Effect Type
+response
+Signature Tag
+-
+Trait
+Zeon
+Effect
+When an allied unit redeploys: It redeploys on or adjacent to the Vantage Point.
+Critical
+-
+Where to get it
+DELUXE SET 01 [DX01]
+
+EX01-T01
+
+Psycho-Frame Overload
+Effect Type
+command
+Signature Tag
+Laplace's Guardian
+Trait
+-
+Effect
+Unicorn Gundam deals [Damage] equal to the number of Upgrades on it to an enemy within [Range 2].
+Critical
+-
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+EX01-T02
+
+Critical Rescue
+Effect Type
+command
+Signature Tag
+Petite Mobile Suit
+Trait
+-
+Effect
+Torohachi Moves 5. After it ends its movement,it Rescues each allied Garrison it moved adjacent to.
+Critical
+-
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+EX01-T03
+
+Swift Appropriation
+Effect Type
+command
+Signature Tag
+Rapid Response
+Trait
+-
+Effect
+Delta Plus takes [Energy 1] and 1 Upgrade from a unit within [Range 3].
+Critical
+-
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+EX01-T04
+
+Full System Burn
+Effect Type
+command
+Signature Tag
+-
+Trait
+Londo Bell
+Effect
+Your active Londo Bell unit gains [Speed +3] and Hover this activation.
+Critical
+-
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+EX01-T05
+
+On-Site Integration
+Effect Type
+command
+Signature Tag
+-
+Trait
+Londo Bell
+Effect
+Your active unit gains 1 Upgrade of your choice.
+Critical
+-
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+EX01-T06
+
+Salvage Systems
+Effect Type
+command
+Signature Tag
+-
+Trait
+Londo Bell
+Effect
+Your active unit Repairs [Damage 3]. Then,if it has full HP,it gains [Energy 1].
+Critical
+-
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+EX01-T07
+
+Special OPs
+Effect Type
+command
+Signature Tag
+-
+Trait
+Londo Bell
+Effect
+Up to three of your Londo Bell units on the battlefield gain 1 different Upgrade of your choice.
+Critical
+-
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+EX01-T08
+
+Target Reacquisition
+Effect Type
+response
+Signature Tag
+-
+Trait
+Londo Bell
+Effect
+[After Attack Roll] Reroll any number of misses. If you reroll 3 or more misses,draw 1 card.
+Critical
+-
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+EX01-T09
+
+Grunt's Guard
+Effect Type
+response
+Signature Tag
+-
+Trait
+-
+Effect
+[After Attack Roll] A defender is dealt [Damage -4] this attack if it is worth less VP than the attacker.
+Critical
+-
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+EX02-T01
+
+Bit Assault
+Effect Type
+command
+Signature Tag
+Protective Heroine
+Trait
+-
+Effect
+Gundam Aerial repositions all ally and enemy Remote Weapon Systems onto any empty hexes on the battlefield. Each RWS deals [Damage 1] to an enemy unit adjacent to it.
+Critical
+-
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+EX02-T02
+
+Cold Silence
+Effect Type
+command
+Signature Tag
+Silent Hunter
+Trait
+-
+Effect
+All enemy units adjacent to Gundam Pharact's Corax move up 1 [Timeline].
+Critical
+-
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+EX02-T03
+
+Iśvara Assault
+Effect Type
+command
+Signature Tag
+Frontline Duelist
+Trait
+-
+Effect
+Reposition Darilbalde to a hex adjacent to its Iśvara B Type. Darilbalde's attacks deal [Damage +2] this activation.
+Critical
+-
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+EX02-T04
+
+Dismantle
+Effect Type
+command
+Signature Tag
+-
+Trait
+Asticassia
+Effect
+Your active unit destroys all Upgrades on an enemy unit adjacent to an allied RWS.
+Critical
+-
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+EX02-T05
+
+Drone Assault
+Effect Type
+command
+Signature Tag
+-
+Trait
+Asticassia
+Effect
+Each allied RWS deals [Damage 1] to an adjacent enemy.
+Critical
+-
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+EX02-T06
+
+Interference Pattern
+Effect Type
+command
+Signature Tag
+-
+Trait
+Asticassia
+Effect
+Your active Asticassia unit applies [Disarm] to each enemy unit within [Range 3].
+Critical
+-
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+EX02-T07
+
+BIT Shield
+Effect Type
+response
+Signature Tag
+-
+Trait
+Asticassia
+Effect
+[After Attack Roll] A defender is dealt [Damage -3] this attack and an additional [Damage -1] for each allied RWS within [Range 2].
+Critical
+-
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+EX02-T08
+
+Linked Strike
+Effect Type
+response
+Signature Tag
+-
+Trait
+Asticassia
+Effect
+[Before Attack Roll] The attacker gains [Strength +3] this attack and an additional [Strength +1] for each allied RWS adjacent to the target.
+Critical
+-
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+EX02-T09
+
+Interception
+Effect Type
+response
+Signature Tag
+-
+Trait
+-
+Effect
+[Before Attack Roll] An allied unit gains Challenge this attack. (If this unit is not defending,swap it with a defending ally within [Range 2]. This unit becomes the defender.)
+Critical
+-
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+PA01-T01
+
+Protective Shot
+Effect Type
+response
+Signature Tag
+Elite Mobile Suit
+Trait
+-
+Effect
+After an enemy ends its movement within [Range 3] of this unit: Gundam immediately makes a Beam Rifle attack at [Timeline 1] against it.
+Critical
+-
+Where to get it
+PAINT PACK 01 [PA01]
+
+PA01-T02
+
+All In
+Effect Type
+command
+Signature Tag
+In Position
+Trait
+-
+Effect
+Guncannon makes an additional 240mm Low-Recoil Cannon attack at [Timeline 0].
+Critical
+-
+Where to get it
+PAINT PACK 01 [PA01]
+
+PA01-T03
+
+Bulwark Siege
+Effect Type
+command
+Signature Tag
+Battlefield Bombarder
+Trait
+-
+Effect
+Guntank Moves 2. Then,it applies [Fracture] to each enemy unit within [Range 2].
+Critical
+-
+Where to get it
+PAINT PACK 01 [PA01]
+
+PA01-T04
+
+Formative Strength
+Effect Type
+response
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+[Before Attack Roll] The attacker gains [Accuracy +2] and [Strength +2] this attack if it is within [Range 3] of another allied unit.
+Critical
+-
+Where to get it
+PAINT PACK 01 [PA01]
+
+PA01-T05
+
+Sayla's Encouragement
+Effect Type
+response
+Signature Tag
+-
+Trait
+Earth Federation
+Effect
+After an allied unit is dealt [Damage]: It gains [Energy 2].
+Critical
+-
+Where to get it
+PAINT PACK 01 [PA01]
+
+PA01-T06
+
+Breaker Sweep
+Effect Type
+command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit destroys up to 2 Upgrades on an enemy unit within [Range 2].
+Critical
+-
+Where to get it
+PAINT PACK 01 [PA01]
+
+PA01-T07
+
+Systematic Elimination
+Effect Type
+command
+Signature Tag
+-
+Trait
+-
+Effect
+[Before Attack Roll] If you've defeated 3 or more Garrisons,the attacker gains [Strength +4] this attack.
+Critical
+-
+Where to get it
+PAINT PACK 01 [PA01]
+
+PA01-T08
+
+Counter Attack
+Effect Type
+response
+Signature Tag
+-
+Trait
+-
+Effect
+[After Combat Damage] If the allied defender survives,it makes an attack against the attacking enemy unit at [Timeline -1].
+Critical
+-
+Where to get it
+PAINT PACK 01 [PA01]
+
+PA01-T09
+
+Interference
+Effect Type
+response
+Signature Tag
+-
+Trait
+-
+Effect
+[Before Attack Roll] The attacker gets [Accuracy -2] this attack.
+Critical
+-
+Where to get it
+PAINT PACK 01 [PA01]
+
+ST01-T01
+
+Epic Shot
+Effect Type
+Attack
+Signature Tag
+Legendary Hero
+Trait
+-
+Effect
+Beam Rifle
+[Strength +2] for each other allied unit within [Range 3].
+Critical
+[Damage +2].
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T02
+
+Sacrificial Overload
+Effect Type
+Response
+Signature Tag
+Wing of Destruction
+Trait
+-
+Effect
+[After Combat Damage] If Wing Gundam Zero attacked,deal [Damage 2] to it and to each target.
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T03
+
+Iron-Blooded Tenacity
+Effect Type
+Response
+Signature Tag
+Final Stand
+Trait
+-
+Effect
+When Gundam Barbatos Lupus Rex would be defeated: Set its HP to 1 instead. It Moves 2 and makes a Rex Claws attack at [Timeline 0].
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T04
+
+Armor Shatter
+Effect Type
+Command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit [Fractures] an adjacent enemy unit.
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T05
+
+Field Engineers
+Effect Type
+Command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit Repairs [Damage 4].
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T06
+
+Hero's Might
+Effect Type
+Command
+Signature Tag
+-
+Trait
+-
+Effect
+If you've Rescued 3 or more Garrisons,your active unit gains [Energy 2].
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T07
+
+Thrust Boosters
+Effect Type
+Command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit gains 1 [Speed] Upgrade.
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T08
+
+Breaking Blow
+Effect Type
+Response
+Signature Tag
+-
+Trait
+-
+Effect
+[Before Attack Roll] The attacker gains [Strength +2] this attack. Destroy 1 Upgrade on each of the targets.
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T09
+
+Quick Block
+Effect Type
+Response
+Signature Tag
+-
+Trait
+-
+Effect
+[After Attack Roll] A defender is dealt [Damage -3] this attack.
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T10
+
+Crimson Execution
+Effect Type
+Command
+Signature Tag
+Fast Encounter
+Trait
+-
+Effect
+Char's Zaku II makes an additional Dash at [Timeline 0]. Then,it makes an additional Heat Hawk attack at [Timeline 0].
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T11
+
+War Edge
+Effect Type
+Attack
+Signature Tag
+Crimson Cataclysm
+Trait
+-
+Effect
+Beam Sword
+-
+Critical
+[Damage +1].
+AoE Pattern
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T12
+
+Claiming Vengeance
+Effect Type
+Attack
+Signature Tag
+Cold Justice
+Trait
+-
+Effect
+110mm Rifle
+[After Attack Roll] Capture an Objective the target is on or adjacent to.
+Critical
+[Disarm] the target.
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T13
+
+Armor Upgrade
+Effect Type
+Command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit gains 1 [Shield] Upgrade.
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T14
+
+Ghost Step
+Effect Type
+Command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit Moves 2.
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T15
+
+Renewed Power
+Effect Type
+Command
+Signature Tag
+-
+Trait
+-
+Effect
+Your active unit gains 1 [Strength] Upgrade.
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T16
+
+Limiter Release
+Effect Type
+Response
+Signature Tag
+-
+Trait
+-
+Effect
+[Before Attack Roll] The attacker gains [Strength +3] this attack.
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T17
+
+Neutralize
+Effect Type
+Response
+Signature Tag
+-
+Trait
+-
+Effect
+[Before Attack Roll] A defender is dealt [Damage -2] this attack and destroys 1 Upgrade on the attacker.
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+
+ST01-T18
+
+Strikethrough
+Effect Type
+Response
+Signature Tag
+-
+Trait
+-
+Effect
+[After Attack Roll] This attack deals [Damage +1].
+Critical
+-
+Where to get it
+STARTER SET 01 [ST01]
+

@@ -7,11 +7,11 @@ import { hexKey, findPath, gridDistance, getNeighbors } from './hexGrid'
 import { advanceToken } from './timeline'
 import {
     moveOptionsFor, checkAttackTarget, checkAttackTargetWith, targetAt, baseOwnerAt, reachableFor,
-    responseAbilityOptions, challengeOptions, canPlayResponseCard,
+    responseAbilityOptions, challengeOptions, canPlayResponseCard, responseMatches,
 } from './queries'
 import { cloneState, pushLog } from './damage'
 import {
-    startAttack, rollD10, closeResponseWindow, isAttackResponse, canPlayAttackResponse, applyAttackResponse, performChallenge, type Rng,
+    startAttack, rollD10, closeResponseWindow, isAttackResponse, canPlayAttackResponse, applyAttackResponse, applyResponseAbility, type Rng,
 } from './combat'
 import {
     applyCommandAbility, applyCardEffect, applyResponseCardEffect, collectTokens,
@@ -56,7 +56,8 @@ function moveAlongPath(state: GameState, unitId: string, to: HexCoord, verb: str
     const unit = state.units[unitId]
     const from = unit.position!
     const before = adjacentEnemyKeys(state, unitId)
-    state.board[hexKey(from)].occupiedBy = null
+    // Al salir de una Base ocupada (despliegue forzado) el hex sigue siendo de la otra unidad
+    if (state.board[hexKey(from)].occupiedBy === unitId) state.board[hexKey(from)].occupiedBy = null
     state.board[hexKey(to)].occupiedBy = unitId
     unit.position = to
     state.activation!.moved = true
@@ -84,6 +85,7 @@ export function applyAdvance(state: GameState, unitId: string, to: HexCoord, pla
 
     const path = findPath(unit.position!, to, s.board, moveOptionsFor(s, unitId, { kind: 'advance' }))
     if (!path) return fail('Movimiento no válido o fuera de alcance')
+    s.activation!.mustAdvance = false
     moveAlongPath(s, unitId, to, 'avanzó', playerId)
     s.actionLog.push({ type: 'ADVANCE', unitId, to })
     openAdvanceResponseWindow(s, unitId, playerId)
@@ -353,10 +355,11 @@ export function applyPlayResponse(state: GameState, cardId: string, playerId: Pl
     const card = state.players[playerId].tactics.hand.find(c => c.id === cardId)
     if (!card) return fail('La carta no está en tu mano')
     if (card.type !== 'response') return fail('Solo puedes usar cartas Response')
-    if (!card.effectData || card.effectData.trigger !== pending.trigger) return fail('Esta carta no responde a lo que acaba de pasar')
+    if (!card.effectData || !responseMatches(card.effectData, pending.trigger)) return fail('Esta carta no responde a lo que acaba de pasar')
+    if (!canPlayResponseCard(state, playerId, card)) return fail('No cumples las condiciones de esta carta')
 
     const s = cloneState(state)
-    if (isAttackResponse(card.effectData, s)) {
+    if (pending.trigger !== 'after_damage' && isAttackResponse(card.effectData, s)) {
         if (!canPlayAttackResponse(s, playerId, card, pending.trigger)) return fail('No cumples las condiciones de esta carta')
         const err = applyAttackResponse(s, playerId, card, rng)
         if (err) return fail(err)
@@ -370,7 +373,8 @@ export function applyPlayResponse(state: GameState, cardId: string, playerId: Pl
     if (playerId === s.activePlayerId && s.activation) s.activation.cardPlayed = true
     s.actionLog.push({ type: 'PLAY_RESPONSE', cardId })
     pushLog(s, playerId, `${s.players[playerId].name} respondió con "${card.name}"`, 'card')
-    closeResponseWindow(s, rng)
+    // Se puede combinar con habilidades Response al mismo momento: la ventana sigue si quedan
+    if (s.pendingResponse && responseAbilityOptions(s, playerId).length === 0) closeResponseWindow(s, rng)
     return { success: true, newState: s }
 }
 
@@ -411,20 +415,27 @@ export function applyPassResponse(state: GameState, playerId: PlayerId, rng: Rng
     return { success: true, newState: s }
 }
 
-// ─── HABILIDADES RESPONSE DE UNIDAD (Challenge) ───────────────────────────────
+// ─── HABILIDADES RESPONSE DE UNIDAD ───────────────────────────────────────────
+// Las decide el jugador en la ventana de su momento (Challenge, Toss Away,
+// Inspiring Presence, Permet Burst, Psycho-Frame, Coordinated Payload, Stunning
+// Shot, Lockdown, Blitzing Slash, Char Kick). Pagan su Energy al usarse.
 
-export function applyUseResponseAbility(state: GameState, unitId: string, abilityIndex: number, playerId: PlayerId, rng: Rng = rollD10): ActionResult {
+export function applyUseResponseAbility(
+    state: GameState, unitId: string, abilityIndex: number, playerId: PlayerId, rng: Rng = rollD10,
+    pick: { targetId?: string; choice?: string } = {},
+): ActionResult {
     if (!state.pendingResponse || state.pendingResponse.forPlayerId !== playerId) return fail('No hay ventana de respuesta para ti')
-    if (!responseAbilityOptions(state, playerId).some(o => o.unitId === unitId && o.abilityIndex === abilityIndex)) {
-        return fail('Esa habilidad no se puede usar ahora')
-    }
+    const opt = responseAbilityOptions(state, playerId).find(o => o.unitId === unitId && o.abilityIndex === abilityIndex)
+    if (!opt) return fail('Esa habilidad no se puede usar ahora')
     const s = cloneState(state)
     const unit = s.units[unitId]
     const ability = unit.abilities[abilityIndex]
-    const opt = challengeOptions(s, playerId).find(o => o.challengerId === unitId)!
     unit.energy -= ability.energyCost ?? 0
-    performChallenge(s, unitId, opt.defenderId)
-    s.actionLog.push({ type: 'USE_RESPONSE_ABILITY', unitId, abilityIndex })
+    s.pendingResponse!.used = [...(s.pendingResponse!.used ?? []), `${unitId}:${abilityIndex}`]
+    const err = applyResponseAbility(s, unitId, abilityIndex, opt, pick, rng)
+    if (err) return fail(err)
+    pushLog(s, playerId, `${unit.name} usa "${ability.name}"${ability.energyCost ? ` (−${ability.energyCost} Energy)` : ''}`, 'ability')
+    s.actionLog.push({ type: 'USE_RESPONSE_ABILITY', unitId, abilityIndex, ...pick })
     // Se puede combinar con otra respuesta al mismo momento; si ya no queda nada, se cierra
     const hand = s.players[playerId].tactics.hand
     if (responseAbilityOptions(s, playerId).length === 0 && !hand.some(c => canPlayResponseCard(s, playerId, c))) closeResponseWindow(s, rng)
@@ -444,7 +455,13 @@ export function applySetAutoResponses(state: GameState, unitId: string, enabled:
 
 // ─── DISPATCHER ───────────────────────────────────────────────────────────────
 
+const OFF_TURN_ACTIONS = new Set<GameAction['type']>(['PLAY_RESPONSE', 'PASS_RESPONSE', 'USE_RESPONSE_ABILITY', 'SET_AUTO_RESPONSES', 'FOLLOW_UP'])
+
 export function applyAction(state: GameState, action: GameAction, playerId: PlayerId, rng: Rng = rollD10): ActionResult {
+    // Desplegada en una Base ocupada: lo primero es salir con Advance
+    if (state.activation?.mustAdvance && action.type !== 'ADVANCE' && !OFF_TURN_ACTIONS.has(action.type)) {
+        return fail('Te has desplegado en una Base ocupada: primero haz Advance a un hex libre')
+    }
     switch (action.type) {
         case 'ADVANCE': return applyAdvance(state, action.unitId, action.to, playerId)
         case 'ATTACK': return applyAttack(state, action.unitId, action.weaponIndex, action.targetId, playerId, rng, action.aim)
@@ -456,7 +473,7 @@ export function applyAction(state: GameState, action: GameAction, playerId: Play
         case 'USE_ABILITY': return applyUseAbility(state, action.unitId, action.abilityIndex, playerId, action.targetId, action.targetHex, rng, action)
         case 'PLAY_CARD': return applyPlayCard(state, action.unitId, action.cardId, playerId, action.targetId, action.targetHex, rng, action)
         case 'SET_AUTO_RESPONSES': return applySetAutoResponses(state, action.unitId, action.enabled, playerId)
-        case 'USE_RESPONSE_ABILITY': return applyUseResponseAbility(state, action.unitId, action.abilityIndex, playerId, rng)
+        case 'USE_RESPONSE_ABILITY': return applyUseResponseAbility(state, action.unitId, action.abilityIndex, playerId, rng, { targetId: action.targetId, choice: action.choice })
         case 'END_ACTIVATION': return applyEndActivation(state, action.unitId, playerId)
         case 'PLAY_RESPONSE': return applyPlayResponse(state, action.cardId, playerId, rng)
         case 'PASS_RESPONSE': return applyPassResponse(state, playerId, rng)

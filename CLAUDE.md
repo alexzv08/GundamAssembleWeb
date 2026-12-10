@@ -44,7 +44,7 @@ cd client && npx tsc --noEmit -p tsconfig.app.json && npm run lint
 - **Una copia por acción**: cada `apply*` de `actions.ts` hace `cloneState` una vez y luego muta esa copia; los helpers de `damage.ts`, `effects.ts`, `combat.ts`, `victory.ts` y `activation.ts` MUTAN el estado que reciben.
 - **Derrotas siempre con `defeatUnit`** (damage.ts) y daño siempre con `damageUnit`/`damageAt`: así se aplican Shields, Fracture, VP, +2 TL y la vuelta a la Reserva de forma coherente.
 - **Dados**: las funciones de ataque reciben un `rng: () => number` (d10). En producción es `Math.random`; en tests se pasa una secuencia fija con `dice(...)`.
-- **Tests nuevos**: toda regla o efecto nuevo lleva al menos un test en `server/src/game/__tests__/engine.test.ts` (caso base y caso de rechazo).
+- **Tests nuevos**: toda regla o efecto nuevo lleva al menos un test (caso base y caso de rechazo) en `server/src/game/__tests__/`: `units.test.ts` (armas y habilidades de cada unidad), `cards.test.ts` (cartas de Tactics), `officialData.test.ts` (datos contra la web) o `engine.test.ts` (reglas generales). Helpers comunes en `helpers.ts` (`cat` y `card` dan unidades y cartas del catálogo real).
 
 ### Registro de cambios
 
@@ -92,8 +92,10 @@ server/src/
     bot.ts                — IA del rival automático con niveles facil/normal/dificil/experto y estrategias (salas contra la máquina y self-play)
     planner.ts            — bot experto y consejero: planifica la activación completa y la puntúa en VP (planActivation, suggestPlays)
     replay.ts             — repeticiones: estado inicial + acciones + dados (recordedAction) y reconstrucción (replayFrames)
+    sandbox.ts            — sandbox de pruebas: partida al instante (createSandboxGame), editor (applySandboxEdit) y escenarios JSON
     maps.ts               — lista de mapas y validación de ids (sin rutas)
-    __tests__/            — tests del motor
+    invariants.ts         — invariantes del estado (checkInvariants), usadas por el self-play y los tests
+    __tests__/            — tests del motor (helpers, engine, units, cards, officialData, invariants)
   rooms/roomManager.ts    — salas, cola, validación de escuadra, reconexión (solo el mismo userId), abandono, revancha, espectadores, modo mesa
   rooms/gameStore.ts      — partidas en curso y repeticiones en disco o Supabase (GAME_STORE=file|supabase|none)
   socket/gameEvents.ts    — eventos Socket.IO; GAME_ACTION → recordedAction (processAction + registro); reloj de turno; PREVIEW_ATTACK; SUGGEST_PLAYS; REMATCH, SPECTATE, REPLAY_*; CREATE_MESA, MESA_RIVAL, MESA_UNDO
@@ -115,7 +117,7 @@ client/src/
   screens/                — lobby, espera, selección de escuadra (usa deckRules), setup
   theme.ts                — sistema visual: colores (tú cian, rival rojo, ámbar = turno), tipografía, botones, chips
   components/ui/          — UnitPanel, TimelineBar, SideRail (Objetivos + registro/chat/leyenda), TacticsHand (CardFace),
-                            DiceTray, ChoiceModal, MapThumb, UnitCardPreview (UnitModelViewer)…
+                            DiceTray, ChoiceModal, MapThumb, UnitCardPreview (UnitModelViewer), SandboxPanel…
   game/sound.ts           — efectos de sonido sintetizados (Web Audio) y silencio
   game/useIsMobile.ts     — HUD compacto en pantallas de ≤ 760 px
   game/areaAim.ts         — colocación a mano de las plantillas de área (orientar la cuña, centrar la flor)
@@ -485,3 +487,51 @@ Offset **odd-r** (pointy-top): `q` = columna, `r` = fila; las filas impares se d
 ### 2026-11-17 — Modo mesa desactivado por ahora
 - El servidor rechaza `CREATE_MESA` salvo con `MESA_ENABLED=1` y el lobby no enseña la opción salvo con `VITE_MESA_ENABLED=1` (añadidas a los `.env.example`). En producción queda oculto; el código y sus tests siguen (la prueba de conexión activa la variable).
 - Archivos: `server/src/socket/gameEvents.ts`, `server/scripts/socket-smoke.ts`, `server/.env.example`, `client/src/screens/LobbyScreen.tsx`, `client/.env.example`, `GAMEPLAN.md`, `CLAUDE.md`.
+
+### 2026-12-10 — Auditoría de reglas contra la web oficial (fase 1)
+- **Fuentes**: copia de texto de la web oficial en `docs/oficial/` (reglamento v1.2 del 06/11, Q&A completo, las 28 unidades, las 81 cartas de Tactics, otras cartas y escenarios). La web oficial ya tiene el **Deluxe Set 01** (13 unidades, 36 cartas, Carriers, Reinforcements, Space Mines, Transform): pendiente para la fase 4.
+- **Corregido**: Disarm se aplica tras las habilidades [After Attack Roll] del atacante (Q&A 35) y los dados extra de crítico después; Push/Pull permite elegir chocar (terreno, unidades, Garrisons, RWS, Bases) y no deja empujar sobre una Base; se recogen Upgrades al acabar un Push/Pull; los objetivos se siguen por id si los empujan (Q&A 23); [Range N] exige línea de visión en habilidades y cartas (`withinRange` en queries.ts); faltaban los críticos de movimiento de Wing Zero y Pharact (`self_move` → `pendingFollowUp` sin arma); el Dash del Zaku Bazooka ya no depende del daño; Stunning Shot afecta a todos los objetivos; Char Kick puede dar a Garrisons; Systematic Elimination solo vale para el siguiente ataque (`nextAttackStrength`).
+- **Cliente**: al empujar, los hexes de choque salen en rojo y se pueden pulsar; el crítico de movimiento solo pide el hex.
+- **Tests**: 181 (13 nuevos en "Auditoría de reglas" y Push/Pull); self-play 100/100.
+- Aviso: `npm run typecheck` falla por `server/src/ai/` y los scripts de entrenamiento sin seguimiento (usan una API del motor que ya no existe).
+- Archivos: `server/src/game/{combat,damage,effects,queries,engine,bot}.ts`, `server/src/types/{gameState,units}.ts` (+ copias), `server/data/units/unit_library.json`, tests, `client/src/App.tsx`, `docs/oficial/*`, `GAMEPLAN.md`, `CLAUDE.md`.
+
+### 2026-12-10 — Sayla's Encouragement con cualquier daño y despliegue con la Base ocupada
+- **Sayla's Encouragement**: `damageUnit` apunta en `GameState.pendingDamaged` cada unidad que recibe daño; al acabar la acción, `openDamageWindow` (engine.ts) abre la ventana `after_damage` al dueño (primero el jugador activo) si tiene la carta. El daño de un ataque sigue usando su propia ventana y no se ofrece dos veces. `responseMatches` y `damagedAllies` en queries.ts.
+- **Base ocupada** (reglamento, "Deploying your Units"): la unidad entra en la Base como si estuviera vacía y queda con `activation.mustAdvance`: solo puede hacer Advance (el resto de acciones se rechaza) hasta salir. Sin hex legal: Energize y sigue en la Reserva. Antes entraba en un hex adyacente. Bot y aviso en el cliente.
+- **Tests**: 188 (7 nuevos); self-play 100/100.
+- Archivos: `server/src/game/{activation,actions,bot,combat,damage,effects,engine,queries}.ts`, `server/src/types/{gameState,tactics}.ts` (+ copias), tests, `client/src/App.tsx`, `GAMEPLAN.md`, `CLAUDE.md`.
+
+### 2026-12-10 — Las Response de unidad y los objetivos los decide el jugador
+- **Response de unidad**: ya no se disparan solas. `responseAbilityOptions` / `responseAbilityOptionsFor` (queries.ts, compartido) dicen qué habilidad se puede usar en la ventana abierta y qué elección pide (`choose: 'die' | 'target'`); `USE_RESPONSE_ABILITY { targetId?, choice? }` la aplica con `applyResponseAbility` (combat.ts) y la marca como usada en la ventana (`pendingResponse.used`). Las ventanas del ataque se abren también si hay habilidades utilizables. Antes de tirar: Challenge, Psycho-Frame, Coordinated Payload; tras tirar: Inspiring Presence, Permet Burst (dado a elegir), Toss Away; tras el daño: Stunning Shot, Lockdown.
+- **Ventana `after_move`**: Blitzing Slash y Char Kick (enemigo a elegir, también Garrisons). El movimiento se apunta en `pendingMoved` y `openMoveWindow` (engine.ts) abre la ventana al acabar la acción, por delante de la del rival (que espera en `responseQueue`).
+- Una carta Response ya no cierra la ventana si aún quedan habilidades por usar (se pueden combinar).
+- **Efectos con elección**: Swift Appropriation (`choice` = tipo de Upgrade), Drone Assault (`choices` "rwsId=hex"), Bit Assault ("rwsId>unitId"), Iśvara B Type al desplegarse (`targetId`), Rescue Maneuver (el cliente pregunta si hay varias Garrisons).
+- `SET_AUTO_RESPONSES` solo afecta al bot; se quita el interruptor del panel. El bot usa sus Response salvo Challenge.
+- **Cliente**: botones de las habilidades en la ventana Response con su coste, `ChoiceModal` para el dado o el objetivo y filas con opciones propias (Drone/Bit Assault).
+- **Tests**: 197 (9 nuevos, 6 adaptados); self-play 100/100; smoke completo.
+- Archivos: `server/src/game/{actions,bot,combat,effects,engine,queries}.ts`, `server/src/types/{gameState,tactics}.ts` (+ copias), tests, `client/src/App.tsx`, `client/src/components/ui/{ChoiceModal,TacticsHand}.tsx`, `GAMEPLAN.md`, `CLAUDE.md`.
+
+### 2026-12-10 — Sandbox de pruebas (fase 2)
+- **Para qué**: probar una regla, una habilidad o una carta concreta sin jugar una partida entera. Opción "Sandbox de pruebas" en el lobby (solo en desarrollo, o con `SANDBOX_ENABLED=1` / `VITE_SANDBOX_ENABLED=1`; en producción el Dockerfile fija `NODE_ENV=production` y queda cerrado).
+- **Servidor** (`sandbox.ts`): `createSandboxGame` crea la partida ya empezada con 1-8 unidades cualesquiera por bando (repetidas o no) y las manos vacías. `applySandboxEdit` aplica los cambios del editor (`SandboxEdit` en types/gameState.ts): mover unidades y RWS, HP, Energy, Upgrades, estados, ronda del Timeline, activar una unidad, terminar o reiniciar la activación, añadir y quitar unidades, terreno, elevación, Garrisons, Upgrades, Objetivos, manos con cualquier carta, VP, fase, cancelar lo pendiente y dados. `exportScenario` / `importScenario` guardan y cargan el estado en JSON (versión 1). Las acciones de juego siguen pasando por `processAction`.
+- **Sala** (`createSandboxRoom`): un jugador lleva los dos bandos (como el modo mesa), sin reloj ni repetición. Dados: `GameState.sandbox.dice` se usan en orden antes que el azar; con `manualDice` se piden a mano (`DiceEntry`). Deshacer con `MESA_UNDO` (también para las ediciones). Eventos `CREATE_SANDBOX`, `SANDBOX_EDIT`, `SANDBOX_EXPORT`, `SANDBOX_IMPORT`. El consejero también funciona.
+- **Cliente**: preparación en el lobby (mapa y unidades de cada bando) y `SandboxPanel` con pestañas Unidad, Hex, Partida y Cartas; con "Editar tablero" los clics seleccionan hex y unidad, y "Mover…" espera el hex de destino.
+- `createServerGame.rwsForUnit` (RWS de una unidad) se usa también al añadir unidades.
+- **Tests**: 208 (11 nuevos); smoke con el sandbox (crear, editar, dados forzados y a mano, Deshacer, exportar e importar).
+- Archivos: `server/src/game/{sandbox,createServerGame}.ts`, `server/src/rooms/roomManager.ts`, `server/src/socket/gameEvents.ts`, `server/src/types/gameState.ts` (+ copia), `server/scripts/socket-smoke.ts`, tests, `server/.env.example`, `client/.env.example`, `client/src/App.tsx`, `client/src/screens/LobbyScreen.tsx`, `client/src/components/ui/SandboxPanel.tsx`, `GAMEPLAN.md`, `CLAUDE.md`.
+
+### 2026-12-10 — Tests por unidad, por carta y contra la web oficial (fase 3)
+- **Bugs encontrados con los tests nuevos**:
+  - `buildUnit` (catalog.ts) no copiaba `area` / `areaCells`: en partidas reales el Twin Buster Rifle, el 240mm y el Quadruple Bop Missile atacaban a un solo objetivo.
+  - Shackle Claw no se acercaba al objetivo ("Move 1 towards the target"): el camino no podía terminar en el hex enemigo (`stepToward`, combat.ts).
+  - El Quadruple Bop Missile tenía copiado el efecto del Beam Rifle del Guncannon (la carta dice "-").
+  - La prueba de conexión calculaba mal los hexes adyacentes y fallaba según la posición inicial.
+- **Tests nuevos** (396 en total, repartidos en `__tests__/`):
+  - `helpers.ts`: helpers comunes y unidades y cartas del catálogo real (`cat`, `card`, `game`, `run`, `reject`, `passAll`…).
+  - `officialData.test.ts` (63): nombre, valores, firma, rasgos y textos de las 15 unidades y las 45 cartas contra la copia de la web (`officialText.ts` lee `docs/oficial`). Errata conocida: la web da Challenge al Guncannon y la carta impresa no. DX01 queda fuera hasta la fase 4.
+  - `units.test.ts` (69): cada arma, crítico y habilidad de las 15 unidades oficiales con sus datos reales.
+  - `cards.test.ts` (50): las 45 cartas oficiales, con casos de rechazo (firma, alcance, condiciones).
+  - `invariants.test.ts`: partidas completas bot contra bot comprobando tras cada acción `checkInvariants` (nuevo `invariants.ts`: ocupación, HP, Energy, estados, RWS, fichas del Timeline, cartas conservadas, unidad activa). El self-play usa las mismas invariantes.
+- Comprobado: self-play 200/200 (fácil), 100/100 (difícil contra normal) y 30/30 (experto contra fácil); smoke completo.
+- Archivos: `server/src/game/{catalog,combat,invariants}.ts`, `server/data/units/unit_library.json`, `server/src/game/__tests__/*`, `server/scripts/{self-play,socket-smoke}.ts`, `GAMEPLAN.md`, `CLAUDE.md`.

@@ -1,0 +1,1122 @@
+==================
+DX01-U01
+0
+Card
+Gundam RX-78-2
+HP
+12
+VP
+8
+TL
+4
+Signature Tag
+Committed to the End
+Trait
+Amuro Ray
+Earth Federation
+Weapon 1
+Beam Rifle
+Effect
+-
+Critical
+[After Combat Damage] [Fracture] the target.
+Weapon 2
+Hyper Bazooka
+Effect
+[Strength +3] while targeting enemies worth 9 or more VP.
+Critical
+[Damage +1] for each [Crit] rolled (max. +4).
+Ability1
+Newtype Reflexes
+Effect
+[After Attack Roll] If this unit is attacking, it sets 2 of those dice to [Crit].
+Ability2
+Federation Icon
+Effect
+Another allied Earth Federation unit within 4 hexes Moves 2.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U02
+0
+Card
+Guncannon RX-77-2
+HP
+14
+VP
+8
+TL
+2
+Signature Tag
+Bastion of Fire
+Trait
+Kai Shiden
+Earth Federation
+Weapon 1
+240mm Low-Recoil Cannon
+Effect
+-
+Critical
+[Disarm] the target.
+Weapon 2
+Beam Rifle
+Effect
+[After Attack Roll] Push 2 the target.
+Critical
+Gain [Energy 1].
+Ability1
+Cowardly Shot
+Effect
+[After Combat Damage] If this unit attacked, [Slow] the target.
+Ability2
+Reactive Fire
+Effect
+After an enemy ends its movement adjacent to this unit: Deal [Damage 2] to that enemy.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U03
+0
+Card
+Guntank RX-75
+HP
+11
+VP
+7
+TL
+3
+Signature Tag
+Long-Range Support
+Trait
+Hayato Kobayashi
+Earth Federation
+Weapon 1
+Quadruple Bop Missile
+Effect
+-
+Critical
+[Damage +1].
+AoE Pattern
+Weapon 2
+120mm Low-Recoil Cannons
+Effect
+-
+Critical
+[Disarm] the target.
+Ability1
+Long Range Assault
+Effect
+Low-Recoil Cannons gains [Range +3] and ignores Line of Sight this activation.
+Ability2
+Entrenched
+Effect
+While this unit is on or adjacent to an Objective, it gains [Strength +2] and can't be moved by enemies.
+Ability3
+Fueled
+Effect
+After this unit deploys: It gains [Energy 1].
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U04
+0
+Card
+GM RGM-79
+HP
+10
+VP
+6
+TL
+1
+Signature Tag
+Federation Backbone
+Trait
+Earth Federation
+Mass Produced
+Weapon 1
+Beam Spray Gun
+Effect
+[Accuracy +1].
+Critical
+Push 1 the target.
+Weapon 2
+Beam Saber
+Effect
+-
+Critical
+Destroy 1 Upgrade on the target.
+Ability1
+Guard
+Effect
+[After Attack Roll] If this unit used Challenge this attack, it gains 1 [Shield] Upgrade.
+Ability2
+Basic Model
+Effect
+When this unit is defeated: It takes 1 less [Timeline] penalty.
+Ability3
+Challenge
+Effect
+[Before Attack Roll] If this unit is not defending, swap it with a defending ally within [Range 2]. This unit becomes the defender.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U05
+0
+Card
+Ball RB-79
+HP
+10
+VP
+5
+TL
+2
+Signature Tag
+Tactical Pod
+Trait
+Earth Federation
+Mass Produced
+Weapon 1
+180mm Cannon
+Effect
+-
+Critical
+Gain [Energy 1].
+Ability1
+Emergency Repairs
+Effect
+Another allied unit within [Range 3] Repairs [Damage 1] for each Garrison you've Rescued.
+Ability2
+Attitude Control Vernier
+Effect
+After this unit Rescues a Garrison: Move 2.
+Ability3
+Hover
+Effect
+This unit ignores terrain movement penalties.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U06
+0
+Card
+White Base SCV-70
+HP
+30
+VP
+15
+TL
+5
+Signature Tag
+Trojan Horse
+Trait
+Bright Noa
+Earth Federation
+Carrier
+Weapon 1
+2-Barrel Main Guns
+Effect
+-
+Critical
+[Damage +1] for each [Crit] rolled (max. +4).
+Ability1
+Battlefield Assistance
+Effect
+Another allied unit within 4 hexes Repairs [Damage 2].
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U07
+0
+Card
+Zaku I MS-05B
+HP
+9
+VP
+5
+TL
+1
+Signature Tag
+Early Prototype
+Trait
+Zeon
+Mass Produced
+Weapon 1
+Knuckle Shield
+Effect
+-
+Critical
+Push 2 the target.
+Weapon 2
+Zaku Bazooka
+Effect
+-
+Critical
+[Damage +1].
+Ability1
+Push Through
+Effect
+Move 1. Push 2 an adjacent enemy unit.
+Ability2
+Basic Model
+Effect
+When this unit is defeated: It takes 1 less [Timeline] penalty.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U08
+0
+Card
+Rick Dom MS-09R
+HP
+12
+VP
+6
+TL
+3
+Signature Tag
+Charging Bulwark
+Trait
+Zeon
+Mass Produced
+Weapon 1
+Heat Saber
+Effect
+-
+Critical
+[Slow] the target.
+Weapon 2
+Giant Bazooka
+Effect
+[After Attack Roll] Destroy 1 Upgrade on the target.
+Critical
+[Damage +1].
+Ability1
+Tri-Star Assault
+Effect
+[After Combat Damage] If an enemy within [Range 4] attacked another ally, deal [Damage 3] to that enemy.
+Ability2
+Hover
+Effect
+This unit ignores terrain movement penalties.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U09
+0
+Card
+Zeong MSN-02
+HP
+13
+VP
+9
+TL
+3
+Signature Tag
+Zeon's Final Weapon
+Trait
+Char Aznable
+Zeon
+Weapon 1
+Waist Mega Particle Cannon
+Effect
+-
+Critical
+[Slow] the target.
+Weapon 2
+Arm Mega Particle Cannon
+Effect
+[Before Attack Roll] Once per attack, this unit may spend up to [Energy 1] to gain [Strength +2] this attack.
+Critical
+[Damage +1].
+AoE Pattern
+Ability1
+Emergency Escape
+Effect
+When this unit would be defeated: Remove all [Damage] from it and it Transforms into Zeong Head instead.
+Ability2
+Judgement of Zeon
+Effect
+Increase the non-combat [Damage] dealt to enemies by this unit and other allied Zeon units within 4 hexes of it by 1.
+Ability3
+Hover
+Effect
+This unit ignores terrain movement penalties.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U09A
+0
+Card
+Zeong Head MSN-02
+HP
+3
+VP
+9
+TL
+-
+Signature Tag
+Zeon's Final Weapon
+Trait
+Char Aznable
+Zeon
+Weapon 1
+Head Mega Particle Cannon
+Effect
+[Accuracy +1].
+Critical
+[Damage +2].
+Ability1
+Vengeful Echo
+Effect
+After this unit is defeated: It Transforms into Zeong (return Zeong to your Reserve).
+Ability2
+Judgement of Zeon
+Effect
+Increase the non-combat [Damage] dealt to enemies by this unit and other allied Zeon units within 4 hexes of it by 1.
+Ability3
+Hover
+Effect
+This unit ignores terrain movement penalties.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U10
+0
+Related Card
+Card
+Zaku Minelayer MS-06F
+HP
+12
+VP
+7
+TL
+2
+Signature Tag
+Minefield Architect
+Trait
+Zeon
+Weapon 1
+Heat Hawk
+Effect
+-
+Critical
+[Disarm] the target.
+Weapon 2
+Machine Gun
+Effect
+-
+Critical
+Push 2 the target.
+Ability1
+Mine Cluster
+Effect
+Deploy up to 2 Space Mines on empty hexes within [Range 3].
+Ability2
+Mine Pack Thrusters
+Effect
+Move 1 towards or away from an allied Space Mine within [Range 3]. Add any number of allied Space Mines this unit is on or adjacent to to its supply.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U11
+0
+Card
+Oggo MP-02A
+HP
+8
+VP
+5
+TL
+2
+Signature Tag
+Last Reserves
+Trait
+Zeon
+Mass Produced
+Weapon 1
+120mm Machine Gun
+Effect
+-
+Critical
+[Disarm] the target.
+Ability1
+Saturated Fire
+Effect
+120mm Machine Gun targets an additional enemy within [Range 3] this activation.
+Ability2
+Artillery Support
+Effect
+[After Combat Damage] Deal [Damage 1] to each enemy within [Range 3] that was attacked by another ally.
+Ability3
+Hover
+Effect
+This unit ignores terrain movement penalties.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+DX01-U12
+0
+Card
+Musai
+HP
+20
+VP
+12
+TL
+5
+Signature Tag
+Light Cruiser
+Trait
+Zeon
+Carrier
+Weapon 1
+Twin Mega Particle Gun
+Effect
+[Strength +3] when targeting Carriers.
+Critical
+[Damage +1] for each [Crit] rolled (max. +4).
+Ability1
+Call to Arms
+Effect
+Another allied unit within 4 hexes deals [Damage 2] to an enemy unit within [Range 2] of it.
+Where to get it
+DELUXE SET 01 [DX01]
+
+==================
+EX01-U01
+0
+Card
+Unicorn Gundam (Destroy Mode) RX-0
+HP
+14
+VP
+10
+TL
+3
+Signature Tag
+Laplace's Guardian
+Trait
+Banagher Links
+Civilian
+Earth Federation
+Londo Bell
+Weapon 1
+Beam Saber
+Effect
+-
+Critical
+[After Combat Damage] Gain 1 [Strength] Upgrade.
+Weapon 2
+Beam Magnum
+Effect
+-
+Critical
+[Damage +1] for each Upgrade on this unit (max. +4).
+Ability1
+Psycho-Frame Synchrony
+Effect
+[Before Attack Roll] Another attacker within [Range 3] gets [Strength +1] this attack for each [Strength] Upgrade on this unit.
+Ability2
+Newtype Destroyer
+Effect
+Enemies can't use [Response] abilities while this unit is attacking or being attacked.
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+==================
+EX01-U02
+0
+Card
+Torohachi TOLRO-800
+HP
+8
+VP
+5
+TL
+1
+Signature Tag
+Petite Mobile Suit
+Trait
+Civilian
+Earth Federation
+Mass Produced
+Weapon 1
+Armored Frame
+Effect
+-
+Critical
+[Damage +1] for each [Shield] Upgrade on this unit (max. +4).
+Ability1
+Rescue Maneuver
+Effect
+Rescue an allied Garrison within [Range 3].
+Ability2
+Supply
+Effect
+After this unit Rescues a Garrison: Gain 1 [Shield] Upgrade.
+Ability3
+Material Transfer
+Effect
+Redistribute Upgrades among this unit and another allied unit within [Range 3].
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+==================
+EX01-U03
+0
+Card
+Delta Plus MSN-001A1
+HP
+11
+VP
+7
+TL
+2
+Signature Tag
+Rapid Response
+Trait
+Riddhe Marcenas
+Earth Federation
+Londo Bell
+Weapon 1
+Twin-Barreled Grenade Launcher
+Effect
+-
+Critical
+[Slow] the target.
+Weapon 2
+Beam Rifle
+Effect
+[Strength +1] for each [Speed] Upgrade on this unit.
+Critical
+Gain 1 [Speed] Upgrade.
+Ability1
+Blitzing Slash
+Effect
+After this unit ends its movement: It deals [Damage 1] to each enemy it moved adjacent to.
+Ability2
+Jet Through
+Effect
+While this unit has at least 1 [Speed] Upgrade, it has Hover.
+Where to get it
+EXPANTION PACK 01 [EX01]
+
+==================
+EX02-U01
+0
+Related Card
+Card
+Gundam Aerial XVX-016
+HP
+16
+VP
+10
+TL
+1
+Signature Tag
+Protective Heroine
+Trait
+Suletta Mercury
+Asticassia
+Weapon 1
+Beam Sabers
+Effect
+-
+Critical
+[After Combat Damage] Repeat this attack at [Timeline 0] without this ability.
+Weapon 2
+Beam Rifle
+Effect
+[Strength +1] for each allied RWS adjacent to the target.
+Critical
+[Damage +2].
+Ability1
+Permet Burst
+Effect
+[After Attack Roll] If this unit or another allied unit within [Range 3] is attacking, set 1 die to a [Crit].
+Ability2
+BIT Stave Direct
+Effect
+Deploy or reposition this unit's BIT Stave on an empty hex within [Range 3].
+Ability3
+Challenge
+Effect
+[Before Attack Roll] If this unit is not defending, swap it with a defending ally within [Range 2]. This unit becomes the defender.
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+==================
+EX02-U02
+0
+Related Card
+Card
+Gundam Pharact FP/A-77
+HP
+12
+VP
+7
+TL
+2
+Signature Tag
+Silent Hunter
+Trait
+Elan Ceres
+Asticassia
+Weapon 1
+Beak Foot
+Effect
+-
+Critical
+Roll 2 additional dice.
+Weapon 2
+Beam Arquebus
+Effect
+[After Attack Roll] Deactivate all [Shield] Upgrades on the target.
+Critical
+[After Combat Damage] This unit Moves 2, ignoring Engagement.
+Ability1
+Lockdown
+Effect
+[After Combat Damage] If this unit attacked an enemy adjacent to this unit's Corax, it applies [Slow] to that enemy unit.
+Ability2
+Corax Direct
+Effect
+Deploy or reposition this unit's Corax on an empty hex within [Range 4].
+Ability3
+Hover
+Effect
+This unit ignores terrain movement penalties.
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+==================
+EX02-U03
+0
+Related Card
+Card
+Darilbalde MD-0064
+HP
+13
+VP
+8
+TL
+3
+Signature Tag
+Frontline Duelist
+Trait
+Guel Jeturk
+Asticassia
+Weapon 1
+Shackle Claw
+Effect
+[After Attack Roll] Move 1 towards the target ignoring terrain penalties.
+Critical
+[Disarm] the target.
+Weapon 2
+Beam Saber
+Effect
+-
+Critical
+Deal [Damage 2] to each enemy adjacent to this unit's Iśvara B Type.
+Ability1
+Sundering Strike
+Effect
+[Fracture] an adjacent enemy unit.
+Ability2
+Iśvara B Type Direct
+Effect
+Deploy or reposition this unit's Iśvara B Type on an empty hex within [Range 2].
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+==================
+PA01-U01
+0
+Card
+Gundam RX-78-2
+HP
+17
+VP
+10
+TL
+1
+Signature Tag
+Elite Mobile Suit
+Trait
+Amuro Ray
+Earth Federation
+Weapon 1
+Beam Saber
+Effect
+-
+Critical
+[After Combat Damage] [Fracture] the target.
+Weapon 2
+Beam Rifle
+Effect
+-
+Critical
+[Disarm] the target.
+Ability1
+Toss Away
+Effect
+[After Attack Roll] If this unit is attacking, it Pushes 2 the target.
+Ability2
+Inspiring Presence
+Effect
+[After Attack Roll] If another allied unit within [Range 2] is attacking, reroll up to 3 misses.
+Ability3
+Challenge
+Effect
+[Before Attack Roll] If this unit is not defending, swap it with a defending ally within [Range 2]. This unit becomes the defender.
+Where to get it
+PAINT PACK 01 [PA01]
+
+==================
+PA01-U02
+0
+Card
+Guncannon RX-77-2
+HP
+12
+VP
+7
+TL
+2
+Signature Tag
+In Position
+Trait
+Kai Shiden
+Earth Federation
+Weapon 1
+240mm Low-Recoil Cannon
+Effect
+-
+Critical
+[After Combat Damage] [Fracture] the targets.
+AoE Pattern
+Weapon 2
+Beam Rifle
+Effect
+This attack also targets each enemy adjacent to the target.
+Critical
+[Damage +1].
+Ability1
+Stunning Shot
+Effect
+[After Combat Damage] If this unit attacked, each target moves up 1 [Timeline].
+Ability2
+Firing Line
+Effect
+If this unit hasn't moved this activation, its attacks gain [Accuracy +1] and [Strength +1].
+Ability3
+Challenge
+Effect
+[Before Attack Roll] If this unit is not defending, swap it with a defending ally within [Range 2]. This unit becomes the defender.
+Where to get it
+PAINT PACK 01 [PA01]
+
+==================
+PA01-U03
+0
+Card
+Guntank RX-75
+HP
+13
+VP
+7
+TL
+2
+Signature Tag
+Battlefield Bombarder
+Trait
+Hayato Kobayashi
+Earth Federation
+Weapon 1
+120mm Low-Recoil Cannons
+Effect
+This attack ignores Line of Sight.
+Critical
+[Disarm] the target.
+Weapon 2
+Quadruple Bop Missile
+Effect
+-
+Critical
+[Damage +1].
+AoE Pattern
+Ability1
+Coordinated Payload
+Effect
+[Before Attack Roll] If this unit is attacking, it gains [Strength +2] this attack for each other allied unit within [Range 3].
+Ability2
+Crowd Control
+Effect
+[After Combat Damage] If this unit dealt [Damage] to 2 or more enemies this attack, draw 1 card.
+Where to get it
+PAINT PACK 01 [PA01]
+
+==================
+ST01-U01
+0
+Card
+GUNDAM RX-78-2
+HP
+15
+VP
+8
+TL
+2
+Signature Tag
+Legendary Hero
+Trait
+Amuro Ray
+Earth Federation
+Weapon 1
+Vulcan Guns
+Effect
+-
+Critical
+Roll 2 addtional dice
+Weapon 2
+Beam Saber
+Effect
+[After Attack Roll] Deactivate all [Shield] Upgrades on the target.
+Critical
+[Damage +2].
+Ability1
+Frenzied Charge
+Effect
+Move 2. Beam Saber gains [Strength +1] this activation for each Garrison you've Rescued.
+Ability2
+Escape from Side 7
+Effect
+After this unit Rescues a Garrison: Gain [Energy 1].
+Where to get it
+STARTER SET 01 [ST01]
+
+==================
+ST01-U02
+0
+Card
+Wing Gundam Zero (EW) XXXG-00W0
+HP
+12
+VP
+9
+TL
+3
+Signature Tag
+Wing of Destruction
+Trait
+Heero Yuy
+G Team
+Weapon 1
+Beam Saber
+Effect
+-
+Critical
+[After Combat Damage] This unit Moves 2, ignoring Engagement.
+Weapon 2
+Twin Buster Rifle
+Effect
+-
+Critical
+[Damage +1] for each [Crit] rolled (max. +4).
+AoE Pattern
+Ability1
+Full Power
+Effect
+This unit gains [Strength +3] this activation.
+Ability2
+Zero System
+Effect
+This unit's attacks count 7's and 8's as [Crit].
+Ability3
+Hover
+Effect
+This unit ignores terrain movement penalties.
+Where to get it
+STARTER SET 01 [ST01]
+
+==================
+ST01-U03
+0
+Card
+Gundam Barbatos Lupus Rex ASW-G-08
+HP
+17
+VP
+10
+TL
+2
+Signature Tag
+Final Stand
+Trait
+Mikazuki Augus
+Tekkadan
+Weapon 1
+Rex Claws
+Effect
+-
+Critical
+[Slow] the target.
+Weapon 2
+Tail Blade
+Effect
+[Before Attack Roll] Pull 1 the target.
+Critical
+[Damage +1].
+Ability1
+Annihilate
+Effect
+If this unit made a Tail Blade attack this activation, it makes an additional Rex Claws attack at [Timeline 0].
+Ability2
+Alaya-Vijnana Exertion
+Effect
+Deal [Damage 3] to this unit. Move 2.
+Ability3
+Fight to the End
+Effect
+While this unit has: 6 or more [Damage]: Its attacks gain [Strength +1]. 12 or more [Damage]: Its attacks gain an additional [Strength +1].
+Where to get it
+STARTER SET 01 [ST01]
+
+==================
+ST01-U04
+0
+Card
+Char's Zaku II MS-06S
+HP
+12
+VP
+7
+TL
+2
+Signature Tag
+Fast Encounter
+Trait
+Char Aznable
+Zeon
+Weapon 1
+Heat Hawk
+Effect
+-
+Critical
+[After Combat Damage] [Fracture] the target.
+Weapon 2
+Zaku Bazooka
+Effect
+[After Combat Damage] Make an additional Dash at [Timeline 0].
+Critical
+[Damage +2].
+Ability1
+Checkmate
+Effect
+This unit's attacks gain [Accuracy +2] and "[After Attack Roll] Destroy 1 Upgrade on the target." this activation.
+Ability2
+Three-Times Faster
+Effect
+This unit Moves 1 additional hex when Dashing.
+Ability3
+Char Kick
+Effect
+After this unit Dashes: It deals [Damage 1] to an adjacent enemy.
+Where to get it
+STARTER SET 01 [ST01]
+
+==================
+ST01-U05
+0
+Card
+Gundam Epyon (EW) OZ-13MS
+HP
+15
+VP
+9
+TL
+3
+Signature Tag
+Crimson Cataclysm
+Trait
+Zechs Merquise
+White Fang
+OZ
+Weapon 1
+Heat Rod
+Effect
+[Before Attack Roll] Pull 1 the target.
+Critical
+[Disarm] the target.
+Weapon 2
+Beam Sword
+Effect
+-
+Critical
+[Damage +1].
+Ability1
+No Escape
+Effect
+[Slow] an enemy unit within [Range 2].
+Ability2
+Exploit Weakness
+Effect
+This unit's attacks gain [Strength +2] against enemies with status effects.
+Ability3
+Hover
+Effect
+This unit ignores terrain movement penalties.
+Where to get it
+STARTER SET 01 [ST01]
+
+==================
+ST01-U06
+0
+Card
+Gundam Vidar ASW-G-XX
+HP
+13
+VP
+7
+TL
+1
+Signature Tag
+Cold Justice
+Trait
+Vidar
+Gjallarhorn
+Weapon 1
+Handguns
+Effect
+-
+Critical
+[After Combat Damage] Repeat this attack at [Timeline 0] without this ability.
+Weapon 2
+Burst Saber
+Effect
+-
+Critical
+[Damage +2].
+Ability1
+Hunter's Edge
+Effect
+Push 2 an adjacent enemy and deal [Damage 1] to it.
+Ability2
+Alaya-Vijnana Type E System
+Effect
+If you control 2 or more Objectives, Move 2 and this unit gains [Strength +1] this activation.
+Where to get it
+STARTER SET 01 [ST01]
+

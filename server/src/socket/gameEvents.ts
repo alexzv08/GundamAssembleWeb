@@ -12,6 +12,8 @@ import { cloneState, pushLog } from '../game/damage'
 import { forfeit } from '../game/victory'
 import { recordedAction, recordForfeit, replayFrames, REPLAY_OPTS, type Replay } from '../game/replay'
 import { rollD10 } from '../game/combat'
+import { applySandboxEdit, exportScenario, importScenario, type SandboxScenario } from '../game/sandbox'
+import type { SandboxEdit } from '../types'
 
 const ACTION_TYPES = new Set<GameAction['type']>([
     'ADVANCE', 'ATTACK', 'DASH', 'ENERGIZE', 'RESCUE', 'ATTACK_GARRISON', 'ATTACK_RWS',
@@ -21,6 +23,18 @@ const ACTION_TYPES = new Set<GameAction['type']>([
 // Modo mesa: estados anteriores para Deshacer (en memoria, no se guardan con la sala)
 const MESA_UNDO_LIMIT = 300
 const mesaHistory = new Map<string, GameState[]>()
+
+function pushUndo(roomId: string, state: GameState): void {
+    const h = mesaHistory.get(roomId) ?? []
+    h.push(state)
+    if (h.length > MESA_UNDO_LIMIT) h.shift()
+    mesaHistory.set(roomId, h)
+}
+
+// El sandbox de pruebas solo está en desarrollo o con SANDBOX_ENABLED=1
+export function sandboxEnabled(): boolean {
+    return process.env.SANDBOX_ENABLED === '1' || process.env.NODE_ENV !== 'production'
+}
 
 function isGameAction(value: unknown): value is GameAction {
     return typeof value === 'object' && value !== null && ACTION_TYPES.has((value as { type: GameAction['type'] }).type)
@@ -92,7 +106,7 @@ function armClock(io: Server, room: Room): void {
     const actor = actingPlayer(s)
     const kind = clockKind(s)
     const seconds = kind === 'activation' ? TURN_SECONDS : RESPONSE_SECONDS
-    if ((room.vsBot && actor === 'player2') || room.mesa || seconds <= 0) { stopClock(room.id); s.turnClock = null; return }
+    if ((room.vsBot && actor === 'player2') || room.mesa || room.sandbox || seconds <= 0) { stopClock(room.id); s.turnClock = null; return }
     const key = clockKey(s)
     const cur = clocks.get(room.id)
     if (cur?.key === key) {
@@ -241,9 +255,50 @@ export function registerGameEvents(io: Server, socket: Socket, roomManager: Room
         socket.emit('MESA_RIVAL_ACCEPTED')
     })
 
+    // ── Sandbox de pruebas (solo en desarrollo o con SANDBOX_ENABLED=1) ────────
+    socket.on('CREATE_SANDBOX', ({ mapId, p1, p2 }: { mapId?: string; p1?: string[]; p2?: string[] } = {}) => {
+        if (!sandboxEnabled()) return socket.emit('ACTION_ERROR', { message: 'El sandbox no está disponible en este servidor' })
+        for (const id of mesaHistory.keys()) if (!roomManager.getRoom(id)) mesaHistory.delete(id)
+        const room = roomManager.createSandboxRoom(socket.id, defaultName, userId, {
+            mapId, p1: Array.isArray(p1) ? p1.map(String) : [], p2: Array.isArray(p2) ? p2.map(String) : [],
+        })
+        if ('error' in room) return socket.emit('ACTION_ERROR', { message: room.error })
+        socket.join(room.id)
+        socket.emit('GAME_STARTED', { gameState: room.gameState, playerId: 'player1', roomId: room.id })
+    })
+
+    socket.on('SANDBOX_EDIT', ({ edit }: { edit?: SandboxEdit } = {}) => {
+        const room = roomManager.getRoomBySocket(socket.id)
+        if (!room?.sandbox || !room.gameState) return socket.emit('ACTION_ERROR', { message: 'No estás en un sandbox' })
+        const r = applySandboxEdit(room.gameState, edit as SandboxEdit)
+        if ('error' in r) return socket.emit('ACTION_ERROR', { message: r.error })
+        pushUndo(room.id, room.gameState)
+        room.gameState = r.state
+        room.status = r.state.phase === 'finished' ? 'finished' : 'playing'
+        persistRoom(room)
+        io.to(room.id).emit('GAME_STATE_UPDATE', { gameState: r.state, action: null, actionType: 'SANDBOX_EDIT' })
+    })
+
+    socket.on('SANDBOX_EXPORT', (_req: unknown, ack?: (s: SandboxScenario | null) => void) => {
+        const room = roomManager.getRoomBySocket(socket.id)
+        if (typeof ack === 'function') ack(room?.sandbox && room.gameState ? exportScenario(room.gameState) : null)
+    })
+
+    socket.on('SANDBOX_IMPORT', ({ scenario }: { scenario?: unknown } = {}) => {
+        const room = roomManager.getRoomBySocket(socket.id)
+        if (!room?.sandbox || !room.gameState) return socket.emit('ACTION_ERROR', { message: 'No estás en un sandbox' })
+        const r = importScenario(scenario)
+        if ('error' in r) return socket.emit('ACTION_ERROR', { message: r.error })
+        pushUndo(room.id, room.gameState)
+        room.gameState = r.state
+        room.status = 'playing'
+        persistRoom(room)
+        io.to(room.id).emit('GAME_STATE_UPDATE', { gameState: r.state, action: null, actionType: 'SANDBOX_IMPORT' })
+    })
+
     socket.on('MESA_UNDO', () => {
         const room = roomManager.getRoomBySocket(socket.id)
-        const prev = room?.mesa ? mesaHistory.get(room.id)?.pop() : null
+        const prev = room?.mesa || room?.sandbox ? mesaHistory.get(room.id)?.pop() : null
         if (!room || !prev) return socket.emit('ACTION_ERROR', { message: 'No hay nada que deshacer' })
         room.gameState = prev
         room.status = 'playing'
@@ -327,23 +382,24 @@ export function registerGameEvents(io: Server, socket: Socket, roomManager: Room
             return
         }
 
-        // Modo mesa: el jugador lleva los dos bandos (actúa quien deba decidir ahora)
-        // y los dados son los de la mesa real
-        const actor = room.mesa ? (action.type === 'SURRENDER' || action.type === 'MESA_DRAW' ? playerId : actingPlayer(room.gameState)) : playerId
+        // Modo mesa y sandbox: el jugador lleva los dos bandos (actúa quien deba decidir
+        // ahora). En la mesa los dados son los de la mesa real; en el sandbox, los
+        // forzados (en orden) y luego al azar, o a mano si así se ha elegido.
+        const both = room.mesa || room.sandbox
+        const actor = both ? (action.type === 'SURRENDER' || action.type === 'MESA_DRAW' ? playerId : actingPlayer(room.gameState)) : playerId
         const before = room.gameState
-        const result = room.mesa
+        const forced = [...(before.sandbox?.dice ?? [])]
+        const result = room.mesa || before.sandbox?.manualDice
             ? recordedAction(room.record, before, action, actor, rollD10, { ...REPLAY_OPTS, manualDice: true })
-            : recordedAction(room.record, before, action, actor)
+            : room.sandbox
+                ? recordedAction(room.record, before, action, actor, () => forced.shift() ?? rollD10())
+                : recordedAction(room.record, before, action, actor)
         if (!result.success || !result.state) {
             socket.emit('ACTION_ERROR', { message: result.error })
             return
         }
-        if (room.mesa) {
-            const h = mesaHistory.get(room.id) ?? []
-            h.push(before)
-            if (h.length > MESA_UNDO_LIMIT) h.shift()
-            mesaHistory.set(room.id, h)
-        }
+        if (room.sandbox && result.state.sandbox) result.state.sandbox.dice = forced
+        if (both) pushUndo(room.id, before)
         strikes.delete(`${room.id}:${playerId}`)
         publish(io, room, result, action)
         driveBot(io, room)
@@ -374,9 +430,9 @@ export function registerGameEvents(io: Server, socket: Socket, roomManager: Room
         const playerId = roomManager.getPlayerIdBySocket(socket.id)
         const s = room?.gameState
         if (!s || !playerId) return ack({ plays: [], error: 'No estás en una partida' })
-        if (!room!.vsBot && !room!.mesa) return ack({ plays: [], error: 'El consejero solo está en las partidas contra la máquina y en el modo mesa' })
-        // En el modo mesa también para el rival: lo que más daño puede hacerte
-        const side = room!.mesa ? s.activePlayerId : playerId
+        if (!room!.vsBot && !room!.mesa && !room!.sandbox) return ack({ plays: [], error: 'El consejero solo está en las partidas contra la máquina, en el modo mesa y en el sandbox' })
+        // En el modo mesa y el sandbox también para el rival: lo que más daño puede hacerte
+        const side = room!.mesa || room!.sandbox ? s.activePlayerId : playerId
         if (s.activePlayerId !== side || s.pendingAttack || s.pendingResponse || s.pendingForcedMove || s.pendingFollowUp || s.pendingDice) return ack({ plays: [], error: 'Ahora no es tu activación' })
         ack({ plays: suggestPlays(s, side, 3).map(p => toSuggestion(s, p)) })
     })

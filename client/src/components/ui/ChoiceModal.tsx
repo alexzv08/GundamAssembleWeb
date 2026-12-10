@@ -5,10 +5,11 @@ import { C, FONT, button } from '../../theme'
 
 // Petición de elección al jugador:
 //  - single: elegir una opción (p.ej. el tipo de Upgrade)
-//  - rows:   asignar una opción a cada fila (p.ej. qué unidad se queda cada Upgrade)
+//  - rows:   asignar una opción a cada fila (p.ej. qué unidad se queda cada Upgrade);
+//            una fila puede tener sus propias opciones (p.ej. a quién daña cada RWS)
 export type ChoiceRequest =
   | { kind: 'single'; title: string; options: ChoiceOption[]; onPick: (value: string) => void }
-  | { kind: 'rows'; title: string; rows: { id: string; label: string }[]; options: ChoiceOption[]; initial?: string[]; onConfirm: (values: string[]) => void }
+  | { kind: 'rows'; title: string; rows: { id: string; label: string; options?: ChoiceOption[] }[]; options: ChoiceOption[]; initial?: string[]; onConfirm: (values: string[]) => void }
 
 const box: React.CSSProperties = {
   position: 'fixed', inset: 0, background: 'rgba(4,7,15,0.7)', zIndex: 100, backdropFilter: 'blur(3px)',
@@ -22,7 +23,7 @@ const btn = (active = false): React.CSSProperties => button(active ? 'primary' :
 
 export function ChoiceModal({ request, onCancel }: { request: ChoiceRequest; onCancel: () => void }) {
   const [values, setValues] = useState<string[]>(
-    request.kind === 'rows' ? (request.initial ?? request.rows.map(() => request.options[0].value)) : [])
+    request.kind === 'rows' ? (request.initial ?? request.rows.map(r => (r.options ?? request.options)[0]?.value ?? '')) : [])
 
   return (
     <div style={box} onClick={onCancel}>
@@ -43,7 +44,7 @@ export function ChoiceModal({ request, onCancel }: { request: ChoiceRequest; onC
               {request.rows.map((row, i) => (
                 <div key={row.id} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ minWidth: 120, color: C.textSoft }}>{row.label}</span>
-                  {request.options.map(o => (
+                  {(row.options ?? request.options).map(o => (
                     <button key={o.value} style={btn(values[i] === o.value)}
                       onClick={() => setValues(v => v.map((x, j) => (j === i ? o.value : x)))}>{o.label}</button>
                   ))}

@@ -51,6 +51,7 @@ export type WeaponEffectType =
     | 'move_toward_target'         // "Move 1 towards the target ignoring terrain penalties."
     | 'repeat_attack'              // "Repeat this attack at [Timeline 0] without this ability."
     | 'free_dash'                  // "Make an additional Dash at [Timeline 0]."
+    | 'self_move'                  // "This unit Moves N, ignoring Engagement." (el jugador elige el hex)
     | 'splash_damage'              // (legado) daño a adyacentes al objetivo
     | 'strength_per_ally'          // Epic Shot: [Strength +N] por cada otro aliado a [Range R]
     | 'capture_objective_near_target'  // Claiming Vengeance

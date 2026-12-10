@@ -1,0 +1,177 @@
+DX01-A01
+0
+Fusion Charges
+HP
+-
+VP
+-
+Signature Tag
+-
+Trait
+-
+Ability1
+-
+Effect
+After an enemy unit ends a movement on or adjacent to an allied Fusion Charge: Detonate that Fusion Charge—The unit that placed it deals [Damage 1] to each enemy on or adjacent to it and applies [Fracture] to those enemies. Then, remove the Fusion Charge token from the game.
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-U05A
+0
+Ball RB-79
+HP
+5
+VP
+5
+Signature Tag
+Tactical Pod
+Trait
+Earth Federation
+Mass Produced
+Reinforcement
+Weapon 1
+180mm Cannon
+Effect
+-
+Critical
+Gain [Energy 1].
+Ability1
+Emergency Repairs
+Effect
+Another allied unit within [Range 3] Repairs [Damage 1] for each Garrison you've Rescued.
+Ability2
+Attitude Control Vernier
+Effect
+After this unit Rescues a Garrison: Move 2.
+Ability3
+Hover
+Effect
+This unit ignores terrain movement penalties.
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-U10A
+0
+Associated Unit
+Space Mines
+HP
+-
+VP
+-
+Signature Tag
+-
+Trait
+-
+Ability1
+-
+Effect
+After an enemy unit ends a movement on or adjacent to an allied Space Mine: Detonate that Space Mine—Zaku Minelayer deals [Damage 2] to each enemy on or adjacent to it and return it to its supply.
+Where to get it
+DELUXE SET 01 [DX01]
+
+DX01-U11A
+0
+Oggo MP-02A
+HP
+4
+VP
+5
+Signature Tag
+Last Reserves
+Trait
+Zeon
+Mass Produced
+Reinforcement
+Weapon 1
+120mm Machine Gun
+Effect
+-
+Critical
+[Disarm] the target.
+Ability1
+Saturated Fire
+Effect
+120mm Machine Gun targets an additional enemy within [Range 3] this activation.
+Ability2
+Artillery Support
+Effect
+[After Combat Damage] Deal [Damage 1] to each enemy within [Range 3] that was attacked by another ally.
+Ability3
+Hover
+Effect
+This unit ignores terrain movement penalties.
+Where to get it
+DELUXE SET 01 [DX01]
+
+EX02-U01A
+0
+Associated Unit
+BIT Stave
+HP
+1
+VP
+2
+Signature Tag
+-
+Trait
+Asticassia
+Remote Weapon System
+Ability1
+Blocking BIT
+Effect
+Allies adjacent to this are dealt [Damage -1] from enemy attacks.
+Ability2
+RWS Return
+Effect
+Return this RWS to Gundam Aerial's supply when this RWS or Gundam Aerial is defeated.
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+EX02-U02A
+0
+Associated Unit
+Corax
+HP
+1
+VP
+2
+Signature Tag
+-
+Trait
+Asticassia
+Remote Weapon System
+Ability1
+Hold In Position
+Effect
+Allies gain [Accuracy +1] while attacking enemies adjacent to this.
+Ability2
+RWS Return
+Effect
+Return this RWS to Gundam Aerial's supply when this RWS or Gundam Aerial is defeated.
+Where to get it
+EXPANTION PACK 02 [EX02]
+
+EX02-U03A
+0
+Associated Unit
+Iśvara B Type
+HP
+1
+VP
+2
+Signature Tag
+-
+Trait
+Asticassia
+Remote Weapon System
+Ability1
+Beam Saber Drones
+Effect
+After this is deployed or repositioned: Deal [Damage 1] to an adjacent enemy unit.
+Ability2
+RWS Return
+Effect
+Return this RWS to Gundam Aerial's supply when this RWS or Gundam Aerial is defeated.
+Where to get it
+EXPANTION PACK 02 [EX02]
+

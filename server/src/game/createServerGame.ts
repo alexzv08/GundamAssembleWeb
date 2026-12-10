@@ -49,6 +49,15 @@ function shuffleArray<T>(arr: T[], random: () => number): T[] {
     return a
 }
 
+// RWS de una unidad (una por cada habilidad "Direct"), en su reserva
+const RWS_NAMES = { bit_stave: 'BIT Stave', corax: 'Corax', isvara: 'Iśvara B Type' } as const
+export function rwsForUnit(u: Unit): RemoteWeapon[] {
+    return u.abilities.flatMap(a => {
+        const kind = a.abilityData?.type === 'deploy_rws' ? a.abilityData.rws : undefined
+        return kind ? [{ id: `${u.id}_${kind}`, kind, name: RWS_NAMES[kind], owner: u.playerId, ownerUnitId: u.id, position: null, vp: 2 }] : []
+    })
+}
+
 export interface CreateGameOptions {
     mapId?: string
     rng?: Rng
@@ -137,16 +146,7 @@ export function createServerGame(
     const allUnits = [...p1Units, ...p2Units]
 
     // RWS: cada unidad con una habilidad "Direct" empieza con su RWS en la reserva
-    const RWS_NAMES = { bit_stave: 'BIT Stave', corax: 'Corax', isvara: 'Iśvara B Type' } as const
-    const rws: Record<string, RemoteWeapon> = {}
-    for (const u of allUnits) {
-        for (const a of u.abilities) {
-            const kind = a.abilityData?.type === 'deploy_rws' ? a.abilityData.rws : undefined
-            if (!kind) continue
-            const id = `${u.id}_${kind}`
-            rws[id] = { id, kind, name: RWS_NAMES[kind], owner: u.playerId, ownerUnitId: u.id, position: null, vp: 2 }
-        }
-    }
+    const rws: Record<string, RemoteWeapon> = Object.fromEntries(allUnits.flatMap(rwsForUnit).map(r => [r.id, r]))
 
     // ─── TIMELINE ─────────────────────────────────────────────────────────────
     let timeline = createEmptyTimeline()

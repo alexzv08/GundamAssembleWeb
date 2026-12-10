@@ -1,7 +1,7 @@
 // Consultas puras sobre el GameState que comparten servidor (validación) y
 // cliente (resaltado de hexes). Así lo que la UI ofrece coincide siempre con lo
 // que el servidor acepta.
-import type { GameState, PlayerId, Unit, HexCoord, BoardMap, Weapon, TacticsCard, ResponseTrigger, RemoteWeapon, RwsKind, AreaAim } from '../types'
+import type { GameState, PlayerId, Unit, HexCoord, BoardMap, Weapon, TacticsCard, ResponseTrigger, RemoteWeapon, RwsKind, AreaAim, CardEffect, PendingResponse, ResponseAbilityOption } from '../types'
 import {
   hexKey, keyToHex, getNeighbors, gridDistance, checkLineOfSight, getReachableHexes, coneHexes, patternHexes,
   type MoveOptions,
@@ -44,6 +44,21 @@ export function enemyHexes(state: GameState, playerId: PlayerId): Set<string> {
   const enemyBase = state.players[otherPlayer(playerId)].deployHex
   if (enemyBase) keys.add(hexKey(enemyBase))
   return keys
+}
+
+// ─── ALCANCE DE HABILIDADES ───────────────────────────────────────────────────
+// Core Rulebook "Within Range [x] versus Within [x] Hexes": todo lo que tiene un
+// alcance [Range N] exige además línea de visión (salvo a un hex adyacente);
+// "within N hexes" no la exige (usar gridDistance directamente).
+export function hasLosFor(state: GameState, player: PlayerId, from: HexCoord, to: HexCoord): boolean {
+  if (gridDistance(from, to) <= 1) return true
+  const blockers = enemyHexes(state, player)
+  blockers.delete(hexKey(to))
+  return checkLineOfSight(from, to, state.board, blockers).clear
+}
+
+export function withinRange(state: GameState, player: PlayerId, from: HexCoord, to: HexCoord, range: number): boolean {
+  return gridDistance(from, to) <= range && hasLosFor(state, player, from, to)
 }
 
 // ─── RWS ──────────────────────────────────────────────────────────────────────
@@ -380,11 +395,23 @@ function responsesBlocked(state: GameState, player: PlayerId): boolean {
     state.units[id].abilities.some(a => a.abilityData?.type === 'block_enemy_responses'))
 }
 
+// ¿Responde la carta a este momento? Sayla's Encouragement ("After an allied unit is
+// dealt [Damage]") vale tras el daño de un ataque y tras cualquier otro daño.
+export function responseMatches(e: CardEffect, t: ResponseTrigger): boolean {
+  return e.trigger === t || (e.type === 'gain_energy' && t === 'after_damage')
+}
+
+// Unidades propias en el tablero entre las que acaban de recibir daño
+export function damagedAllies(state: GameState, player: PlayerId, ids: string[] = []): string[] {
+  return ids.filter(id => state.units[id]?.playerId === player && state.units[id].position)
+}
+
 // ¿Puede `player` jugar `card` en la ventana de Response abierta (o en `trigger`)?
 export function canPlayResponseCard(state: GameState, player: PlayerId, card: TacticsCard, trigger?: ResponseTrigger): boolean {
   const e = card.effectData
   const t = trigger ?? state.pendingResponse?.trigger
-  if (!e || card.type !== 'response' || !t || e.trigger !== t) return false
+  if (!e || card.type !== 'response' || !t || !responseMatches(e, t)) return false
+  if (t === 'after_damage') return damagedAllies(state, player, state.pendingResponse?.damagedUnitIds ?? state.pendingDamaged).length > 0
   if (e.type === 'protective_shot') return protectiveShooters(state, player, card).length > 0
   const duringAttack = t === 'before_attack_roll' || t === 'after_attack_roll' || t === 'after_combat_damage'
   const pa = state.pendingAttack
@@ -400,7 +427,7 @@ export function canPlayResponseCard(state: GameState, player: PlayerId, card: Ta
   if (card.signature && !actors.some(id => state.units[id].signature === card.signature)) return false
   if (e.ifLowerVp && !actors.some(id => state.units[id].vp < attacker.vp)) return false
   if (e.requiresAllyWithin && attacker.position && !Object.values(state.units).some(u => u.id !== attacker.id &&
-      u.playerId === attacker.playerId && u.position && gridDistance(u.position, attacker.position!) <= e.requiresAllyWithin!)) return false
+      u.playerId === attacker.playerId && u.position && withinRange(state, attacker.playerId, attacker.position!, u.position, e.requiresAllyWithin!))) return false
   if (e.type === 'gain_energy' && !pa.damagedIds.some(id => state.units[id]?.playerId === player && state.units[id].position)) return false
   if (e.type === 'grant_challenge' && challengeOptions(state, player, e.range2 ?? 2).length === 0) return false
   // Counter Attack: algún defensor superviviente debe poder alcanzar al atacante
@@ -425,21 +452,82 @@ export function challengeOptions(state: GameState, player: PlayerId, range = 2):
   for (const u of Object.values(state.units)) {
     if (u.playerId !== player || !u.position || defenders.includes(u.id)) continue
     for (const d of defenders) {
-      if (gridDistance(u.position, state.units[d].position!) <= range) out.push({ challengerId: u.id, defenderId: d })
+      if (withinRange(state, player, u.position, state.units[d].position!, range)) out.push({ challengerId: u.id, defenderId: d })
     }
   }
   return out
 }
 
 // Habilidades Response de unidad que `player` puede usar en la ventana abierta.
-export function responseAbilityOptions(state: GameState, player: PlayerId): { unitId: string; abilityIndex: number }[] {
+// Las Response de unidad son decisiones del jugador: se ofrecen en la ventana del
+// momento que dice su texto y cada una se usa como mucho una vez por ventana.
+export function responseAbilityOptions(state: GameState, player: PlayerId): ResponseAbilityOption[] {
   const pending = state.pendingResponse
-  if (!pending || pending.forPlayerId !== player || pending.trigger !== 'before_attack_roll') return []
-  const challengers = new Set(challengeOptions(state, player).map(o => o.challengerId))
-  const out: { unitId: string; abilityIndex: number }[] = []
-  for (const id of challengers) {
-    state.units[id].abilities.forEach((a, i) => {
-      if (a.type === 'RSP' && a.abilityData?.type === 'challenge' && state.units[id].energy >= (a.energyCost ?? 0)) out.push({ unitId: id, abilityIndex: i })
+  if (!pending || pending.forPlayerId !== player) return []
+  return responseAbilityOptionsFor(state, player, pending)
+}
+
+// Dado que falla con esta Accuracy (para Inspiring Presence)
+function missed(roll: number, accuracy: number, critThreshold: number): boolean {
+  return roll === 1 || (roll < critThreshold && roll + accuracy < 4)
+}
+
+export function responseAbilityOptionsFor(state: GameState, player: PlayerId, pending: PendingResponse): ResponseAbilityOption[] {
+  const t = pending.trigger
+  const pa = state.pendingAttack
+  const duringAttack = t === 'before_attack_roll' || t === 'after_attack_roll' || t === 'after_combat_damage'
+  if (duringAttack && (!pa || responsesBlocked(state, player))) return []
+  const attacker = pa ? state.units[pa.attackerId] : null
+  const ownAttack = !!attacker && attacker.playerId === player && !!attacker.position
+  const primary = pa && attacker ? targetAt(state, pa.primaryKey, attacker.playerId) : null
+  const challengers = t === 'before_attack_roll' ? new Set(challengeOptions(state, player).map(o => o.challengerId)) : new Set<string>()
+  const out: ResponseAbilityOption[] = []
+  for (const u of Object.values(state.units)) {
+    if (u.playerId !== player || !u.position) continue
+    u.abilities.forEach((a, i) => {
+      const d = a.abilityData
+      if (a.type !== 'RSP' || !d || u.energy < (a.energyCost ?? 0) || pending.used?.includes(`${u.id}:${i}`)) return
+      const near = (range: number) => ownAttack && u.id !== attacker!.id && withinRange(state, player, u.position!, attacker!.position!, range)
+      const add = (extra: Partial<ResponseAbilityOption> = {}) => out.push({ unitId: u.id, abilityIndex: i, ...extra })
+      switch (d.type) {
+        case 'challenge':
+          if (challengers.has(u.id)) add()
+          break
+        case 'psycho_frame':           // [Before Attack Roll] otro atacante a [Range 3]: +1 Strength por Strength Upgrade
+          if (t === 'before_attack_roll' && near(d.range ?? 3) && upgradeCount(u, 'attack') > 0) add()
+          break
+        case 'strength_per_ally_nearby':   // Coordinated Payload: esta unidad ataca con aliados a [Range 3]
+          if (t === 'before_attack_roll' && ownAttack && u.id === attacker!.id &&
+              Object.values(state.units).some(o => o.id !== u.id && o.playerId === player && o.position && withinRange(state, player, u.position!, o.position, d.range ?? 3))) add()
+          break
+        case 'inspiring_presence':     // [After Attack Roll] otro aliado a [Range 2] ataca: repite hasta 3 fallos
+          if (t === 'after_attack_roll' && near(d.range ?? 2) && pa!.rolls.some(r => missed(r, pa!.accuracy ?? 0, pa!.critThreshold))) add()
+          break
+        case 'permet_burst':           // [After Attack Roll] esta unidad o un aliado a [Range 3] ataca: un dado pasa a crítico
+          if (t === 'after_attack_roll' && ownAttack && (u.id === attacker!.id || near(d.range ?? 3)) && pa!.rolls.some(r => r < pa!.critThreshold)) add({ choose: 'die' })
+          break
+        case 'push_on_attack':         // Toss Away: [After Attack Roll] si ataca, Push 2 al objetivo
+          if (t === 'after_attack_roll' && ownAttack && u.id === attacker!.id && primary?.kind === 'unit') add()
+          break
+        case 'stun_on_damage':         // Stunning Shot: [After Combat Damage] cada objetivo avanza 1 en el Timeline
+          if (t === 'after_combat_damage' && ownAttack && u.id === attacker!.id && pa!.targetIds.some(id => state.units[id]?.position)) add()
+          break
+        case 'slow_near_rws': {        // Lockdown: [After Combat Damage] si atacó a un enemigo junto a su Corax, Slow
+          const target = primary?.kind === 'unit' ? state.units[primary.id] : null
+          if (t === 'after_combat_damage' && ownAttack && u.id === attacker!.id && target?.position &&
+              alliedRws(state, player, d.rws ?? 'corax').some(r => r.ownerUnitId === u.id && gridDistance(r.position!, target.position!) === 1)) add()
+          break
+        }
+        case 'damage_after_move':      // Blitzing Slash: daño a cada enemigo al que se ha puesto adyacente
+          if (t === 'after_move' && pending.movedUnitId === u.id && (pending.newlyAdjacent ?? []).some(k => targetAt(state, k, player))) add()
+          break
+        case 'damage_after_dash': {    // Char Kick: tras un Dash, daño a un enemigo adyacente (a elegir)
+          if (t !== 'after_move' || !pending.dashed || pending.movedUnitId !== u.id) break
+          const targets = getNeighbors(u.position!).map(hexKey).filter(k => { const x = targetAt(state, k, player); return x && x.kind !== 'rws' })
+          if (targets.length) add({ choose: 'target', targets })
+          break
+        }
+      }
     })
   }
   return out

@@ -15,7 +15,7 @@ import { MemoryReplayStore } from '../src/rooms/gameStore'
 import { registerGameEvents } from '../src/socket/gameEvents'
 import { reachableFor, actingPlayer } from '../src/game/queries'
 import { chooseBotAction } from '../src/game/bot'
-import { keyToHex } from '../src/game/hexGrid'
+import { keyToHex, getNeighbors, hexKey } from '../src/game/hexGrid'
 import type { GameState } from '../src/types'
 import { loadUnitCatalog, loadTacticsCatalog, eligibleCards, requiredDeckSize } from '../src/game/catalog'
 
@@ -241,6 +241,58 @@ http.listen(0, async () => {
     console.log(`✓ modo mesa: partida completa con dados a mano (${diceAsked} tiradas), Deshacer y consejero para el rival. Ganador: ${ts.winner}`)
     table.disconnect()
     viewer.disconnect()
+
+    // ── Sandbox de pruebas: un cliente lleva los dos bandos y edita la partida ──
+    const lab = ioc(url, { auth: { userId: 'laboratorio' } })
+    const labSend = (ev: string, payload: object) => new Promise<any>(res => {
+        const done = (p: any) => { lab.off('GAME_STATE_UPDATE', done); lab.off('ACTION_ERROR', done); lab.off('PHASE_TRANSITION', done); res(p) }
+        lab.on('GAME_STATE_UPDATE', done); lab.on('ACTION_ERROR', done); lab.on('PHASE_TRANSITION', done)
+        lab.emit(ev, payload)
+    })
+    lab.emit('CREATE_SANDBOX', { p1: ['ST01-U01'], p2: [] })
+    if (!(await wait(lab, 'ACTION_ERROR')).message) fail('el sandbox aceptó un bando vacío')
+    lab.emit('CREATE_SANDBOX', { p1: ['ST01-U01', 'ST01-U01'], p2: ['ST01-U04'] })
+    let sb: GameState = (await wait(lab, 'GAME_STARTED')).gameState
+    if (!sb.sandbox || sb.phase !== 'phase1') fail('el sandbox no empezó jugando')
+    // La unidad activa ataca a un enemigo colocado al lado, con los dados forzados a crítico
+    const actor = sb.units[sb.activeUnitId!]
+    const enemy = Object.values(sb.units).find(u => u.playerId !== actor.playerId)!
+    const next = getNeighbors(actor.position!).map(hexKey).find(k => sb.board[k] && !sb.board[k].occupiedBy && !sb.board[k].garrisonToken && sb.board[k].terrain !== 'impassable' && Math.abs(sb.board[k].elevation - sb.board[hexKey(actor.position!)].elevation) === 0)!
+    sb = (await labSend('SANDBOX_EDIT', { edit: { op: 'move_unit', unitId: enemy.id, to: keyToHex(next) } })).gameState ?? fail('no se pudo colocar al enemigo')
+    sb = (await labSend('SANDBOX_EDIT', { edit: { op: 'set_dice', dice: [10, 10, 10, 10, 10, 10, 10, 10] } })).gameState
+    const saber = actor.weapons.findIndex(w => w.range === 1)
+    const hit: any = await labSend('GAME_ACTION', { action: { type: 'ATTACK', unitId: actor.id, weaponIndex: saber, targetId: enemy.id } })
+    if (!hit.gameState) fail(`el ataque del sandbox falló: ${hit.message}`)
+    sb = hit.gameState
+    while (sb.pendingResponse) sb = (await labSend('GAME_ACTION', { action: { type: 'PASS_RESPONSE' } })).gameState
+    if (sb.lastAttack?.rolls.some((r: number) => r !== 10)) fail('no se usaron los dados forzados')
+    if (sb.units[enemy.id].currentHp === enemy.currentHp && sb.units[enemy.id].position) fail('el ataque con dados forzados no hizo daño')
+    // Editar HP, deshacer, guardar y cargar el escenario
+    const before = sb.units[enemy.id].currentHp
+    sb = (await labSend('SANDBOX_EDIT', { edit: { op: 'set_unit', unitId: enemy.id, hp: 1 } })).gameState
+    if (sb.units[enemy.id].position && sb.units[enemy.id].currentHp !== 1) fail('no se editó el HP')
+    sb = (await labSend('MESA_UNDO', {})).gameState
+    if (sb.units[enemy.id].currentHp !== before) fail('Deshacer no devolvió el HP')
+    const scenario: any = await new Promise(res => lab.emit('SANDBOX_EXPORT', {}, res))
+    if (scenario?.version !== 1) fail('no se exportó el escenario')
+    sb = (await labSend('SANDBOX_EDIT', { edit: { op: 'set_vp', playerId: 'player1', vp: 77 } })).gameState
+    sb = (await labSend('SANDBOX_IMPORT', { scenario })).gameState
+    if (sb.players.player1.vp === 77) fail('no se cargó el escenario')
+    // Dados a mano: la acción espera los dados
+    sb = (await labSend('SANDBOX_EDIT', { edit: { op: 'reset_activation' } })).gameState
+    sb = (await labSend('SANDBOX_EDIT', { edit: { op: 'set_dice', dice: [], manualDice: true } })).gameState
+    const target = Object.values(sb.units).find(u => u.playerId !== sb.activePlayerId && u.position)
+    const attacker = sb.units[sb.activeUnitId!]
+    const w = target ? attacker.weapons.findIndex(x => x.range >= 1) : -1
+    if (target && attacker.position) {
+        const asked: any = await labSend('GAME_ACTION', { action: { type: 'ATTACK', unitId: attacker.id, weaponIndex: w, targetId: target.id } })
+        if (asked.gameState && !asked.gameState.pendingDice && !asked.gameState.pendingResponse) fail('el sandbox con dados a mano no pidió dados')
+    }
+    // Un jugador que no está en un sandbox no puede editar
+    h.emit('SANDBOX_EDIT', { edit: { op: 'set_vp', playerId: 'player1', vp: 99 } })
+    if (!(await wait(h, 'ACTION_ERROR')).message.includes('sandbox')) fail('se aceptó una edición fuera del sandbox')
+    console.log('✓ sandbox: partida al instante, edición, dados forzados y a mano, Deshacer, guardar y cargar escenario')
+    lab.disconnect()
 
     // ── Reloj de turno: un jugador que no hace nada pasa solo y, a la tercera, pierde ──
     const idle = ioc(url, { auth: { userId: 'dormido' } })

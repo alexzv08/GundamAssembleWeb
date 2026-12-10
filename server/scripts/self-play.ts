@@ -17,6 +17,7 @@ import { startGame } from '../src/game/activation'
 import { reachableFor, attackableHexes, attackableHexesWith, targetAt, canPlayResponseCard, rwsDeployHexes } from '../src/game/queries'
 import { hexKey, keyToHex, gridDistance } from '../src/game/hexGrid'
 import { loadUnitCatalog, loadTacticsCatalog, validateSquad, eligibleCards, requiredDeckSize } from '../src/game/catalog'
+import { checkInvariants, cardTotals } from '../src/game/invariants'
 import type { GameState, GameAction, PlayerId } from '../src/types'
 
 const args = process.argv.slice(2)
@@ -67,6 +68,7 @@ function runGame(): Result {
     let s = createServerGame('BotA', 'BotB', sq1, sq2, randomDeck(sq1), randomDeck(sq2), { rng: d10, random: rand })
     s = startGame(s)
     const rec = startRecording(s)
+    const totals = cardTotals(s)
     let errors = 0
     for (let n = 0; n < MAX_ACTIONS; n++) {
         if (s.phase === 'finished') {
@@ -108,13 +110,8 @@ function runGame(): Result {
         s = r.state!
         if (s.pendingForcedMove) forcedChoices++
         // Invariantes
-        for (const r of Object.values(s.rws)) {
-            if (r.position && (s.board[hexKey(r.position)]?.occupiedBy || s.board[hexKey(r.position)]?.garrisonToken)) return { ok: false, actions: n, error: `RWS ${r.id} comparte hex` }
-        }
-        for (const u of Object.values(s.units)) {
-            if (u.position && s.board[hexKey(u.position)]?.occupiedBy !== u.id) return { ok: false, actions: n, error: `Ocupación incoherente para ${u.id}` }
-            if (u.currentHp <= 0 || u.currentHp > u.maxHp) return { ok: false, actions: n, error: `HP inválido para ${u.id}: ${u.currentHp}` }
-        }
+        const problems = checkInvariants(s, totals)
+        if (problems.length) return { ok: false, actions: n, error: `Estado inválido tras ${action.type}: ${problems.join("; ")}` }
     }
     return { ok: false, actions: MAX_ACTIONS, error: 'Límite de acciones alcanzado (¿bucle infinito?)' }
 }

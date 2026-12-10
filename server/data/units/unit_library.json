@@ -97,7 +97,12 @@
           "crit": "[After Combat Damage] This unit Moves 2, ignoring Engagement.",
           "tlCost": 2,
           "range": 1,
-          "strength": 4
+          "strength": 4,
+          "critData": {
+            "trigger": "after_combat_damage",
+            "type": "self_move",
+            "amount": 2
+          }
         },
         {
           "name": "Twin Buster Rifle",
@@ -785,6 +790,11 @@
           "effectData": {
             "trigger": "after_attack_roll",
             "type": "deactivate_shields"
+          },
+          "critData": {
+            "trigger": "after_combat_damage",
+            "type": "self_move",
+            "amount": 2
           }
         }
       ],
@@ -1073,7 +1083,7 @@
         },
         {
           "name": "Quadruple Bop Missile",
-          "effect": "This attack also targets each enemy adjacent to the target.",
+          "effect": "",
           "crit": "[Damage +1].",
           "tlCost": 3,
           "range": 3,

@@ -1,4 +1,4 @@
-import type { Unit, HexCoord, RemoteWeapon } from './units'
+import type { Unit, HexCoord, RemoteWeapon, TerrainType } from './units'
 import type { BoardMap } from './board'
 import type { Timeline } from './timeline'
 import type { TacticsState, PendingResponse, PendingAttack } from './tactics'
@@ -33,7 +33,9 @@ export interface ActivationState {
   speedBonus: number         // Full System Burn
   hover: boolean             // Hover solo esta activación
   damageBonus: number        // daño extra en los ataques de esta activación
+  nextAttackStrength?: number  // Strength solo para el siguiente ataque de la activación (Systematic Elimination)
   deployed: boolean          // la unidad se desplegó al empezar esta activación
+  mustAdvance?: boolean      // se desplegó en una Base ocupada: lo primero es hacer Advance a un hex legal
 }
 
 // Resumen del último ataque, para mostrar los dados en la UI
@@ -74,11 +76,47 @@ export interface GameState {
   pendingForcedMove?: PendingForcedMove | null
   pendingDice?: PendingDice | null
   mesa?: boolean             // modo mesa: partida real apuntada en la app (dados a mano, un jugador lleva los dos bandos)
+  /** Sandbox de pruebas: un jugador lleva los dos bandos y puede editar la partida (sandbox.ts) */
+  sandbox?: SandboxSettings
   /** Acción que una unidad hace fuera de turno al acabar el ataque en curso (Iron-Blooded Tenacity) */
   pendingFollowUp?: PendingFollowUp | null
+  /** Unidades que han recibido daño en la acción en curso (ventana after_damage al acabarla) */
+  pendingDamaged?: string[]
+  /** Movimiento de una unidad con habilidades "after it moves / Dashes" (ventana after_move al acabar la acción) */
+  pendingMoved?: { unitId: string; newlyAdjacent: string[]; dashed: boolean } | null
+  /** Ventanas de Response en espera fuera de un ataque (se abren al cerrar la actual) */
+  responseQueue?: PendingResponse[]
   /** Reloj del jugador que debe actuar (lo pone el servidor de salas, no el motor) */
   turnClock?: TurnClock | null
 }
+
+export interface SandboxSettings {
+  /** Dados forzados: se usan en orden antes que el azar */
+  dice: number[]
+  /** Los dados los introduce el jugador (como en el modo mesa) */
+  manualDice: boolean
+}
+
+// Cambios que el sandbox puede hacer en la partida (los valida y aplica el servidor)
+export type SandboxEdit =
+  | { op: 'move_unit'; unitId: string; to: HexCoord | null }           // null = a la Reserva
+  | { op: 'set_unit'; unitId: string; hp?: number; energy?: number; upgrades?: { attack?: number; movement?: number; shield?: number }; status?: ('slow' | 'fracture' | 'disarm')[] }
+  | { op: 'set_round'; unitId: string; round: number | null; top?: boolean }   // null = fuera del Timeline
+  | { op: 'activate'; unitId: string }                                 // empieza ya la activación de esa unidad
+  | { op: 'end_activation' }                                           // termina la activación en curso (sin exigir acción primaria)
+  | { op: 'reset_activation' }                                         // la unidad activa recupera todas sus acciones
+  | { op: 'add_unit'; cardId: string; playerId: PlayerId; to?: HexCoord | null }
+  | { op: 'remove_unit'; unitId: string }
+  | { op: 'set_hex'; key: string; terrain?: TerrainType; elevation?: number }
+  | { op: 'set_garrison'; key: string; owner: PlayerId | null }
+  | { op: 'set_upgrade_token'; key: string; type: 'attack' | 'movement' | 'shield' | 'energy' | null }
+  | { op: 'set_objective'; key: string; vp: number | null; controlledBy?: PlayerId | null }
+  | { op: 'move_rws'; rwsId: string; to: HexCoord | null }
+  | { op: 'set_hand'; playerId: PlayerId; cardIds: string[] }
+  | { op: 'set_vp'; playerId: PlayerId; vp: number }
+  | { op: 'set_phase'; phase: 'phase1' | 'phase2' }
+  | { op: 'clear_pending' }                                            // cancela ataques, ventanas y elecciones a medias
+  | { op: 'set_dice'; dice?: number[]; manualDice?: boolean }
 
 export interface PendingFollowUp {
   unitId: string
@@ -133,6 +171,8 @@ export interface ForcedMoveRequest {
   total: number
   /** Hexes válidos para este paso; también se puede parar (Q&A 7) */
   options: HexCoord[]
+  /** Hexes bloqueados (terreno más alto, unidades, Garrisons, RWS, Bases): elegirlos es chocar (2 de daño) */
+  collisions?: HexCoord[]
 }
 
 export interface PendingForcedMove {
@@ -184,7 +224,7 @@ export type GameAction =
   | { type: 'PLAY_CARD'; unitId: string; cardId: string; targetId?: string; targetHex?: HexCoord; choice?: string; choices?: string[]; aim?: AreaAim }
   | { type: 'USE_ABILITY'; unitId: string; abilityIndex: number; targetId?: string; targetHex?: HexCoord; choice?: string; choices?: string[] }
   | { type: 'SET_AUTO_RESPONSES'; unitId: string; enabled: boolean }
-  | { type: 'USE_RESPONSE_ABILITY'; unitId: string; abilityIndex: number }
+  | { type: 'USE_RESPONSE_ABILITY'; unitId: string; abilityIndex: number; targetId?: string; choice?: string }
   | { type: 'END_ACTIVATION'; unitId: string }
   | { type: 'PLAY_RESPONSE'; cardId: string; targetId?: string }
   | { type: 'PASS_RESPONSE' }

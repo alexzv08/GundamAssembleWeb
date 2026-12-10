@@ -1,7 +1,7 @@
 // IA sencilla para el rival automático y las partidas de prueba (self-play).
 // Elige acciones legales con unas reglas simples; el motor valida todo igualmente.
 import type { GameState, GameAction, PlayerId } from '../types'
-import { followUpReady, reachableFor, attackableHexes, attackableHexesWith, targetAt, canPlayResponseCard, rwsDeployHexes, baseOwnerAt } from './queries'
+import { followUpReady, reachableFor, attackableHexes, attackableHexesWith, targetAt, canPlayResponseCard, rwsDeployHexes, baseOwnerAt, responseAbilityOptions } from './queries'
 import { previewAttack } from './combat'
 import { keyToHex, gridDistance, hexKey } from './hexGrid'
 import { planActivation } from './planner'
@@ -39,6 +39,10 @@ export function botFallback(s: GameState): GameAction {
     if (followUpReady(s)) return { type: 'FOLLOW_UP', to: null, targetId: null }
     if (s.pendingForcedMove) return { type: 'CHOOSE_FORCED_MOVE', to: s.pendingForcedMove.request.options[0] ?? null }
     if (s.pendingResponse) return { type: 'PASS_RESPONSE' }
+    if (s.activation?.mustAdvance) {
+        const exit = [...reachableFor(s, s.activeUnitId!, { kind: 'advance' }).keys()][0]
+        if (exit) { const [q, r] = exit.split(',').map(Number); return { type: 'ADVANCE', unitId: s.activeUnitId!, to: { q, r } } }
+    }
     return s.hasUsedPrimaryAction
         ? { type: 'END_ACTIVATION', unitId: s.activeUnitId! }
         : { type: 'ENERGIZE', unitId: s.activeUnitId! }
@@ -217,6 +221,14 @@ export function chooseBotAction(s: GameState, player: PlayerId, rand: () => numb
     const pf = s.pendingForcedMove
     if (pf) {
         if (pf.forPlayerId !== player) return { type: 'PASS_RESPONSE' }
+        // Chocar (2 de daño) contra terreno o enemigos, nunca contra lo propio
+        const crash = (pf.request.collisions ?? []).filter(c => {
+            const h = s.board[`${c.q},${c.r}`]
+            const occ = h?.occupiedBy ? s.units[h.occupiedBy] : null
+            return occ?.playerId !== player && h?.garrisonToken?.owner !== player
+        })
+        if (crash.length && (pf.request.options.length === 0 || rand() < 0.5)) return { type: 'CHOOSE_FORCED_MOVE', to: pickOne(crash) }
+        if (pf.request.options.length === 0) return { type: 'CHOOSE_FORCED_MOVE', to: null }
         return { type: 'CHOOSE_FORCED_MOVE', to: rand() < 0.1 ? null : pickOne(pf.request.options) }
     }
     // Iron-Blooded Tenacity: quedarse donde está y atacar si tiene a quién
@@ -229,12 +241,24 @@ export function chooseBotAction(s: GameState, player: PlayerId, rand: () => numb
         return { type: 'FOLLOW_UP', to: null, targetId: target?.id ?? null }
     }
     if (s.pendingResponse?.forPlayerId === player) {
+        // Habilidades Response de sus unidades: las usa (salvo Challenge y las de unidades
+        // con las Response desactivadas), con la elección por defecto del motor
+        const ability = responseAbilityOptions(s, player).find(o => {
+            const u = s.units[o.unitId]
+            return u.abilities[o.abilityIndex].abilityData?.type !== 'challenge' && u.autoResponses !== false
+        })
+        if (ability && (level !== 'facil' || rand() < 0.7)) return { type: 'USE_RESPONSE_ABILITY', unitId: ability.unitId, abilityIndex: ability.abilityIndex }
         const card = s.players[player].tactics.hand.find(c => canPlayResponseCard(s, player, c))
         return card && (level === 'dificil' || level === 'experto' || rand() < 0.7) ? { type: 'PLAY_RESPONSE', cardId: card.id } : { type: 'PASS_RESPONSE' }
     }
     const id = s.activeUnitId!
     const unit = s.units[id]
     const act = s.activation!
+    // Desplegada en una Base ocupada: tiene que salir con Advance antes de nada
+    if (act.mustAdvance) {
+        const exits = [...reachableFor(s, id, { kind: 'advance' }).keys()]
+        if (exits.length) { const [q, r] = pickOne(exits).split(',').map(Number); return { type: 'ADVANCE', unitId: id, to: { q, r } } }
+    }
 
     if (level !== 'facil') {
         // Cartas de apoyo antes de actuar (misma lógica que abajo, más a menudo)

@@ -9,6 +9,7 @@ import { forfeit } from '../game/victory'
 import type { GameStore, ReplayStore } from './gameStore'
 import { startRecording, recordForfeit, summarize, type ReplayRecord } from '../game/replay'
 import { randomSquad, randomDeck, BOT_LEVELS, type BotLevel } from '../game/bot'
+import { createSandboxGame } from '../game/sandbox'
 
 const RECONNECT_TIMEOUT_MS = 5 * 60 * 1000 // 5 minutos
 
@@ -29,7 +30,10 @@ export interface Room {
     rematch?: ('player1' | 'player2')[] // quién ha pedido la revancha
     mesa?: boolean                     // modo mesa: un jugador apunta una partida real y lleva los dos bandos
     mesaFirst?: 'player1' | 'player2'  // modo mesa: quién gana la tirada si empatan en iniciativa
+    sandbox?: boolean                  // sandbox de pruebas: un jugador lleva los dos bandos y edita la partida
 }
+
+export const SANDBOX_USER_ID = 'sandbox'
 
 export const MESA_USER_ID = 'mesa'
 
@@ -94,6 +98,20 @@ export class RoomManager {
         room.players.push({ socketId: '', userId: MESA_USER_ID, playerId: 'player2', name: rival })
         room.status = 'squad_selection'
         room.mesa = true
+        return room
+    }
+
+    // Sandbox de pruebas: la partida empieza ya (sin selección ni setup); el jugador
+    // lleva los dos bandos y puede editarla. No se guarda como repetición.
+    createSandboxRoom(socketId: string, playerName: string, userId: string, opts: { mapId?: string; p1?: string[]; p2?: string[] } = {}): Room | { error: string } {
+        const room = this.createRoom(socketId, playerName, userId, { mapId: opts.mapId })
+        const game = createSandboxGame(opts.p1 ?? [], opts.p2 ?? [], room.mapId, ['Azul', 'Rojo'])
+        if ('error' in game) { this.rooms.delete(room.id); this.socketToRoom.delete(socketId); return game }
+        room.players.push({ socketId: '', userId: SANDBOX_USER_ID, playerId: 'player2', name: 'Rojo' })
+        room.sandbox = true
+        room.status = 'playing'
+        room.gameState = game
+        room.record = null
         return room
     }
 
@@ -401,7 +419,7 @@ export class RoomManager {
         if (ft) clearTimeout(ft)
         this.finishedTimers.set(room.id, setTimeout(() => { if (room.status === 'finished') this.cleanupRoom(room.id) }, 30 * 60_000))
         if (room.replayId) return room.replayId
-        if (room.mesa) return null      // las partidas de mesa no se guardan como repetición
+        if (room.mesa || room.sandbox) return null      // las partidas de mesa y del sandbox no se guardan como repetición
         const final = room.gameState
         if (!room.record || !final || !this.replays) return null
         const id = Array.from({ length: 12 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[randomInt(32)]).join('')

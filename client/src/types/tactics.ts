@@ -7,6 +7,8 @@ import type { AreaAim } from './gameState'
 export type ResponseTrigger =
     | 'before_attack_roll' | 'after_attack_roll'   // durante un ataque (atacante o defensor)
     | 'after_combat_damage' | 'after_rescue' | 'after_enemy_advance'
+    | 'after_damage'          // tras recibir daño de cualquier tipo (Sayla's Encouragement)
+    | 'after_move'            // la unidad activa acaba de moverse (Blitzing Slash, Char Kick)
 
 export interface CardEffect {
     type: 'heal_per_upgrade' | 'destroy_upgrade_and_slow' | 'destroy_upgrade_and_fracture' |
@@ -86,6 +88,19 @@ export interface PendingResponse {
     defenderUnitId?: string
     rescuerUnitId?: string
     movedUnitId?: string
+    damagedUnitIds?: string[]           // after_damage: unidades propias que acaban de recibir daño
+    newlyAdjacent?: string[]            // after_move: hexes de enemigos a los que se ha puesto adyacente
+    dashed?: boolean                    // after_move: el movimiento fue un Dash
+    used?: string[]                     // habilidades Response ya usadas en esta ventana ("unitId:índice")
+}
+
+// Habilidad Response de unidad que el jugador puede usar en la ventana abierta
+export interface ResponseAbilityOption {
+    unitId: string
+    abilityIndex: number
+    /** Elección que pide: un dado de la tirada o un objetivo (hexes válidos) */
+    choose?: 'die' | 'target'
+    targets?: string[]
 }
 
 // ─── TACTICS STATE ────────────────────────────────────────────────────────────
@@ -120,6 +135,7 @@ export interface PendingAttack {
     rerolled: number[]
     disarmed: boolean
     critThreshold: number
+    accuracy?: number                    // Accuracy contra el objetivo principal (para saber qué dados fallan)
     queue: PendingResponse[]             // ventanas que faltan por abrir
     targetIds: string[]                  // unidades atacadas (para efectos tras el daño)
     damagedIds: string[]                 // unidades que recibieron daño

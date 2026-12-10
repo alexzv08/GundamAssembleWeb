@@ -3,7 +3,7 @@
 
 `✅ hecho` | `⚠️ parcial / aproximado` | `❌ falta`
 
-Fuentes oficiales:
+Fuentes oficiales (copia de texto en `docs/oficial/`, descargada el 10/12/2026: reglamento, Q&A, unidades, cartas, escenarios):
 - Reglamento: https://global.bandai-hobby.net/en-us/site/gundam-assemble/rules-qa/rules/
 - Q&A: https://global.bandai-hobby.net/en-us/site/gundam-assemble/rules-qa/qa/
 - Unidades: https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/
@@ -39,7 +39,7 @@ Fuentes oficiales:
 ## 3. Despliegue y activación
 
 - ✅ Las unidades empiezan en la **Reserva** y se despliegan en su Base al activarse
-- ✅ Si no hay sitio para desplegar: Energize (2 TL) y sigue en la Reserva
+- ✅ Base ocupada al desplegar: la unidad entra en la Base "como si estuviera vacía" y lo primero que hace es Advance a un hex legal (`activation.mustAdvance`); si tampoco puede avanzar, Energize (2 TL) y sigue en la Reserva
 - ✅ No se puede terminar la activación sobre la Base (si aún se puede mover)
 - ✅ **Acción primaria obligatoria y única** (Attack, Dash, Energize, Rescue)
 - ✅ **Advance** una vez por activación, 3 hexes + Speed Upgrades
@@ -69,7 +69,7 @@ Fuentes oficiales:
 - ✅ Efectos de crítico una sola vez por ataque; se aplican aunque los Shields eviten todo el daño
 - ✅ Shields: se aplican tras el resto de efectos, se ponen boca abajo y se reactivan en la siguiente activación
 - ✅ Fracture: +3 si recibe 3+ de daño de combate en un ataque
-- ✅ Disarm: repite todos los impactos y no hay efectos de crítico
+- ✅ Disarm: repite todos los impactos y no hay efectos de crítico. Se aplica **después** de las habilidades [After Attack Roll] del atacante (Inspiring Presence, Permet Burst, cartas), como dice el orden del ataque (Q&A 35); los dados extra de crítico van después
 - ✅ Slow: el siguiente Advance no mueve
 - ✅ Push / Pull con colisiones (2 de daño)
 - ✅ Ataques que también alcanzan a los adyacentes al objetivo (una sola tirada)
@@ -78,15 +78,30 @@ Fuentes oficiales:
 - ✅ **Plantillas de área "SP" colocadas a mano**: el jugador orienta la cuña con el ratón o la gira (6 orientaciones) y centra la flor en cualquier hex a alcance; el servidor valida la colocación (`aim` en ATTACK / PLAY_CARD) y, sin ella, elige la que más enemigos alcanza
   - Cuña comprobada con los diagramas: War Edge (fondo 2: 2 + 3 hexes) y Twin Buster Rifle (fondo 3: 2 + 3 + 4)
   - ✅ 240mm Low-Recoil Cannon y Quadruple Bop Missile: plantillas fijas (`area: 'pattern'`, `areaCells`) copiadas de los diagramas de las cartas: el 240mm es un hex adyacente más los 3 de detrás; el Bop Missile, una flor de 7 con el centro a 2 hexes que toca a la unidad. Las cuatro plantillas oficiales se giran en 6 orientaciones
-- ✅ **Elección del jugador** en Push/Pull: quien empuja o atrae elige cada hex entre los válidos y puede parar antes, incluso sin mover (Q&A 7). Si no hay hex libre, la colisión es automática
+- ✅ **Elección del jugador** en Push/Pull: quien empuja o atrae elige cada hex entre los válidos y puede parar antes, incluso sin mover (Q&A 7). También puede **elegir chocar** contra terreno más alto, una unidad, Garrison, RWS o Base (2 de daño), como en el ejemplo del Knuckle Shield del reglamento
+- ✅ Las Bases son estructuras: no se puede empujar a nadie encima (se choca)
+- ✅ Al terminar un Push / Pull (o el paso del Shackle Claw) en un hex con Upgrade, la unidad lo recoge ("ends any movement action")
+- ✅ Los objetivos de un ataque se siguen aunque los empujen durante el ataque (Q&A 23)
+- ✅ **[Range N] exige línea de visión** también en habilidades y cartas ("Within Range versus Within Hexes"): Inspiring Presence, Permet Burst, Psycho-Frame, Coordinated Payload, Epic Shot, Challenge, Interception, Formative Strength, Rescue Maneuver, Material Transfer, Interference Pattern, Bulwark Siege, Breaker Sweep, Swift Appropriation, BIT Shield
 - ✅ Push/Pull hacia un hex más bajo: la unidad cae sin daño (Q&A 10)
 
 ## 6. Habilidades y cartas
 
 - ✅ Ongoing: Zero System, Firing Line, Exploit Weakness, Fight to the End, Three-Times Faster, Hover, Jet Through, Newtype Destroyer…
 - ✅ Command: Full Power, Checkmate, No Escape, Sundering Strike, Hunter's Edge, Frenzied Charge, Alaya-Vijnana, Annihilate, Rescue Maneuver, BIT Stave / Corax / Iśvara B Type Direct…
-- ✅ Response automáticas: Char Kick, Blitzing Slash, Escape from Side 7, Supply, Toss Away, Stunning Shot, Crowd Control, Coordinated Payload, Lockdown, Permet Burst, Psycho-Frame Synchrony, Inspiring Presence
-- ✅ Las Response automáticas de unidad se pueden desactivar por unidad (interruptor en el panel) para guardar la Energy
+- ✅ Críticos "This unit Moves 2, ignoring Engagement" del Beam Saber de Wing Zero y el Beam Arquebus de Pharact (faltaban): el jugador elige el hex al acabar el ataque (`pendingFollowUp` sin arma)
+- ✅ Zaku Bazooka: el Dash adicional no depende de hacer daño; Stunning Shot afecta a cada objetivo aunque los Shields eviten el daño; Char Kick puede dar a una Garrison (elige derrotar una unidad, si no Garrison, si no la más tocada)
+- ✅ Systematic Elimination: +4 Strength solo al siguiente ataque ("this attack"), no a toda la activación
+- ✅ Sayla's Encouragement con **cualquier daño**: además de su ventana tras el daño de un ataque, al acabar una acción en la que una unidad propia recibió daño (colisión, habilidades, cartas, ataques sin ventana) se abre la ventana `after_damage` para su dueño
+- ✅ **Response de unidad a decisión del jugador**: se ofrecen en la ventana de su momento y el jugador las usa o pasa (`USE_RESPONSE_ABILITY`, opciones en `responseAbilityOptions`):
+  - antes de tirar: Challenge, Psycho-Frame Synchrony, Coordinated Payload
+  - tras tirar: Inspiring Presence, Permet Burst (eligiendo el dado), Toss Away
+  - tras el daño: Stunning Shot, Lockdown
+  - tras moverse (ventana `after_move`, antes que la del rival): Blitzing Slash, Char Kick (eligiendo el enemigo, también Garrisons)
+  - Se pueden combinar con cartas Response en la misma ventana
+- ✅ Siguen siendo automáticas las que no tienen nada que decidir: Escape from Side 7, Supply, Crowd Control
+- ✅ Efectos con objetivo a elegir: Swift Appropriation (qué Upgrade), Drone Assault y Bit Assault (a quién daña cada RWS), Iśvara B Type al desplegarse, Rescue Maneuver (qué Garrison)
+- ⚠️ Los ataques repetidos o fuera de turno (crítico de repetir, Counter Attack, Protective Shot) no abren ventanas de Response
 - ✅ **Challenge** (botón durante el ataque enemigo) y **Material Transfer** (el jugador reparte los Upgrades)
 
 ### Remote Weapon Systems (Q&A 110)
@@ -99,6 +114,9 @@ Fuentes oficiales:
 - ✅ **Las 45 jugables**: 3 Attack, 25 Command y 17 Response (antes de tirar, después de tirar y tras el daño), incluidas On-Site Integration y Special OPs (elegir Upgrade), Bit Assault (recolocar varias RWS), Interception (Challenge) y Protective Shot (ataque fuera de turno)
 - ✅ Iron-Blooded Tenacity completa: evita la derrota (queda a 1 HP) y luego mueve hasta 2 y ataca con Rex Claws a Timeline 0 (`pendingFollowUp`, acción `FOLLOW_UP`)
 - Se conservan 17 cartas de la demo (marcadas como `demo`), ocultas por defecto en la selección de mazo
+
+### Pendiente tras la auditoría de diciembre de 2026
+- ⚠️ Fracture se comprueba con el daño que queda tras los Shields (el reglamento no aclara el orden)
 
 ## 6b. Q&A oficial (130 preguntas revisadas)
 
@@ -118,7 +136,7 @@ Fuentes oficiales:
 
 - ✅ Las 15 unidades oficiales (ST01, EX01, EX02, PA01) con HP, VP, TL, rasgos, firma y textos oficiales
 - ✅ **Coste de TL, alcance, Strength, tipo de habilidad y coste de Energy** de las 15 unidades comprobados con las cartas oficiales impresas (test `Datos de unidades contra las cartas oficiales`). Corregidos: el Guncannon no tiene Challenge y el Quadruple Bop Missile del Guntank es TL 3 / Strength 5
-- ✅ Habilidades Response con coste de Energy (Toss Away, Blitzing Slash, Coordinated Payload, Stunning Shot…): se usan solas si hay Energy, salvo que el jugador desactive las Response automáticas de esa unidad
+- ✅ Habilidades Response con coste de Energy (Toss Away, Blitzing Slash, Coordinated Payload, Stunning Shot…): las decide el jugador en su ventana; el bot las usa salvo que se desactiven para esa unidad (`SET_AUTO_RESPONSES`)
 - ✅ Se conservan las 6 unidades de la demo (DM01), ocultas por defecto en la selección de escuadra ("Mostrar la demo")
 
 ## 9. Multijugador / Red
@@ -136,7 +154,9 @@ Fuentes oficiales:
 - ✅ **Repeticiones exactas**: estado inicial + acciones + dados; el servidor las reconstruye con el motor (el self-play comprueba en cada partida que la repetición acaba igual) y el cliente las recorre paso a paso
 - ✅ **Previsión del ataque** antes de confirmar (dados, Accuracy, probabilidad de impacto, de crítico y de derrota, daño esperado)
 - ✅ **Integración continua** (GitHub Actions): tipos, tests, self-play, smoke, lint y build
+- ✅ **Tests por contenido**: cada arma, crítico y habilidad de las 15 unidades oficiales (`units.test.ts`), cada una de las 45 cartas (`cards.test.ts`), los datos contra la web oficial (`officialData.test.ts`) e invariantes del estado tras cada acción en partidas completas (`invariants.ts`, también en el self-play)
 - ✅ Chat de partida (200 caracteres, 1 mensaje por segundo)
+- ✅ **Sandbox de pruebas** (en desarrollo, o con `SANDBOX_ENABLED` / `VITE_SANDBOX_ENABLED`): partida al instante con cualquier unidad en cada bando; un jugador lleva los dos; editor de unidades (posición, HP, Energy, Upgrades, estados, ronda del Timeline, activar, añadir, quitar), tablero (terreno, elevación, Garrisons, Upgrades, Objetivos, RWS), manos, VP y fase; dados forzados o a mano; Deshacer; guardar y cargar el escenario en JSON
 - ✅ Rutas de mapas protegidas: ids sin rutas (`/^[A-Za-z0-9_-]+$/`) y subida de mapas con sesión y límite de 200 KB
 - ✅ El servidor valida escuadra, mazo, turno y reglas, y tira todos los dados
 

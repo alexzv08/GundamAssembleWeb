@@ -6,7 +6,7 @@ import { hexDistance, getNeighbors, hexKey, keyToHex, checkLineOfSight, getReach
 import {
   createEmptyTimeline, placeInitialToken, getNextActivation, advanceToken, getUnitRound, reorderSlotForTie, retreatToken,
 } from '../timeline'
-import { reachableFor, checkAttackTarget, checkAttackTargetWith, isEngaged, baseOwnerAt } from '../queries'
+import { reachableFor, checkAttackTarget, checkAttackTargetWith, isEngaged, baseOwnerAt, responseAbilityOptions } from '../queries'
 import { applyAction, applyAdvance, applyAttack, applyAttackGarrison, applyEndActivation, applyUseAbility, applyDash } from '../actions'
 import { processAction } from '../engine'
 import { beginActivation, newActivation, startGame } from '../activation'
@@ -24,57 +24,10 @@ import path from 'path'
 import { listMaps, randomMapId } from '../maps'
 import { randomSquad, randomDeck, chooseBotAction, actingPlayer, botFallback } from '../bot'
 import { planActivation, suggestPlays, toSuggestion } from '../planner'
+import { createSandboxGame, applySandboxEdit, exportScenario, importScenario } from '../sandbox'
+import type { SandboxEdit } from '../../types'
 
-// ─── HELPERS ──────────────────────────────────────────────────────────────────
-
-function makeBoard(cols = 8, rows = 8): BoardMap {
-  const board: BoardMap = {}
-  for (let r = 0; r < rows; r++) {
-    for (let q = 0; q < cols; q++) {
-      board[`${q},${r}`] = {
-        coord: { q, r }, terrain: 'normal', elevation: 0,
-        occupiedBy: null, upgradeToken: null, garrisonToken: null, objectiveToken: null, deployZone: null,
-      }
-    }
-  }
-  return board
-}
-
-const weapon = (over: Partial<Weapon> = {}): Weapon =>
-  ({ name: 'Rifle', range: 4, strength: 3, tlCost: 3, effectData: null, critData: null, ...over })
-
-function makeUnit(id: string, playerId: 'player1' | 'player2', pos: { q: number; r: number } | null, over: Partial<Unit> = {}): Unit {
-  return {
-    id, name: id, unitType: 'Mobile Suit', traits: [], maxHp: 10, vp: 5, startingTl: 1,
-    currentHp: 10, energy: 0, position: pos, weapons: [weapon(), weapon({ name: 'Saber', range: 1, strength: 4, tlCost: 2 })],
-    abilities: [], statusEffects: [], upgrades: [], playerId, activated: false, ...over,
-  }
-}
-
-// Partida en curso con la activación de units[0] ya empezada.
-function makeGame(units: Unit[], board = makeBoard()): GameState {
-  let tl = createEmptyTimeline()
-  for (const u of units) tl = placeInitialToken(tl, { unitId: u.id, playerId: u.playerId }, u.startingTl)
-  for (const u of units) if (u.position) board[hexKey(u.position)].occupiedBy = u.id
-  const first = units[0]
-  return {
-    gameId: 't', phase: 'phase1', activePlayerId: first.playerId, activeUnitId: first.id,
-    lastActivePlayer: null, roundNumber: 1, hasUsedPrimaryAction: false, activation: newActivation(first.id),
-    board, units: Object.fromEntries(units.map(u => [u.id, u])), timeline: tl,
-    players: {
-      player1: { id: 'player1', name: 'P1', vp: 0, garrisonsRescued: 0, squadUnitIds: [], deployHex: { q: 0, r: 7 }, tactics: { deck: [], hand: [], discarded: [], usedResponseThisTurn: false } },
-      player2: { id: 'player2', name: 'P2', vp: 0, garrisonsRescued: 0, squadUnitIds: [], deployHex: { q: 7, r: 7 }, tactics: { deck: [], hand: [], discarded: [], usedResponseThisTurn: false } },
-    },
-    actionLog: [], log: [], lastAttack: null, winner: null, pendingResponse: null, pendingAttack: null, rws: {},
-  }
-}
-
-// Dados predefinidos (por defecto 1 = fallo)
-const dice = (...seq: number[]) => { let i = 0; return () => seq[i++] ?? 1 }
-
-// Fila 2 (par): (2,2) y (3,2) son adyacentes; (2,2)-(5,2) a distancia 3.
-const A = { q: 2, r: 2 }
-const B = { q: 3, r: 2 }
+import { makeBoard, weapon, makeUnit, makeGame, dice, A, B } from './helpers'
 
 // ─── HEXGRID ──────────────────────────────────────────────────────────────────
 
@@ -443,13 +396,34 @@ describe('Push / Pull a elegir (Q&A 7)', () => {
     expect(processAction(game(), { type: 'CHOOSE_FORCED_MOVE', to: null }, 'player1', dice(), PICK).success).toBe(false)
   })
 
-  it('sin hexes libres no pregunta: hay colisión', () => {
+  it('sin hexes libres pregunta igual: chocar o no mover (Q&A 7)', () => {
     const b = makeBoard(5, 1)
     b['2,0'].elevation = 1
     const g = makeGame([makeUnit('a', 'player1', { q: 0, r: 0 }, { weapons: [pushWeapon] }), makeUnit('e', 'player2', { q: 1, r: 0 })], b)
     const r = processAction(g, attack, 'player1', dice(), PICK)
-    expect(r.state!.pendingForcedMove ?? null).toBeNull()
-    expect(r.state!.units.e.currentHp).toBe(8)
+    const req = r.state!.pendingForcedMove!.request
+    expect(req.options).toEqual([])
+    expect(req.collisions).toEqual([{ q: 2, r: 0 }])
+    // Elegir chocar: 2 de daño
+    const crash = processAction(r.state!, { type: 'CHOOSE_FORCED_MOVE', to: { q: 2, r: 0 } }, 'player1', dice(), PICK)
+    expect(crash.state!.units.e.currentHp).toBe(8)
+    // Elegir no moverlo: sin daño
+    const stay = processAction(r.state!, { type: 'CHOOSE_FORCED_MOVE', to: null }, 'player1', dice(), PICK)
+    expect(stay.state!.units.e.currentHp).toBe(10)
+  })
+  it('con hexes libres también se puede elegir chocar contra el terreno', () => {
+    const b = makeBoard(5, 3)
+    b['2,1'].elevation = 1
+    const g = makeGame([makeUnit('a', 'player1', { q: 0, r: 1 }, { weapons: [pushWeapon] }), makeUnit('e', 'player2', { q: 1, r: 1 })], b)
+    const r = processAction(g, attack, 'player1', dice(), PICK)
+    const req = r.state!.pendingForcedMove!.request
+    expect(req.options.length).toBeGreaterThan(0)
+    expect(req.collisions).toContainEqual({ q: 2, r: 1 })
+    const crash = processAction(r.state!, { type: 'CHOOSE_FORCED_MOVE', to: { q: 2, r: 1 } }, 'player1', dice(), PICK)
+    expect(crash.state!.units.e.position).toEqual({ q: 1, r: 1 })
+    expect(crash.state!.units.e.currentHp).toBe(8)
+    // Un hex que no es ni libre ni de choque se rechaza
+    expect(processAction(r.state!, { type: 'CHOOSE_FORCED_MOVE', to: { q: 0, r: 0 } }, 'player1', dice(), PICK).success).toBe(false)
   })
 })
 
@@ -468,6 +442,25 @@ describe('Push / Pull', () => {
     forceMove(s, '0,0', 'e', 2, 'push', 'player1')
     expect(s.units.e.position).toEqual({ q: 1, r: 0 })
     expect(s.units.e.currentHp).toBe(8)
+  })
+  it('una Base es una estructura: no se puede empujar encima, se choca (2 de daño)', () => {
+    const b = makeBoard(5, 1)
+    const g = makeGame([makeUnit('a', 'player1', { q: 0, r: 0 }), makeUnit('e', 'player2', { q: 1, r: 0 })], b)
+    g.players.player2.deployHex = { q: 2, r: 0 }
+    const s = structuredClone(g)
+    forceMove(s, '0,0', 'e', 2, 'push', 'player1')
+    expect(s.units.e.position).toEqual({ q: 1, r: 0 })
+    expect(s.units.e.currentHp).toBe(8)
+  })
+  it('al terminar un Push en un hex con Upgrade, la unidad lo recoge', () => {
+    const b = makeBoard(5, 1)
+    b['2,0'].upgradeToken = { type: 'shield', value: 1, revealed: false }
+    const g = makeGame([makeUnit('a', 'player1', { q: 0, r: 0 }), makeUnit('e', 'player2', { q: 1, r: 0 })], b)
+    const s = structuredClone(g)
+    forceMove(s, '0,0', 'e', 1, 'push', 'player1')
+    expect(s.units.e.position).toEqual({ q: 2, r: 0 })
+    expect(s.board['2,0'].upgradeToken).toBeNull()
+    expect(s.units.e.upgrades.some(u => u.type === 'shield')).toBe(true)
   })
 })
 
@@ -761,7 +754,10 @@ describe('Cartas Command de la lista oficial', () => {
     g.players.player1.tactics.hand = [card('Systematic Elimination')]
     expect(play(g).success).toBe(false)
     g.players.player1.garrisonsDefeated = 3
-    expect(play(g).state!.activation!.strengthBonus).toBe(4)
+    const s = play(g).state!
+    // "[Before Attack Roll] ... this attack": solo el siguiente ataque, no toda la activación
+    expect(s.activation!.strengthBonus).toBe(0)
+    expect(s.activation!.nextAttackStrength).toBe(4)
   })
   it('Bulwark Siege: mueve 2 y aplica Fracture a los enemigos a 2 hexes', () => {
     const g = makeGame([makeUnit('a', 'player1', { q: 1, r: 2 }, { signature: 'Battlefield Bombarder' }), makeUnit('e', 'player2', { q: 5, r: 2 })])
@@ -803,13 +799,21 @@ describe('Plantillas de área y Response con Energy', () => {
       makeUnit('ally', 'player1', { q: 2, r: 3 }),
       makeUnit('e', 'player2', { q: 5, r: 2 }),
     ]
+    // Sin Energy no se ofrece: el ataque sigue sin pausa
     const sin = applyAttack(makeGame(units()), 'a', 0, 'e', 'player1', dice()).newState!
+    expect(sin.pendingResponse).toBeNull()
     expect(sin.lastAttack!.rolls).toHaveLength(3)
+    // Con Energy el jugador decide en la ventana [Before Attack Roll]
     const con = makeGame(units())
     con.units.a.energy = 1
-    const s = applyAttack(con, 'a', 0, 'e', 'player1', dice()).newState!
-    expect(s.lastAttack!.rolls).toHaveLength(5)
-    expect(s.units.a.energy).toBe(0)
+    const w = processAction(con, { type: 'ATTACK', unitId: 'a', weaponIndex: 0, targetId: 'e' }, 'player1', dice()).state!
+    expect(w.pendingResponse).toMatchObject({ trigger: 'before_attack_roll', forPlayerId: 'player1' })
+    const used = processAction(w, { type: 'USE_RESPONSE_ABILITY', unitId: 'a', abilityIndex: 0 }, 'player1', dice()).state!
+    expect(used.lastAttack!.rolls).toHaveLength(5)
+    expect(used.units.a.energy).toBe(0)
+    const passed = processAction(w, { type: 'PASS_RESPONSE' }, 'player1', dice()).state!
+    expect(passed.lastAttack!.rolls).toHaveLength(3)
+    expect(passed.units.a.energy).toBe(1)
   })
 })
 
@@ -941,14 +945,14 @@ describe('Elecciones del jugador', () => {
     expect(s.units.a.upgrades).toEqual([{ type: 'attack', value: 1 }])
     expect(s.units.b.upgrades).toEqual([{ type: 'shield', value: 1, active: true }])
   })
-  it('las Response con Energy se pueden desactivar por unidad, también fuera de turno', () => {
+  it('las Response de una unidad se pueden desactivar para el bot, también fuera de turno', () => {
     const payload: Ability = { name: 'Coordinated Payload', type: 'RSP', description: '', energyCost: 1, abilityData: { type: 'strength_per_ally_nearby', amount: 2, range: 3 } }
     const g = makeGame([makeUnit('a', 'player1', A, { abilities: [payload], energy: 1 }), makeUnit('ally', 'player1', { q: 2, r: 3 }), makeUnit('e', 'player2', { q: 5, r: 2 })])
     expect(processAction(g, { type: 'SET_AUTO_RESPONSES', unitId: 'e', enabled: false }, 'player2').success).toBe(true)
-    const off = processAction(g, { type: 'SET_AUTO_RESPONSES', unitId: 'a', enabled: false }, 'player1').state!
-    const s = applyAttack(off, 'a', 0, 'e', 'player1', dice()).newState!
-    expect(s.lastAttack!.rolls).toHaveLength(3)
-    expect(s.units.a.energy).toBe(1)
+    const w = processAction(g, { type: 'ATTACK', unitId: 'a', weaponIndex: 0, targetId: 'e' }, 'player1', dice()).state!
+    expect(chooseBotAction(w, 'player1', () => 0, 'dificil')).toMatchObject({ type: 'USE_RESPONSE_ABILITY', unitId: 'a' })
+    const off = processAction(w, { type: 'SET_AUTO_RESPONSES', unitId: 'a', enabled: false }, 'player1').state!
+    expect(chooseBotAction(off, 'player1', () => 0, 'dificil').type).toBe('PASS_RESPONSE')
   })
 })
 
@@ -1043,7 +1047,8 @@ describe('Mapas y tamaño de escuadra', () => {
     const { mapExists, listMaps } = await import('../maps')
     expect(mapExists('DemoMap')).toBe(true)
     expect(mapExists('../units/unit_library')).toBe(false)
-    expect(listMaps().map(m => m.id)).toEqual(['DemoMap'])
+    expect(listMaps().map(m => m.id)).toContain('DemoMap')
+    expect(listMaps().every(m => /^[A-Za-z0-9_-]+$/.test(m.id))).toBe(true)
   })
   it('Sleeping Leviathan: Objetivos 1 y 2 de 5 VP y 3 y 4 de 8 VP, 7 Garrisons por bando', () => {
     const g = createServerGame('A', 'B', ['ST01-U01', 'ST01-U02', 'ST01-U03'], ['ST01-U04', 'ST01-U05', 'ST01-U06'], [], [], { mapId: 'DemoMap' })
@@ -1706,5 +1711,436 @@ describe('Modo mesa: cartas robadas', () => {
     g.mesa = false
     drawTactics(g, 'player1', 1)    // fuera del modo mesa se roba como siempre
     expect(g.players.player1.tactics.hand).toHaveLength(1)
+  })
+})
+
+// ─── AUDITORÍA DE REGLAS (dic. 2026) ──────────────────────────────────────────
+// Correcciones tras comparar el motor con el reglamento v1.2, el Q&A y las cartas.
+describe('Auditoría de reglas', () => {
+  const ability = (name: string, type: Ability['type'], abilityData: Ability['abilityData'], energyCost = 0): Ability =>
+    ({ name, type, description: name, energyCost, abilityData })
+  const atk = (weaponIndex = 0, targetId = 'e') => ({ type: 'ATTACK' as const, unitId: 'a', weaponIndex, targetId })
+  const far = { q: 5, r: 2 }
+
+  it('Disarm se aplica después de las habilidades [After Attack Roll] del atacante (Q&A 35)', () => {
+    const inspirer = makeUnit('i', 'player1', { q: 1, r: 2 }, { abilities: [ability('Inspiring Presence', 'RSP', { type: 'inspiring_presence', range: 2, amount: 3 })] })
+    const g = makeGame([makeUnit('a', 'player1', A, { statusEffects: [{ type: 'disarm' }] }), inspirer, makeUnit('e', 'player2', far)])
+    // Tirada 2,2,5 → Inspiring repite los dos fallos (7, 8) → Disarm repite los tres impactos (1, 1, 1)
+    const seq = dice(2, 2, 5, 7, 8, 1, 1, 1)
+    const w = processAction(g, atk(), 'player1', seq)
+    expect(w.state!.pendingResponse).toMatchObject({ trigger: 'after_attack_roll', forPlayerId: 'player1' })
+    const r = processAction(w.state!, { type: 'USE_RESPONSE_ABILITY', unitId: 'i', abilityIndex: 0 }, 'player1', seq)
+    expect(r.state!.units.e.currentHp).toBe(10)
+    expect(r.state!.lastAttack!.rolls).toEqual([1, 1, 1])
+    expect(r.state!.units.a.statusEffects).toEqual([])
+  })
+  it('Disarm: el crítico "Roll 2 additional dice" no se activa', () => {
+    const w = weapon({ critData: { trigger: 'after_attack_roll', type: 'extra_dice', amount: 2 } })
+    const g = makeGame([makeUnit('a', 'player1', A, { statusEffects: [{ type: 'disarm' }], weapons: [w] }), makeUnit('e', 'player2', far)])
+    const r = processAction(g, atk(), 'player1', dice(9, 9, 9, 9, 9, 9))
+    expect(r.state!.lastAttack!.rolls).toHaveLength(3)
+  })
+  it('las habilidades con [Range N] exigen línea de visión (Inspiring Presence tras un muro)', () => {
+    const b = makeBoard()
+    b['1,2'].elevation = 2
+    const inspirer = () => makeUnit('i', 'player1', { q: 0, r: 2 }, { abilities: [ability('Inspiring Presence', 'RSP', { type: 'inspiring_presence', range: 2, amount: 3 })] })
+    const g = makeGame([makeUnit('a', 'player1', A), inspirer(), makeUnit('e', 'player2', far)], b)
+    // Tras el muro no se ofrece: el ataque termina sin ventana
+    expect(processAction(g, atk(), 'player1', dice(2, 2, 2, 7, 8, 9)).state!.pendingResponse).toBeNull()
+    const open = makeGame([makeUnit('a', 'player1', A), inspirer(), makeUnit('e', 'player2', far)])
+    const seq = dice(2, 2, 2, 7, 8, 9)
+    const w = processAction(open, atk(), 'player1', seq).state!
+    expect(w.pendingResponse?.trigger).toBe('after_attack_roll')
+    expect(processAction(w, { type: 'USE_RESPONSE_ABILITY', unitId: 'i', abilityIndex: 0 }, 'player1', seq).state!.units.e.currentHp).toBeLessThan(10)
+  })
+  it('Zaku Bazooka: el Dash adicional no depende de hacer daño', () => {
+    const w = weapon({ effectData: { trigger: 'after_combat_damage', type: 'free_dash' } })
+    const g = makeGame([makeUnit('a', 'player1', A, { weapons: [w] }), makeUnit('e', 'player2', far)])
+    const r = processAction(g, atk(), 'player1', dice(1, 1, 1))
+    expect(r.state!.activation!.freeDashes).toBe(1)
+  })
+  it('Stunning Shot: cada objetivo avanza en el Timeline aunque los Shields eviten el daño', () => {
+    const a = makeUnit('a', 'player1', A, { abilities: [ability('Stunning Shot', 'RSP', { type: 'stun_on_damage', amount: 1 })] })
+    const e = makeUnit('e', 'player2', far, { upgrades: [1, 2, 3, 4, 5].map(() => ({ type: 'shield' as const, value: 1, active: true })) })
+    const w = processAction(makeGame([a, e]), atk(), 'player1', dice(5, 5, 5))
+    expect(w.state!.pendingResponse).toMatchObject({ trigger: 'after_combat_damage', forPlayerId: 'player1' })
+    const r = processAction(w.state!, { type: 'USE_RESPONSE_ABILITY', unitId: 'a', abilityIndex: 0 }, 'player1')
+    expect(r.state!.units.e.currentHp).toBe(10)
+    expect(getUnitRound(r.state!.timeline, 'e')).toBe(2)
+    expect(r.state!.pendingResponse).toBeNull()
+  })
+  it('crítico "This unit Moves 2, ignoring Engagement" (Wing Zero, Pharact): el jugador elige el hex', () => {
+    const w = weapon({ range: 1, critData: { trigger: 'after_combat_damage', type: 'self_move', amount: 2 } })
+    const g = makeGame([makeUnit('a', 'player1', A, { weapons: [w] }), makeUnit('e', 'player2', B, { maxHp: 20, currentHp: 20 })])
+    const r = processAction(g, atk(), 'player1', dice(9, 5, 5))
+    const fu = r.state!.pendingFollowUp!
+    expect(fu).toMatchObject({ unitId: 'a', move: 2, weaponName: '' })
+    // Mientras tanto no se puede hacer otra cosa
+    expect(processAction(r.state!, { type: 'END_ACTIVATION', unitId: 'a' }, 'player1').success).toBe(false)
+    // Trabada con e, pero ignora el Engagement: 2 hexes completos
+    const moved = processAction(r.state!, { type: 'FOLLOW_UP', to: { q: 0, r: 2 }, targetId: null }, 'player1')
+    expect(moved.success).toBe(true)
+    expect(moved.state!.units.a.position).toEqual({ q: 0, r: 2 })
+    expect(moved.state!.pendingFollowUp).toBeNull()
+    // Sin arma no hay ataque que hacer
+    expect(processAction(r.state!, { type: 'FOLLOW_UP', to: null, targetId: 'e' }, 'player1').success).toBe(false)
+  })
+  it('un objetivo empujado durante el ataque sigue recibiendo el daño (Q&A 23)', () => {
+    const w = weapon({ effectData: { trigger: 'after_attack_roll', type: 'push', amount: 2 } })
+    const g = makeGame([makeUnit('a', 'player1', A, { weapons: [w] }), makeUnit('e', 'player2', { q: 4, r: 2 })])
+    const r = processAction(g, atk(), 'player1', dice(5, 5, 5))
+    expect(hexDistance(r.state!.units.e.position!, A)).toBe(4)
+    expect(r.state!.units.e.currentHp).toBe(7)
+  })
+  it('Char Kick: tras el Dash el jugador elige el enemigo adyacente, también una Garrison', () => {
+    const kick = ability('Char Kick', 'RSP', { type: 'damage_after_dash', amount: 1 })
+    const b = makeBoard()
+    b['2,4'].garrisonToken = { id: 'g', owner: 'player2', hp: 1 }
+    // Dash de (2,2) a (2,3): queda junto a la Garrison (2,4) y al enemigo (3,3)
+    const g = makeGame([makeUnit('a', 'player1', A, { abilities: [kick] }), makeUnit('e', 'player2', { q: 3, r: 3 })], b)
+    const w = processAction(g, { type: 'DASH', unitId: 'a', to: { q: 2, r: 3 } }, 'player1').state!
+    expect(w.pendingResponse).toMatchObject({ trigger: 'after_move', forPlayerId: 'player1', dashed: true })
+    const opt = responseAbilityOptions(w, 'player1')[0]
+    expect(opt).toMatchObject({ unitId: 'a', choose: 'target' })
+    expect(opt.targets).toEqual(expect.arrayContaining(['2,4', '3,3']))
+    const onGarrison = processAction(w, { type: 'USE_RESPONSE_ABILITY', unitId: 'a', abilityIndex: 0, targetId: 'g' }, 'player1').state!
+    expect(onGarrison.board['2,4'].garrisonToken).toBeNull()
+    expect(onGarrison.players.player1.vp).toBe(2)
+    expect(onGarrison.units.e.currentHp).toBe(10)
+    const onUnit = processAction(w, { type: 'USE_RESPONSE_ABILITY', unitId: 'a', abilityIndex: 0, targetId: 'e' }, 'player1').state!
+    expect(onUnit.units.e.currentHp).toBe(9)
+    expect(onUnit.board['2,4'].garrisonToken).not.toBeNull()
+    // Pasar: no hace daño
+    expect(processAction(w, { type: 'PASS_RESPONSE' }, 'player1').state!.units.e.currentHp).toBe(10)
+  })
+  it('Systematic Elimination da los +4 dados solo al siguiente ataque', () => {
+    const se = loadTacticsCatalog().find(c => c.name === 'Systematic Elimination')!
+    const g = makeGame([makeUnit('a', 'player1', A), makeUnit('e', 'player2', far)])
+    g.players.player1.tactics.hand = [se]
+    g.players.player1.garrisonsDefeated = 3
+    const played = processAction(g, { type: 'PLAY_CARD', unitId: 'a', cardId: se.id }, 'player1')
+    const r = processAction(played.state!, atk(), 'player1', dice())
+    expect(r.state!.lastAttack!.rolls).toHaveLength(7)
+    expect(r.state!.activation!.nextAttackStrength).toBe(0)
+  })
+  it('datos: Wing Zero (Beam Saber) y Pharact (Beam Arquebus) tienen su crítico de movimiento', () => {
+    const lib = loadUnitCatalog()
+    for (const [card, w] of [['ST01-U02', 'Beam Saber'], ['EX02-U02', 'Beam Arquebus']]) {
+      const unit = lib.find(u => u.cardId === card)!
+      expect(unit.weapons.find(x => x.name === w)!.critData).toMatchObject({ type: 'self_move', amount: 2 })
+    }
+  })
+})
+
+describe('Sayla\'s Encouragement con cualquier daño', () => {
+  const sayla = () => loadTacticsCatalog().find(c => c.name === "Sayla's Encouragement")!
+  const exertion: Ability = { name: 'Alaya-Vijnana Exertion', type: 'CMD', description: '', energyCost: 0, abilityData: { type: 'self_damage_move', amount: 3, range: 2 } }
+
+  it('daño que no es de un ataque (habilidad sobre sí misma): ventana al acabar la acción y +2 Energy', () => {
+    const g = makeGame([makeUnit('a', 'player1', A, { abilities: [exertion] }), makeUnit('e', 'player2', { q: 6, r: 6 })])
+    g.players.player1.tactics.hand = [sayla()]
+    const r = processAction(g, { type: 'USE_ABILITY', unitId: 'a', abilityIndex: 0, targetHex: { q: 2, r: 4 } }, 'player1')
+    expect(r.state!.pendingResponse).toMatchObject({ trigger: 'after_damage', forPlayerId: 'player1', damagedUnitIds: ['a'] })
+    const played = processAction(r.state!, { type: 'PLAY_RESPONSE', cardId: sayla().id }, 'player1')
+    expect(played.success).toBe(true)
+    expect(played.state!.units.a.energy).toBe(2)
+    expect(played.state!.pendingResponse).toBeNull()
+  })
+  it('el rival también puede jugarla si su unidad recibe daño en tu activación (colisión)', () => {
+    const b = makeBoard(5, 1)
+    b['2,0'].elevation = 1
+    const pushW = weapon({ range: 1, effectData: { trigger: 'before_attack_roll', type: 'push', amount: 1 } })
+    const g = makeGame([makeUnit('a', 'player1', { q: 0, r: 0 }, { weapons: [pushW] }), makeUnit('e', 'player2', { q: 1, r: 0 })], b)
+    g.players.player2.tactics.hand = [sayla()]
+    // Choca (2) y los dados fallan: solo hay daño de colisión
+    const r = processAction(g, { type: 'ATTACK', unitId: 'a', weaponIndex: 0, targetId: 'e' }, 'player1', dice())
+    expect(r.state!.units.e.currentHp).toBe(8)
+    expect(r.state!.pendingResponse).toMatchObject({ trigger: 'after_damage', forPlayerId: 'player2' })
+    const played = processAction(r.state!, { type: 'PLAY_RESPONSE', cardId: sayla().id }, 'player2')
+    expect(played.state!.units.e.energy).toBe(2)
+  })
+  it('tras el daño de un ataque se juega en su ventana y no se vuelve a ofrecer al acabar', () => {
+    const g = makeGame([makeUnit('a', 'player1', A), makeUnit('e', 'player2', { q: 5, r: 2 })])
+    g.players.player2.tactics.hand = [sayla()]
+    const r = processAction(g, { type: 'ATTACK', unitId: 'a', weaponIndex: 0, targetId: 'e' }, 'player1', dice(5, 5, 5))
+    expect(r.state!.pendingResponse).toMatchObject({ trigger: 'after_combat_damage', forPlayerId: 'player2' })
+    const passed = processAction(r.state!, { type: 'PASS_RESPONSE' }, 'player2')
+    expect(passed.state!.pendingResponse).toBeNull()
+  })
+  it('sin daño a unidades propias no se abre la ventana ni se puede jugar', () => {
+    const g = makeGame([makeUnit('a', 'player1', A), makeUnit('e', 'player2', { q: 6, r: 6 })])
+    g.players.player1.tactics.hand = [sayla()]
+    const r = processAction(g, { type: 'ENERGIZE', unitId: 'a' }, 'player1')
+    expect(r.state!.pendingResponse).toBeNull()
+    expect(processAction(r.state!, { type: 'PLAY_RESPONSE', cardId: sayla().id }, 'player1').success).toBe(false)
+  })
+})
+
+describe('Despliegue con la Base ocupada (reglamento, "Deploying your Units")', () => {
+  // Base del jugador 1 en (0,7)
+  const setup = (blockers: { q: number; r: number }[]) => {
+    const units = [makeUnit('a', 'player1', null), makeUnit('b', 'player1', { q: 0, r: 7 }, { startingTl: 2 }),
+      ...blockers.map((p, i) => makeUnit(`x${i}`, 'player2', p, { startingTl: 6 }))]
+    const g = makeGame(units)
+    g.activation = null
+    return beginActivation(g)
+  }
+  it('entra en la Base como si estuviera vacía y lo primero es hacer Advance', () => {
+    const s = setup([])
+    expect(s.units.a.position).toEqual({ q: 0, r: 7 })
+    expect(s.board['0,7'].occupiedBy).toBe('b')
+    expect(s.activation!.mustAdvance).toBe(true)
+    expect(processAction(s, { type: 'ENERGIZE', unitId: 'a' }, 'player1').success).toBe(false)
+    const moved = processAction(s, { type: 'ADVANCE', unitId: 'a', to: { q: 1, r: 6 } }, 'player1')
+    expect(moved.success).toBe(true)
+    expect(moved.state!.board['0,7'].occupiedBy).toBe('b')
+    expect(moved.state!.board['1,6'].occupiedBy).toBe('a')
+    expect(moved.state!.activation!.mustAdvance).toBe(false)
+    expect(processAction(moved.state!, { type: 'ENERGIZE', unitId: 'a' }, 'player1').success).toBe(true)
+  })
+  it('si tampoco puede avanzar a ningún hex legal, hace Energize y sigue en la Reserva', () => {
+    const s = setup([{ q: 1, r: 7 }, { q: 0, r: 6 }, { q: 1, r: 6 }])
+    expect(s.units.a.position).toBeNull()
+    expect(s.units.a.energy).toBe(1)
+    expect(getUnitRound(s.timeline, 'a')).toBe(3)
+    expect(s.activeUnitId).not.toBe('a')
+  })
+  it('con la Base libre se despliega en ella sin obligación de Advance inmediato', () => {
+    const units = [makeUnit('a', 'player1', null), makeUnit('e', 'player2', { q: 6, r: 2 }, { startingTl: 5 })]
+    const g = makeGame(units)
+    g.activation = null
+    const s = beginActivation(g)
+    expect(s.board['0,7'].occupiedBy).toBe('a')
+    expect(s.activation!.mustAdvance ?? false).toBe(false)
+  })
+})
+
+describe('Response de unidad y efectos a elegir por el jugador', () => {
+  const ab = (name: string, abilityData: Ability['abilityData'], energyCost = 1, type: Ability['type'] = 'RSP'): Ability =>
+    ({ name, type, description: name, energyCost, abilityData })
+  const cards = loadTacticsCatalog()
+  const card = (name: string) => structuredClone(cards.find(c => c.name === name)!)
+  const use = (s: GameState, unitId: string, extra: object = {}, rng = dice()) =>
+    processAction(s, { type: 'USE_RESPONSE_ABILITY', unitId, abilityIndex: 0, ...extra }, s.pendingResponse!.forPlayerId, rng)
+
+  it('Toss Away: se ofrece tras la tirada; usarla empuja y el objetivo recibe el daño igualmente', () => {
+    const toss = ab('Toss Away', { type: 'push_on_attack', amount: 2 })
+    const g = makeGame([makeUnit('a', 'player1', A, { abilities: [toss], energy: 1 }), makeUnit('e', 'player2', B)])
+    const seq = dice(5, 5, 5, 5)
+    const w = processAction(g, { type: 'ATTACK', unitId: 'a', weaponIndex: 1, targetId: 'e' }, 'player1', seq).state!
+    expect(w.pendingResponse).toMatchObject({ trigger: 'after_attack_roll', forPlayerId: 'player1' })
+    const used = use(w, 'a', {}, seq).state!
+    expect(hexDistance(used.units.e.position!, A)).toBe(3)
+    expect(used.units.e.currentHp).toBe(6)
+    expect(used.units.a.energy).toBe(0)
+    const passed = processAction(w, { type: 'PASS_RESPONSE' }, 'player1', seq).state!
+    expect(passed.units.e.position).toEqual(B)
+    expect(passed.units.a.energy).toBe(1)
+  })
+  it('Permet Burst: el jugador elige qué dado pasa a crítico', () => {
+    const burst = ab('Permet Burst', { type: 'permet_burst', range: 3 })
+    const g = makeGame([makeUnit('a', 'player1', A, { abilities: [burst], energy: 1 }), makeUnit('e', 'player2', { q: 5, r: 2 })])
+    const w = processAction(g, { type: 'ATTACK', unitId: 'a', weaponIndex: 0, targetId: 'e' }, 'player1', dice(2, 3, 2)).state!
+    expect(responseAbilityOptions(w, 'player1')[0]).toMatchObject({ unitId: 'a', choose: 'die' })
+    expect(use(w, 'a', { choice: '7' }).success).toBe(false)
+    const r = use(w, 'a', { choice: '1' }).state!
+    expect(r.lastAttack!.rolls).toEqual([2, 10, 2])
+    expect(r.units.e.currentHp).toBe(9)
+  })
+  it('Psycho-Frame Synchrony: el Unicorn da +1 Strength por Strength Upgrade al aliado que ataca', () => {
+    const psycho = ab('Psycho-Frame Synchrony', { type: 'psycho_frame', range: 3 })
+    const unicorn = makeUnit('u', 'player1', { q: 2, r: 3 }, { abilities: [psycho], energy: 1,
+      upgrades: [{ type: 'attack', value: 1 }, { type: 'attack', value: 1 }] })
+    const g = makeGame([makeUnit('a', 'player1', A), unicorn, makeUnit('e', 'player2', { q: 5, r: 2 })])
+    const w = processAction(g, { type: 'ATTACK', unitId: 'a', weaponIndex: 0, targetId: 'e' }, 'player1', dice()).state!
+    expect(w.pendingResponse?.trigger).toBe('before_attack_roll')
+    expect(use(w, 'u').state!.lastAttack!.rolls).toHaveLength(5)
+  })
+  it('Blitzing Slash: tras moverse junto a un enemigo, ventana para usarla', () => {
+    const blitz = ab('Blitzing Slash', { type: 'damage_after_move', amount: 1 })
+    const g = makeGame([makeUnit('a', 'player1', A, { abilities: [blitz], energy: 1 }), makeUnit('e', 'player2', { q: 5, r: 2 })])
+    const w = processAction(g, { type: 'ADVANCE', unitId: 'a', to: { q: 4, r: 2 } }, 'player1').state!
+    expect(w.pendingResponse).toMatchObject({ trigger: 'after_move', forPlayerId: 'player1', newlyAdjacent: ['5,2'] })
+    const r = use(w, 'a').state!
+    expect(r.units.e.currentHp).toBe(9)
+    expect(r.units.a.energy).toBe(0)
+    expect(r.pendingResponse).toBeNull()
+    // Sin Energy no se ofrece
+    const poor = makeGame([makeUnit('a', 'player1', A, { abilities: [blitz] }), makeUnit('e', 'player2', { q: 5, r: 2 })])
+    expect(processAction(poor, { type: 'ADVANCE', unitId: 'a', to: { q: 4, r: 2 } }, 'player1').state!.pendingResponse).toBeNull()
+  })
+  it('se puede combinar una carta Response con una habilidad en la misma ventana', () => {
+    const payload = ab('Coordinated Payload', { type: 'strength_per_ally_nearby', amount: 2, range: 3 })
+    const g = makeGame([makeUnit('a', 'player1', A, { abilities: [payload], energy: 1 }), makeUnit('ally', 'player1', { q: 2, r: 3 }), makeUnit('e', 'player2', { q: 5, r: 2 })])
+    g.players.player1.tactics.hand = [card('Limiter Release')]
+    const w = processAction(g, { type: 'ATTACK', unitId: 'a', weaponIndex: 0, targetId: 'e' }, 'player1', dice()).state!
+    const afterCard = processAction(w, { type: 'PLAY_RESPONSE', cardId: g.players.player1.tactics.hand[0].id }, 'player1', dice()).state!
+    expect(afterCard.pendingResponse?.trigger).toBe('before_attack_roll')
+    expect(use(afterCard, 'a').state!.lastAttack!.rolls).toHaveLength(3 + 3 + 2)
+  })
+  it('Swift Appropriation: el jugador elige qué Upgrade se lleva', () => {
+    const g = makeGame([makeUnit('a', 'player1', A, { signature: 'Rapid Response' }),
+      makeUnit('e', 'player2', { q: 4, r: 2 }, { upgrades: [{ type: 'attack', value: 1 }, { type: 'shield', value: 1, active: false }] })])
+    g.players.player1.tactics.hand = [card('Swift Appropriation')]
+    const id = g.players.player1.tactics.hand[0].id
+    expect(processAction(g, { type: 'PLAY_CARD', unitId: 'a', cardId: id, targetId: 'e', choice: 'movement' }, 'player1').success).toBe(false)
+    const s = processAction(g, { type: 'PLAY_CARD', unitId: 'a', cardId: id, targetId: 'e', choice: 'shield' }, 'player1').state!
+    expect(s.units.a.upgrades).toEqual([{ type: 'shield', value: 1, active: true }])
+    expect(s.units.e.upgrades.map(u => u.type)).toEqual(['attack'])
+  })
+  it('Drone Assault: cada RWS elige a qué enemigo adyacente daña (también Garrisons)', () => {
+    const b = makeBoard()
+    b['4,3'].garrisonToken = { id: 'g', owner: 'player2', hp: 1 }
+    const g = makeGame([makeUnit('a', 'player1', A), makeUnit('e', 'player2', { q: 5, r: 2 })], b)
+    g.rws.r1 = { id: 'r1', kind: 'corax', name: 'Corax', owner: 'player1', ownerUnitId: 'a', position: { q: 4, r: 2 }, vp: 2 }
+    g.players.player1.tactics.hand = [card('Drone Assault')]
+    const id = g.players.player1.tactics.hand[0].id
+    const s = processAction(g, { type: 'PLAY_CARD', unitId: 'a', cardId: id, choices: ['r1=4,3'] }, 'player1').state!
+    expect(s.board['4,3'].garrisonToken).toBeNull()
+    expect(s.units.e.currentHp).toBe(10)
+    expect(processAction(g, { type: 'PLAY_CARD', unitId: 'a', cardId: id, choices: ['r1=0,0'] }, 'player1').success).toBe(false)
+  })
+  it('Bit Assault: cada RWS elige a qué unidad adyacente daña', () => {
+    const g = makeGame([makeUnit('a', 'player1', A, { signature: 'Protective Heroine' }), makeUnit('e', 'player2', { q: 5, r: 5 }), makeUnit('e2', 'player2', { q: 7, r: 5 })])
+    g.rws.r1 = { id: 'r1', kind: 'bit_stave', name: 'BIT', owner: 'player1', ownerUnitId: 'a', position: { q: 0, r: 0 }, vp: 2 }
+    g.players.player1.tactics.hand = [card('Bit Assault')]
+    const id = g.players.player1.tactics.hand[0].id
+    const s = processAction(g, { type: 'PLAY_CARD', unitId: 'a', cardId: id, choices: ['r1=6,5', 'r1>e2'] }, 'player1').state!
+    expect(s.units.e2.currentHp).toBe(9)
+    expect(s.units.e.currentHp).toBe(10)
+  })
+  it('Iśvara B Type: al desplegarse daña a la unidad adyacente elegida', () => {
+    const direct = ab('Iśvara B Type Direct', { type: 'deploy_rws', rws: 'isvara', range: 2 }, 0, 'CMD')
+    const g = makeGame([makeUnit('a', 'player1', A, { abilities: [direct] }), makeUnit('e', 'player2', { q: 3, r: 4 }), makeUnit('e2', 'player2', { q: 4, r: 3 })])
+    g.rws.i1 = { id: 'i1', kind: 'isvara', name: 'Iśvara', owner: 'player1', ownerUnitId: 'a', position: null, vp: 2 }
+    // (3,3) es adyacente a (3,4) y a (4,3)
+    const s = processAction(g, { type: 'USE_ABILITY', unitId: 'a', abilityIndex: 0, targetHex: { q: 3, r: 3 }, targetId: 'e2' }, 'player1').state!
+    expect(s.units.e2.currentHp).toBe(9)
+    expect(s.units.e.currentHp).toBe(10)
+  })
+})
+
+describe('Sandbox de pruebas', () => {
+  const sbx = () => {
+    const g = createSandboxGame(['ST01-U01', 'ST01-U01'], ['ST01-U04'])
+    if ('error' in g) throw new Error(g.error)
+    return g
+  }
+  const edit = (s: GameState, e: SandboxEdit) => {
+    const r = applySandboxEdit(s, e)
+    if ('error' in r) throw new Error(r.error)
+    return r.state
+  }
+  const free = (s: GameState) => Object.keys(s.board).filter(k => !s.board[k].occupiedBy && !s.board[k].garrisonToken && s.board[k].terrain === 'normal')
+
+  it('crea una partida ya empezada, con unidades repetidas y las manos vacías', () => {
+    const g = sbx()
+    expect(g.phase).toBe('phase1')
+    expect(g.sandbox).toEqual({ dice: [], manualDice: false })
+    expect(Object.keys(g.units)).toHaveLength(3)
+    expect(g.players.player1.tactics.hand).toEqual([])
+    expect('error' in createSandboxGame([], ['ST01-U04'])).toBe(true)
+    expect('error' in createSandboxGame(['XX-U99'], ['ST01-U04'])).toBe(true)
+  })
+  it('solo funciona en partidas sandbox', () => {
+    const g = makeGame([makeUnit('a', 'player1', A)])
+    expect(applySandboxEdit(g, { op: 'clear_pending' })).toHaveProperty('error')
+  })
+  it('coloca unidades, edita HP / Energy / Upgrades / estados y las manda a la Reserva', () => {
+    const g = sbx()
+    const id = 'ST01-U04_player2_0'
+    const [k1] = free(g)
+    let s = edit(g, { op: 'move_unit', unitId: id, to: keyToHex(k1) })
+    expect(s.board[k1].occupiedBy).toBe(id)
+    s = edit(s, { op: 'set_unit', unitId: id, hp: 3, energy: 2, upgrades: { attack: 2, shield: 1 }, status: ['slow', 'fracture'] })
+    const u = s.units[id]
+    expect([u.currentHp, u.energy]).toEqual([3, 2])
+    expect(u.upgrades.map(x => x.type)).toEqual(['attack', 'attack', 'shield'])
+    expect(u.statusEffects.map(x => x.type)).toEqual(['slow', 'fracture'])
+    expect(applySandboxEdit(s, { op: 'set_unit', unitId: id, hp: 99 })).toHaveProperty('error')
+    s = edit(s, { op: 'move_unit', unitId: id, to: null })
+    expect(s.units[id].position).toBeNull()
+    expect(s.board[k1].occupiedBy).toBeNull()
+  })
+  it('no coloca dos unidades en el mismo hex', () => {
+    const g = sbx()
+    const [k1] = free(g)
+    const s = edit(g, { op: 'move_unit', unitId: 'ST01-U04_player2_0', to: keyToHex(k1) })
+    expect(applySandboxEdit(s, { op: 'move_unit', unitId: 'ST01-U01_player1_1', to: keyToHex(k1) })).toHaveProperty('error')
+  })
+  it('Timeline: mueve la ficha de ronda y activa la unidad que se quiera', () => {
+    const g = sbx()
+    const id = 'ST01-U04_player2_0'
+    let s = edit(g, { op: 'set_round', unitId: id, round: 7 })
+    expect(getUnitRound(s.timeline, id)).toBe(7)
+    s = edit(s, { op: 'activate', unitId: id })
+    expect(s.activeUnitId).toBe(id)
+    expect(s.activePlayerId).toBe('player2')
+    expect(s.units[id].position).not.toBeNull()   // se despliega al activarse
+    // Juega con el motor normal
+    expect(processAction(s, { type: 'ENERGIZE', unitId: id }, 'player2').success).toBe(true)
+  })
+  it('reset_activation devuelve las acciones y end_activation pasa a la siguiente sin acción primaria', () => {
+    const g = sbx()
+    const first = g.activeUnitId!
+    const used = processAction(g, { type: 'ENERGIZE', unitId: first }, g.activePlayerId).state!
+    expect(used.hasUsedPrimaryAction).toBe(true)
+    expect(edit(used, { op: 'reset_activation' }).hasUsedPrimaryAction).toBe(false)
+    expect(edit(g, { op: 'end_activation' }).activeUnitId).not.toBe(first)
+  })
+  it('añade y quita unidades (con sus RWS)', () => {
+    let s = edit(sbx(), { op: 'add_unit', cardId: 'EX02-U01', playerId: 'player2' })
+    const id = 'EX02-U01_player2_0'
+    expect(s.units[id]).toBeDefined()
+    expect(Object.values(s.rws).some(r => r.ownerUnitId === id)).toBe(true)
+    expect(getUnitRound(s.timeline, id)).not.toBeNull()
+    s = edit(s, { op: 'remove_unit', unitId: id })
+    expect(s.units[id]).toBeUndefined()
+    expect(Object.values(s.rws).some(r => r.ownerUnitId === id)).toBe(false)
+    expect(getUnitRound(s.timeline, id)).toBeNull()
+  })
+  it('edita el tablero: terreno, elevación, Garrisons, Upgrades y Objetivos', () => {
+    const [k] = free(sbx())
+    let s = edit(sbx(), { op: 'set_hex', key: k, terrain: 'water', elevation: 2 })
+    expect([s.board[k].terrain, s.board[k].elevation]).toEqual(['water', 2])
+    s = edit(s, { op: 'set_garrison', key: k, owner: 'player2' })
+    expect(s.board[k].garrisonToken?.owner).toBe('player2')
+    s = edit(s, { op: 'set_upgrade_token', key: k, type: 'shield' })
+    expect(s.board[k].upgradeToken?.type).toBe('shield')
+    s = edit(s, { op: 'set_objective', key: k, vp: 8, controlledBy: 'player1' })
+    expect(s.board[k].objectiveToken).toMatchObject({ vpValue: 8, controlledBy: 'player1' })
+    expect(applySandboxEdit(s, { op: 'set_hex', key: k, elevation: 9 })).toHaveProperty('error')
+    expect(applySandboxEdit(s, { op: 'set_hex', key: '99,99', terrain: 'water' })).toHaveProperty('error')
+  })
+  it('manos con cualquier carta del catálogo, VP, dados forzados y cancelar lo pendiente', () => {
+    const ids = loadTacticsCatalog().slice(0, 4).map(c => c.id)
+    let s = edit(sbx(), { op: 'set_hand', playerId: 'player2', cardIds: ids })
+    expect(s.players.player2.tactics.hand.map(c => c.id)).toEqual(ids)
+    expect(applySandboxEdit(s, { op: 'set_hand', playerId: 'player2', cardIds: ['NO'] })).toHaveProperty('error')
+    s = edit(s, { op: 'set_vp', playerId: 'player1', vp: 12 })
+    expect(s.players.player1.vp).toBe(12)
+    s = edit(s, { op: 'set_dice', dice: [9, 9, 1], manualDice: true })
+    expect(s.sandbox).toEqual({ dice: [9, 9, 1], manualDice: true })
+    expect(applySandboxEdit(s, { op: 'set_dice', dice: [11] })).toHaveProperty('error')
+    s.pendingResponse = { trigger: 'after_rescue', forPlayerId: 'player1' }
+    expect(edit(s, { op: 'clear_pending' }).pendingResponse).toBeNull()
+  })
+  it('exporta e importa un escenario', () => {
+    const s = edit(sbx(), { op: 'set_vp', playerId: 'player2', vp: 7 })
+    const sc = exportScenario(s)
+    const back = importScenario(JSON.parse(JSON.stringify(sc)))
+    expect('state' in back && back.state.players.player2.vp).toBe(7)
+    expect(importScenario({ version: 99, state: {} })).toHaveProperty('error')
+    expect(importScenario({ version: 1, state: { units: {} } })).toHaveProperty('error')
+  })
+  it('sala del sandbox: empieza jugando y no guarda repetición', () => {
+    const rm = new RoomManager()
+    const room = rm.createSandboxRoom('s1', 'Yo', 'u1', { p1: ['ST01-U01'], p2: ['ST01-U04'] })
+    expect('error' in room).toBe(false)
+    if ('error' in room) return
+    expect(room.status).toBe('playing')
+    expect(room.gameState!.sandbox).toBeDefined()
+    expect(rm.archiveReplay(room)).toBeNull()
+    expect('error' in rm.createSandboxRoom('s2', 'Yo', 'u1', { p1: [], p2: [] })).toBe(true)
   })
 })

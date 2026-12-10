@@ -3,11 +3,11 @@ import { io, Socket } from 'socket.io-client'
 import { GameScene } from './three/GameScene'
 import type { GameState, AttackPreview, ReplaySummary, PlaySuggestion } from './types/gameState'
 import type { Unit, Weapon } from './types/units'
-import type { AreaAim } from './types/gameState'
+import type { AreaAim, SandboxEdit } from './types/gameState'
 import { aimToward, aimTargets, rotateAim, aimKey } from './game/areaAim'
 import { attackBlockers, movementSummary, engagementNote } from './game/explain'
 import { hexKey, gridDistance } from './game/hexGrid'
-import { actingPlayer, targetAt, baseOwnerAt, reachableFor, attackableHexes as calcAttackableHexes, attackableHexesWith, canPlayResponseCard, rwsAt, rwsDeployHexes, rwsAdjacentTo, alliedRws, isEmptyHex, responseAbilityOptions } from './game/queries'
+import { actingPlayer, targetAt, baseOwnerAt, reachableFor, attackableHexes as calcAttackableHexes, attackableHexesWith, canPlayResponseCard, rwsAt, rwsDeployHexes, rwsAdjacentTo, alliedRws, isEmptyHex, responseAbilityOptions, withinRange } from './game/queries'
 import { getNeighbors, keyToHex } from './game/hexGrid'
 import { getUnitRound } from './game/timeline'
 import { useGameData } from './game/useGameData'
@@ -22,6 +22,7 @@ import { DiceTray } from './components/ui/DiceTray'
 import { AttackPreviewBox } from './components/ui/AttackPreviewBox'
 import { AdvisorPanel } from './components/ui/AdvisorPanel'
 import { DiceEntry } from './components/ui/DiceEntry'
+import { SandboxPanel, type SandboxMoving } from './components/ui/SandboxPanel'
 import { MesaBar } from './components/ui/MesaBar'
 import { mesaHand } from './game/mesa'
 import { DrawPicker } from './components/ui/DrawPicker'
@@ -79,7 +80,13 @@ export default function App() {
   const [connected, setConnected] = useState(false)
   const [lobbyError, setLobbyError] = useState('')
   const [gameState, setGameState] = useState<GameState | null>(null)
-  const myPlayerId = gameState?.mesa && seatId && gameState.phase !== 'setup' && gameState.phase !== 'finished' ? actingPlayer(gameState) : seatId
+  const myPlayerId = (gameState?.mesa || gameState?.sandbox) && seatId && gameState.phase !== 'setup' && gameState.phase !== 'finished' ? actingPlayer(gameState) : seatId
+  // Sandbox de pruebas: modo edición, hex y unidad seleccionados y "mover" pendiente
+  const [sbxEdit, setSbxEdit] = useState(false)
+  const [sbxHex, setSbxHex] = useState<string | null>(null)
+  const [sbxUnit, setSbxUnit] = useState<string | null>(null)
+  const [sbxMoving, setSbxMoving] = useState<SandboxMoving>(null)
+  const sandboxEdit = useCallback((edit: SandboxEdit) => socket.emit('SANDBOX_EDIT', { edit }), [])
   // Modo mesa: preparación (escuadra del rival y la tuya) y quién gana la iniciativa si empatan
   const [mesaPhase, setMesaPhase] = useState<'rival' | 'mine' | null>(null)
   const [rivalFirst, setRivalFirst] = useState<'player1' | 'player2'>('player1')
@@ -400,7 +407,7 @@ export default function App() {
           setSelectionMode('none')
           setSelectedWeaponIndex(null)
           setPanelUnitId(null)
-          return newState.activePlayerId === myPlayerIdRef.current || newState.mesa ? newState.activeUnitId : null
+          return newState.activePlayerId === myPlayerIdRef.current || newState.mesa || newState.sandbox ? newState.activeUnitId : null
         }
         return prev
       })
@@ -626,6 +633,15 @@ export default function App() {
     if (!gameState || !myPlayerId) return
     const unit = gameState.units[unitId]
     if (!unit) return
+    // Sandbox en modo edición: pulsar una unidad la selecciona (o es el destino de "Mover")
+    if (gameState.sandbox && sbxEdit && unit.position) {
+      const key = hexKey(unit.position)
+      if (sbxMoving) { setMessage('Ese hex ya está ocupado'); return }
+      setSbxHex(key)
+      setSbxUnit(unitId)
+      setPanelUnitId(unitId)
+      return
+    }
 
     setPanelUnitId(unitId)
     // Iron-Blooded Tenacity (paso 2): pulsar al enemigo lo ataca
@@ -636,6 +652,13 @@ export default function App() {
         socket.emit('GAME_ACTION', { action: { type: 'FOLLOW_UP', to: step.to, targetId: unit.id } })
         setFollowTo(null)
       }
+      return
+    }
+    // Push / Pull: pulsar la unidad contra la que se quiere chocar
+    const forced = gameState.pendingForcedMove
+    if (forced && forced.forPlayerId === myPlayerId) {
+      const to = unit.position && forced.request.collisions?.find(o => o.q === unit.position!.q && o.r === unit.position!.r)
+      if (to) socket.emit('GAME_ACTION', { action: { type: 'CHOOSE_FORCED_MOVE', to } })
       return
     }
 
@@ -666,6 +689,15 @@ export default function App() {
     }
 
     if (selectionMode === 'playing_card' && selectedUnitId && pendingCardId !== null && unit.playerId !== myPlayerId) {
+      const playing = myPlayerId ? gameState.players[myPlayerId].tactics.hand.find(c => c.id === pendingCardId) : null
+      const types = [...new Set(unit.upgrades.map(u => u.type))]
+      if (playing?.effectData?.type === 'steal_upgrade' && types.length > 1) {
+        const cardId = pendingCardId, from = selectedUnitId
+        setChoice({ kind: 'single', title: `${playing.name}: ¿qué Upgrade te llevas?`,
+          options: UPGRADE_OPTIONS.filter(o => types.includes(o.value as typeof types[number])),
+          onPick: v => { setChoice(null); socket.emit('GAME_ACTION', { action: { type: 'PLAY_CARD', unitId: from, cardId, targetId: unitId, choice: v } }); clearSelection() } })
+        return
+      }
       socket.emit('GAME_ACTION', { action: { type: 'PLAY_CARD', unitId: selectedUnitId, cardId: pendingCardId, targetId: unitId } })
       setPendingCardId(null)
       setSelectionMode('none')
@@ -684,16 +716,32 @@ export default function App() {
     setAttackableHexes(new Set())
     setSelectedWeaponIndex(null)
     setMessage(`${unit.name} seleccionado`)
-  }, [gameState, myPlayerId, selectionMode, selectedUnitId, selectedWeaponIndex, pendingAbilityIndex, pendingCardId, calcReachable, clearSelection, followTo, areaWeapon, areaClick])
+  }, [gameState, myPlayerId, selectionMode, selectedUnitId, selectedWeaponIndex, pendingAbilityIndex, pendingCardId, calcReachable, clearSelection, followTo, areaWeapon, areaClick, sbxEdit, sbxMoving])
 
   const handleHexClick = useCallback((key: string) => {
+    // Sandbox en modo edición: seleccionar el hex o colocar lo que se está moviendo
+    if (gameState?.sandbox && sbxEdit) {
+      if (sbxMoving) {
+        sandboxEdit(sbxMoving.kind === 'unit'
+          ? { op: 'move_unit', unitId: sbxMoving.id, to: keyToHex(key) }
+          : { op: 'move_rws', rwsId: sbxMoving.id, to: keyToHex(key) })
+        setSbxMoving(null)
+      }
+      setSbxHex(key)
+      const occ = gameState.board[key]?.occupiedBy
+      if (occ) { setSbxUnit(occ); setPanelUnitId(occ) }
+      return
+    }
     // Iron-Blooded Tenacity: primero el hex al que moverse, luego el enemigo
     const fu = gameState ? myFollowUp(gameState, myPlayerId) : null
     if (fu && gameState) {
       const id = `${fu.unitId}:${gameState.log.length}`
       const step = followTo?.id === id ? followTo : null
       if (!step) {
-        if (followUpMoveHexes(gameState, fu).has(key)) setFollowTo({ id, to: keyToHex(key) })
+        if (!followUpMoveHexes(gameState, fu).has(key)) return
+        // Sin arma (crítico "This unit Moves 2"): solo hay que elegir el hex
+        if (!fu.weaponName) socket.emit('GAME_ACTION', { action: { type: 'FOLLOW_UP', to: keyToHex(key), targetId: null } })
+        else setFollowTo({ id, to: keyToHex(key) })
       } else if (followUpAttackHexes(gameState, fu, step.to).has(key)) {
         const target = gameState.board[key]?.occupiedBy
         socket.emit('GAME_ACTION', { action: { type: 'FOLLOW_UP', to: step.to, targetId: target } })
@@ -704,7 +752,7 @@ export default function App() {
     // Push / Pull a elegir: el servidor espera el siguiente hex de quien empuja
     const forced = gameState?.pendingForcedMove
     if (forced && forced.forPlayerId === myPlayerId) {
-      const to = forced.request.options.find(o => `${o.q},${o.r}` === key)
+      const to = [...forced.request.options, ...(forced.request.collisions ?? [])].find(o => `${o.q},${o.r}` === key)
       if (to) socket.emit('GAME_ACTION', { action: { type: 'CHOOSE_FORCED_MOVE', to } })
       return
     }
@@ -752,9 +800,21 @@ export default function App() {
       const picks = [...bitAssault.picks, `${bitAssault.queue[0]}=${key}`]
       const queue = bitAssault.queue.slice(1)
       if (queue.length === 0) {
-        socket.emit('GAME_ACTION', { action: { type: 'PLAY_CARD', unitId: bitAssault.unitId, cardId: bitAssault.cardId, choices: picks } })
-        setBitAssault(null)
-        clearSelection()
+        const { unitId, cardId } = bitAssault
+        const send = (extra: string[]) => {
+          socket.emit('GAME_ACTION', { action: { type: 'PLAY_CARD', unitId, cardId, choices: [...picks, ...extra] } })
+          setBitAssault(null)
+          clearSelection()
+        }
+        // Unidades enemigas adyacentes al nuevo hex de cada RWS: si alguna tiene varias, elige el jugador
+        const rows = picks.map(p => p.split('=')).map(([rid, k]) => ({
+          rid, opts: getNeighbors(keyToHex(k)).map(n => targetAt(gameState, hexKey(n), myPlayerId!)).filter(t => t?.kind === 'unit')
+            .map(t => ({ value: t!.id, label: gameState.units[t!.id].name })),
+        })).filter(r => r.opts.length > 0)
+        if (!rows.some(r => r.opts.length > 1)) { send([]); return }
+        setChoice({ kind: 'rows', title: 'Bit Assault: ¿a quién daña cada RWS?', options: [],
+          rows: rows.map(r => ({ id: r.rid, label: gameState.rws[r.rid].name, options: r.opts })),
+          onConfirm: vals => { setChoice(null); send(rows.map((r, i) => `${r.rid}>${vals[i]}`)) } })
         return
       }
       const next = new Set(reachableHexes)
@@ -772,6 +832,15 @@ export default function App() {
     }
 
     if (selectionMode === 'ability_hex' && pendingAbilityIndex !== null) {
+      const ability = gameState.units[selectedUnitId]?.abilities[pendingAbilityIndex]
+      const near = getNeighbors({ q, r }).map(n => targetAt(gameState, hexKey(n), myPlayerId!)).filter(t => t?.kind === 'unit')
+      if (ability?.abilityData?.type === 'deploy_rws' && ability.abilityData.rws === 'isvara' && near.length > 1) {
+        const unitId = selectedUnitId, abilityIndex = pendingAbilityIndex
+        setChoice({ kind: 'single', title: `${ability.name}: ¿a quién daña al desplegarse?`,
+          options: near.map(t => ({ value: t!.id, label: gameState.units[t!.id].name })),
+          onPick: v => { setChoice(null); socket.emit('GAME_ACTION', { action: { type: 'USE_ABILITY', unitId, abilityIndex, targetHex: { q, r }, targetId: v } }); clearSelection() } })
+        return
+      }
       socket.emit('GAME_ACTION', { action: { type: 'USE_ABILITY', unitId: selectedUnitId, abilityIndex: pendingAbilityIndex, targetHex: { q, r } } })
       clearSelection()
       return
@@ -786,7 +855,7 @@ export default function App() {
       setReachableHexes(new Set())
       setSelectionMode('none')
     }
-  }, [gameState, selectedUnitId, selectionMode, reachableHexes, attackableHexes, myPlayerId, selectedWeaponIndex, pendingAbilityIndex, pendingCardId, bitAssault, clearSelection, followTo, areaWeapon, areaClick])
+  }, [gameState, selectedUnitId, selectionMode, reachableHexes, attackableHexes, myPlayerId, selectedWeaponIndex, pendingAbilityIndex, pendingCardId, bitAssault, clearSelection, followTo, areaWeapon, areaClick, sbxEdit, sbxMoving, sandboxEdit])
 
   const handleAttackMode = useCallback((weaponIndex: number) => {
     if (!gameState || !selectedUnitId) return
@@ -884,6 +953,16 @@ export default function App() {
       setMessage(`${ability.name} — elige el hex de destino`)
       return
     }
+    // Rescue Maneuver: qué Garrison aliada a [Range N]
+    if (data?.type === 'rescue_at_range' && unit.position) {
+      const gs = Object.values(gameState.board).filter(h => h.garrisonToken?.owner === myPlayerId && withinRange(gameState, myPlayerId!, unit.position!, h.coord, data.range ?? 3))
+      if (gs.length === 0) { setMessage(`${ability.name}: no hay Garrisons aliadas a alcance`); return }
+      if (gs.length === 1) { emitAbility({ targetId: gs[0].garrisonToken!.id }); return }
+      setChoice({ kind: 'single', title: `${ability.name}: ¿qué Garrison rescatas?`,
+        options: gs.map(h => ({ value: h.garrisonToken!.id, label: `Garrison en ${h.coord.q},${h.coord.r}` })),
+        onPick: v => { setChoice(null); emitAbility({ targetId: v }) } })
+      return
+    }
     // Desplegar o recolocar una RWS: elegir un hex vacío a alcance
     if (data?.type === 'deploy_rws') {
       const hexes = new Set(rwsDeployHexes(gameState, selectedUnitId, data.range ?? 3))
@@ -958,6 +1037,18 @@ export default function App() {
         options: [{ value: '', label: 'Nada' }, ...UPGRADE_OPTIONS],
         initial: lb.map((_, i) => UPGRADE_OPTIONS[i]?.value ?? ''),
         onConfirm: vals => { setChoice(null); emitCard({ choices: lb.map((u, i) => `${u.id}=${vals[i]}`).filter((_, i) => vals[i]) }) } })
+      return
+    }
+    if (card.effectData?.type === 'rws_damage') {
+      const rows = alliedRws(gameState, myPlayerId).map(r => ({
+        r, opts: getNeighbors(r.position!).map(n => targetAt(gameState, hexKey(n), myPlayerId)).filter(t => t !== null)
+          .map(t => ({ value: t!.key, label: t!.kind === 'unit' ? gameState.units[t!.id].name : t!.kind === 'rws' ? gameState.rws[t!.id].name : `Garrison (${t!.key})` })),
+      })).filter(x => x.opts.length > 0)
+      if (rows.length === 0) { setMessage(`${card.name}: ninguna RWS tiene enemigos adyacentes`); return }
+      if (!rows.some(x => x.opts.length > 1)) { emitCard({ choices: rows.map(x => `${x.r.id}=${x.opts[0].value}`) }); return }
+      setChoice({ kind: 'rows', title: `${card.name}: ¿a quién daña cada RWS?`, options: [],
+        rows: rows.map(x => ({ id: x.r.id, label: x.r.name, options: x.opts })),
+        onConfirm: vals => { setChoice(null); emitCard({ choices: rows.map((x, i) => `${x.r.id}=${vals[i]}`) }) } })
       return
     }
     if (card.effectData?.type === 'bit_assault') {
@@ -1116,6 +1207,8 @@ export default function App() {
         onCreateRoom={() => socket.emit('CREATE_ROOM', { playerName: playerName.trim(), mapId, squadSize })}
         onPlayBot={level => socket.emit('PLAY_BOT', { playerName: playerName.trim(), mapId, squadSize, level })}
         onCreateMesa={rivalName => { setMesaRivalName(rivalName); socket.emit('CREATE_MESA', { playerName: playerName.trim(), rivalName, mapId, squadSize }) }}
+        onCreateSandbox={(p1, p2) => socket.emit('CREATE_SANDBOX', { mapId, p1, p2 })}
+        units={gameData.allUnitCards}
         maps={maps}
         mapId={mapId}
         onMapIdChange={setMapId}
@@ -1200,6 +1293,8 @@ export default function App() {
   const myForced = forced && forced.forPlayerId === myPlayerId ? forced : null
   const forcedUnitName = forced ? gameState.units[forced.request.unitId]?.name ?? 'la unidad' : ''
   const forcedHexes = myForced ? new Set(myForced.request.options.map(o => `${o.q},${o.r}`)) : null
+  // Chocar es una opción más (2 de daño): se marca en rojo
+  const forcedCollisions = myForced ? new Set((myForced.request.collisions ?? []).map(o => `${o.q},${o.r}`)) : null
   const myFU = myFollowUp(gameState, myPlayerId)
   const fuStep = myFU && followTo?.id === `${myFU.unitId}:${gameState.log.length}` ? followTo : null
   const fuMove = myFU && !fuStep ? followUpMoveHexes(gameState, myFU) : null
@@ -1211,7 +1306,8 @@ export default function App() {
   const rivalFU = gameState.pendingFollowUp && !myFU && !gameState.pendingAttack && !gameState.pendingResponse ? gameState.pendingFollowUp : null
   const statusMessage = rivalFU ? `El rival resuelve ${rivalFU.source}…` : forced && !myForced
     ? `El rival está eligiendo hacia dónde mover a ${forcedUnitName}…`
-    : gameState.pendingResponse && gameState.pendingResponse.forPlayerId !== myPlayerId ? 'Esperando la respuesta del rival…' : message
+    : gameState.pendingResponse && gameState.pendingResponse.forPlayerId !== myPlayerId ? 'Esperando la respuesta del rival…'
+    : isMyTurn && gameState.activation?.mustAdvance ? 'Te has desplegado en una Base ocupada: haz Advance a un hex libre' : message
 
   const handStrip = hasHandStrip && myPlayerId && (
     <div style={{ height: isMobile ? 132 : HAND_STRIP_H, flexShrink: 0, background: `linear-gradient(180deg, ${C.bg}, ${C.bgDeep})`, borderTop: `1px solid ${C.line}`, position: 'relative', zIndex: 20 }}>
@@ -1224,11 +1320,35 @@ export default function App() {
         pendingResponseTrigger={gameState.pendingResponse?.forPlayerId === myPlayerId ? gameState.pendingResponse.trigger : null}
         canRespond={c => canPlayResponseCard(gameState, myPlayerId, c)}
         onPassResponse={handlePassResponse}
-        responseAbilities={responseAbilityOptions(gameState, myPlayerId).map(o => ({
-          key: `${o.unitId}:${o.abilityIndex}`,
-          label: `${gameState.units[o.unitId].abilities[o.abilityIndex].name} (${gameState.units[o.unitId].shortName ?? gameState.units[o.unitId].name})`,
-          onUse: () => socket.emit('GAME_ACTION', { action: { type: 'USE_RESPONSE_ABILITY', unitId: o.unitId, abilityIndex: o.abilityIndex } }),
-        }))}
+        responseAbilities={responseAbilityOptions(gameState, myPlayerId).map(o => {
+          const u = gameState.units[o.unitId]
+          const a = u.abilities[o.abilityIndex]
+          const send = (extra: object = {}) => socket.emit('GAME_ACTION', { action: { type: 'USE_RESPONSE_ABILITY', unitId: o.unitId, abilityIndex: o.abilityIndex, ...extra } })
+          return {
+            key: `${o.unitId}:${o.abilityIndex}`,
+            label: `${a.name}${a.energyCost ? ` (−${a.energyCost} Energy)` : ''} · ${u.shortName ?? u.name}`,
+            onUse: () => {
+              // Permet Burst: qué dado pasa a crítico
+              if (o.choose === 'die') {
+                const pa = gameState.pendingAttack
+                const rolls = pa?.rolls ?? []
+                setChoice({ kind: 'single', title: `${a.name}: elige el dado que pasa a crítico`,
+                  options: rolls.map((r, i) => ({ value: String(i), label: `Dado ${i + 1}: ${r}` })).filter((_, i) => rolls[i] < (pa?.critThreshold ?? 9)),
+                  onPick: v => { setChoice(null); send({ choice: v }) } })
+                return
+              }
+              // Char Kick: a qué enemigo adyacente
+              if (o.choose === 'target') {
+                const opts = (o.targets ?? []).map(k => targetAt(gameState, k, myPlayerId)).filter(t => t !== null)
+                  .map(t => ({ value: t!.id, label: t!.kind === 'unit' ? gameState.units[t!.id].name : `Garrison (${t!.key})` }))
+                if (opts.length === 1) { send({ targetId: opts[0].value }); return }
+                setChoice({ kind: 'single', title: `${a.name}: elige el enemigo`, options: opts, onPick: v => { setChoice(null); send({ targetId: v }) } })
+                return
+              }
+              send()
+            },
+          }
+        })}
         cardPlayed={gameState.activation?.cardPlayed ?? false}
         compact={isMobile}
       />
@@ -1284,7 +1404,6 @@ export default function App() {
       }}
       onRescue={handleRescue}
       onEndTurn={handleEndTurn}
-      onToggleAutoResponses={myPlayerId ? enabled => socket.emit('GAME_ACTION', { action: { type: 'SET_AUTO_RESPONSES', unitId: panelUnit.id, enabled } }) : undefined}
       onCancel={() => {
         setSelectionMode('none')
         setReachableHexes(new Set())
@@ -1323,8 +1442,8 @@ export default function App() {
             gameState={gameState}
             myPlayerId={seatId}
             selectedUnitId={selectedUnitId}
-            reachableHexes={forcedHexes ?? fuMove ?? (myFU ? EMPTY_SET : reachableHexes)}
-            attackableHexes={forcedHexes ? EMPTY_SET : fuAttack ?? (myFU ? EMPTY_SET : aimInfo ? new Set(aimInfo.hexes) : attackableHexes)}
+            reachableHexes={gameState.sandbox && sbxEdit ? (sbxHex ? new Set([sbxHex]) : EMPTY_SET) : forcedHexes ?? fuMove ?? (myFU ? EMPTY_SET : reachableHexes)}
+            attackableHexes={forcedHexes ? forcedCollisions ?? EMPTY_SET : fuAttack ?? (myFU ? EMPTY_SET : aimInfo ? new Set(aimInfo.hexes) : attackableHexes)}
             onHexClick={handleHexClick}
             onUnitClick={handleUnitClick}
             onTokenHover={setTokenTooltip}
@@ -1384,7 +1503,7 @@ export default function App() {
             onConfirm={cardIds => socket.emit('GAME_ACTION', { action: { type: 'MESA_DRAW', cardIds } })} />
         )}
 
-        {gameState.mesa && gameState.pendingDice && seatId && (
+        {(gameState.mesa || gameState.sandbox) && gameState.pendingDice && seatId && (
           <DiceEntry key={`${gameState.pendingDice.reason}|${gameState.pendingDice.rolls.length}|${gameState.log.length}`}
             pending={gameState.pendingDice} compact={isMobile}
             mine={gameState.pendingDice.forPlayerId === seatId}
@@ -1392,7 +1511,7 @@ export default function App() {
             onSubmit={values => socket.emit('GAME_ACTION', { action: { type: 'SUBMIT_DICE', values } })} />
         )}
 
-        {(gameState.vsBot || gameState.mesa) && myPlayerId && isMyTurn && !replay && !isFinished && activeUnit?.playerId === myPlayerId && !myFU && !areaWeapon
+        {(gameState.vsBot || gameState.mesa || gameState.sandbox) && myPlayerId && isMyTurn && !replay && !isFinished && activeUnit?.playerId === myPlayerId && !myFU && !areaWeapon
           && !gameState.pendingAttack && !gameState.pendingResponse && !gameState.pendingForcedMove && !gameState.pendingDice && (
           advisor
             ? <AdvisorPanel plays={advisor.plays} error={advisor.error} compact={isMobile}
@@ -1421,7 +1540,7 @@ export default function App() {
               {!fuStep ? `elige un hex resaltado para mover hasta ${myFU.move}` : `elige el enemigo para ${myFU.weaponName} (Timeline 0)`}
             </span>
             {!fuStep
-              ? <button onClick={() => setFollowTo({ id: `${myFU.unitId}:${gameState.log.length}`, to: null })} style={button('amber')}>No moverse</button>
+              ? <button onClick={() => myFU.weaponName ? setFollowTo({ id: `${myFU.unitId}:${gameState.log.length}`, to: null }) : sendFollowUp(null)} style={button('amber')}>No moverse</button>
               : <>
                   <button onClick={() => sendFollowUp(null)} style={button('amber')}>No atacar</button>
                   <button onClick={() => setFollowTo(null)} style={button('ghost')}>Volver</button>
@@ -1440,6 +1559,7 @@ export default function App() {
             <span>
               <b style={{ color: C.amber }}>{myForced.request.mode === 'push' ? 'Push' : 'Pull'}</b> de {forcedUnitName}:
               {' '}hex {myForced.request.step} de {myForced.request.total}. Elige un hex resaltado
+              {(myForced.request.collisions?.length ?? 0) > 0 && ' (en rojo: chocar, 2 de daño)'}
             </span>
             <button onClick={() => socket.emit('GAME_ACTION', { action: { type: 'CHOOSE_FORCED_MOVE', to: null } })} style={button('amber')}>
               {myForced.request.step === 1 ? 'No mover' : 'Parar aquí'}
@@ -1448,6 +1568,27 @@ export default function App() {
         )}
 
         {choice && <ChoiceModal request={choice} onCancel={() => { setChoice(null); clearSelection() }} />}
+
+        {gameState.sandbox && !replay && (
+          <div style={isMobile
+            ? { position: 'absolute', left: 8, right: 8, bottom: 8, zIndex: 25 }
+            : { position: 'absolute', right: 324, bottom: 12, zIndex: 25 }}>
+            <SandboxPanel gameState={gameState} units={gameData.allUnitCards} cards={gameData.allTacticsCards} compact={isMobile}
+              editMode={sbxEdit} onEditMode={on => { setSbxEdit(on); if (!on) setSbxMoving(null); clearSelection() }}
+              hexKey={sbxHex} unitId={sbxUnit} onUnitId={setSbxUnit} moving={sbxMoving} onMoving={setSbxMoving}
+              onEdit={sandboxEdit} onUndo={() => socket.emit('MESA_UNDO')}
+              onExport={() => socket.emit('SANDBOX_EXPORT', {}, (sc: unknown) => {
+                if (!sc) return
+                const url = URL.createObjectURL(new Blob([JSON.stringify(sc, null, 2)], { type: 'application/json' }))
+                const a = document.createElement('a')
+                a.href = url
+                a.download = `sandbox-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`
+                a.click()
+                URL.revokeObjectURL(url)
+              })}
+              onImport={scenario => socket.emit('SANDBOX_IMPORT', { scenario })} />
+          </div>
+        )}
 
         {!isMobile && (
           <>
