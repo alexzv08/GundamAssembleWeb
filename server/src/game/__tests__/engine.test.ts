@@ -1351,6 +1351,101 @@ describe('Repeticiones', () => {
   })
 })
 
+describe('Registro de partidas físicas (modo mesa)', () => {
+  const units = loadUnitCatalog(), tactics = loadTacticsCatalog()
+  const mine = ['ST01-U01', 'ST01-U02', 'ST01-U03'], rival = ['ST01-U04', 'ST01-U05', 'ST01-U06']
+  const deckFor = (sq: string[]) => eligibleCards(sq, units, tactics).slice(0, requiredDeckSize(sq, units, tactics)).map(c => c.id)
+  const MESA = { choosePushes: true, manualDice: true }
+  const start = () => {
+    const rm = new RoomManager()
+    const store = new MemoryReplayStore()
+    rm.useReplayStore(store)
+    const room = rm.createMesaRoom('m', 'Yo', 'u1', { rivalName: 'Pepe' })
+    return { rm, store, room }
+  }
+  const ready = () => {
+    const r = start()
+    r.rm.submitMesaRival('m', rival, deckFor(rival), 'player1')
+    r.rm.submitSquad('m', mine, deckFor(mine))
+    r.rm.confirmSetup('m')
+    return r
+  }
+  // Juega n acciones con el bot por los dos bandos, metiendo los dados "de la mesa"
+  const play = (room: ReturnType<typeof start>['room'], n: number) => {
+    let seed = 7
+    const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
+    for (let i = 0; i < n && room.gameState!.phase !== 'finished'; i++) {
+      const s = room.gameState!
+      const p = actingPlayer(s)
+      const action = s.pendingDice
+        ? { type: 'SUBMIT_DICE' as const, values: Array.from({ length: s.pendingDice.count }, () => 1 + Math.floor(rand() * 10)) }
+        : chooseBotAction(s, p, rand, 'facil')
+      let r = recordedAction(room.record, s, action, p, undefined, MESA)
+      if (!r.success) r = recordedAction(room.record, s, botFallback(s), p, undefined, MESA)
+      if (!r.success) break
+      room.gameState = r.state!
+    }
+  }
+
+  it('pide el mazo del rival y lo valida', () => {
+    const { rm, room } = start()
+    const bad = rm.submitMesaRival('m', rival, [], 'player1')
+    expect('error' in bad && bad.error).toMatch(/Mazo del rival/)
+    expect('error' in rm.submitMesaRival('m', rival, deckFor(rival), 'player1')).toBe(false)
+    expect(room.deckSelections.player2).toEqual(deckFor(rival))
+  })
+
+  it('los dos bandos dicen qué cartas roban y la repetición reproduce los dados introducidos', () => {
+    const { room } = ready()
+    const g = room.gameState!
+    for (const p of ['player1', 'player2'] as const) {
+      expect(g.players[p].tactics.hand).toHaveLength(0)
+      expect(g.players[p].tactics.toPick).toBe(3)
+    }
+    expect(room.record!.manualDice).toBe(true)
+    const card = g.players.player2.tactics.deck[0].id
+    const drawn = recordedAction(room.record, g, { type: 'MESA_DRAW', cardIds: [card], player: 'player2' }, 'player2', undefined, MESA)
+    expect(drawn.state!.players.player2.tactics.hand.map(c => c.id)).toEqual([card])
+    room.gameState = drawn.state!
+    play(room, 150)
+    expect(room.record!.steps.some(st => st.action.type === 'SUBMIT_DICE')).toBe(true)
+    const frames = replayFrames(room.record!)
+    expect(frames).toHaveLength(room.record!.steps.length + 1)
+    const last = frames[frames.length - 1]
+    expect(JSON.stringify(last.units)).toBe(JSON.stringify(room.gameState!.units))
+    expect(JSON.stringify(last.log)).toBe(JSON.stringify(room.gameState!.log))
+  })
+
+  it('se guarda como partida física aunque se deje a medias; sin acciones no se guarda nada', async () => {
+    const empty = ready()
+    expect(empty.rm.archiveReplay(empty.room)).toBeNull()
+    const { rm, store, room } = ready()
+    play(room, 20)
+    const r = rm.finishMesa('m')
+    expect('error' in r).toBe(false)
+    const id = 'error' in r ? null : r.replayId
+    expect(id).toMatch(/^[a-z0-9]{12}$/)
+    expect(rm.getRoom(room.id)).toBeNull()
+    const saved = await store.load(id!)
+    expect(saved!.summary.physical).toBe(true)
+    expect(saved!.summary.winner).toBeNull()
+    expect(saved!.summary.winReason).toBe('Registro terminado antes del final')
+    expect(saved!.manualDice).toBe(true)
+    expect('error' in rm.finishMesa('m')).toBe(true)   // la sala ya está cerrada
+  })
+
+  it('el almacén en disco nunca borra las partidas físicas al hacer sitio', async () => {
+    const store = new FileReplayStore(fs.mkdtempSync(path.join(os.tmpdir(), 'ga-replays-')), 2)
+    const g = makeGame([makeUnit('a', 'player1', A), makeUnit('e', 'player2', B)])
+    const summary = (id: string, physical = false) => ({ id, createdAt: '', mapId: 'DemoMap', players: { player1: 'P1', player2: 'P2' }, winner: null, winReason: '', vp: { player1: 0, player2: 0 }, steps: 0, vsBot: false, physical })
+    await store.save({ initial: g, steps: [], summary: summary('fisica1', true), userIds: ['u1', 'mesa'] })
+    for (const id of ['n1', 'n2', 'n3']) await store.save({ initial: g, steps: [], summary: summary(id), userIds: ['u1', 'u2'] })
+    expect((await store.listAll()).map(s => s.id)).toEqual(['fisica1', 'n2', 'n3'])
+    expect(await store.load('fisica1')).not.toBeNull()
+    expect(await store.load('n1')).toBeNull()
+  })
+})
+
 describe('Revancha y espectadores', () => {
   const units = loadUnitCatalog(), tactics = loadTacticsCatalog()
   const squad = ['ST01-U01', 'ST01-U02', 'ST01-U03']

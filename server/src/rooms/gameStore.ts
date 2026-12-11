@@ -76,6 +76,8 @@ export interface ReplayStore {
     save(replay: Replay): Promise<void>
     load(id: string): Promise<Replay | null>
     listFor(userId: string, limit?: number): Promise<ReplaySummary[]>
+    /** Todas las repeticiones (para exportar, p. ej. las partidas físicas) */
+    listAll(): Promise<ReplaySummary[]>
 }
 
 export class MemoryReplayStore implements ReplayStore {
@@ -89,6 +91,7 @@ export class MemoryReplayStore implements ReplayStore {
     async listFor(userId: string, limit = 20) {
         return [...this.items.values()].filter(r => r.userIds.includes(userId)).map(r => withSide(r.summary, r.userIds, userId)).reverse().slice(0, limit)
     }
+    async listAll() { return [...this.items.values()].map(r => r.summary) }
 }
 
 export class FileReplayStore implements ReplayStore {
@@ -101,8 +104,16 @@ export class FileReplayStore implements ReplayStore {
     async save(r: Replay) {
         if (!SAFE_ID.test(r.summary.id)) return
         await fs.promises.writeFile(this.file(r.summary.id), JSON.stringify(r))
-        const idx = [...await this.index(), { summary: r.summary, userIds: r.userIds }]
-        for (const old of idx.splice(0, Math.max(0, idx.length - this.max))) await fs.promises.rm(this.file(old.summary.id), { force: true })
+        let idx = [...await this.index(), { summary: r.summary, userIds: r.userIds }]
+        // Se borran las más antiguas, nunca las partidas físicas (son datos para el modelo)
+        let extra = idx.filter(e => !e.summary.physical).length - this.max
+        for (const old of idx) {
+            if (extra <= 0) break
+            if (old.summary.physical) continue
+            await fs.promises.rm(this.file(old.summary.id), { force: true })
+            idx = idx.filter(e => e !== old)
+            extra--
+        }
         const tmp = this.indexFile() + '.tmp'
         await fs.promises.writeFile(tmp, JSON.stringify(idx))
         await fs.promises.rename(tmp, this.indexFile())
@@ -114,6 +125,7 @@ export class FileReplayStore implements ReplayStore {
     async listFor(userId: string, limit = 20) {
         return (await this.index()).filter(e => e.userIds.includes(userId)).map(e => withSide(e.summary, e.userIds, userId)).reverse().slice(0, limit)
     }
+    async listAll() { return (await this.index()).map(e => e.summary) }
 }
 
 export class SupabaseReplayStore implements ReplayStore {
@@ -133,6 +145,15 @@ export class SupabaseReplayStore implements ReplayStore {
             .order('created_at', { ascending: false }).limit(limit)
         if (error) { console.error('[replays]', error.message); return [] }
         return (data ?? []).map((r: { summary: ReplaySummary; user_ids: string[] }) => withSide(r.summary, r.user_ids, userId))
+    }
+    async listAll() {
+        const out: ReplaySummary[] = []
+        for (let from = 0; ; from += 1000) {
+            const { data, error } = await this.client.from('replays').select('summary').order('created_at').range(from, from + 999)
+            if (error) { console.error('[replays]', error.message); return out }
+            out.push(...(data ?? []).map((r: { summary: ReplaySummary }) => r.summary))
+            if (!data || data.length < 1000) return out
+        }
     }
 }
 

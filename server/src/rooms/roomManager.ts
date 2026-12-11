@@ -3,7 +3,7 @@ import { GameState } from '../types/gameState'
 import { randomInt } from 'crypto'
 import { startGame } from '../game/activation'
 import { createServerGame } from '../game/createServerGame'
-import { loadUnitCatalog, loadTacticsCatalog, validateSquad, validateDeck, eligibleCards } from '../game/catalog'
+import { loadUnitCatalog, loadTacticsCatalog, validateSquad, validateDeck } from '../game/catalog'
 import { mapExists, randomMapId } from '../game/maps'
 import { forfeit } from '../game/victory'
 import type { GameStore, ReplayStore } from './gameStore'
@@ -12,6 +12,9 @@ import { botSquad, BOT_LEVELS, type BotLevel } from '../game/bot'
 import { createSandboxGame } from '../game/sandbox'
 
 const RECONNECT_TIMEOUT_MS = 5 * 60 * 1000 // 5 minutos
+// Registro de partidas físicas: el móvil se bloquea o se cierra durante la partida en la
+// mesa; la sala espera 24 h y, si nadie vuelve, se guarda tal como esté (sin terminar)
+const MESA_RECONNECT_MS = 24 * 60 * 60 * 1000
 
 export interface Room {
     id: string
@@ -90,8 +93,8 @@ export class RoomManager {
         return room
     }
 
-    // Modo mesa: el jugador apunta en la app una partida que juega en una mesa real.
-    // Lleva los dos bandos; el del rival no tiene socket propio y su mazo es oculto.
+    // Modo mesa (registro de partidas físicas): el jugador apunta en la app una partida que
+    // juega en una mesa real. Lleva los dos bandos; el del rival no tiene socket propio.
     createMesaRoom(socketId: string, playerName: string, userId: string, opts: RoomOptions & { rivalName?: string } = {}): Room {
         const room = this.createRoom(socketId, playerName, userId, opts)
         const rival = typeof opts.rivalName === 'string' && opts.rivalName.trim() ? opts.rivalName.trim().slice(0, 32) : 'Rival'
@@ -115,16 +118,17 @@ export class RoomManager {
         return room
     }
 
-    // Escuadra del rival en el modo mesa. Su mazo no se conoce: cuenta con todas las
-    // cartas oficiales que puede llevar (y las va quitando según las juega).
-    submitMesaRival(socketId: string, unitCardIds: string[], first: unknown): { room: Room } | { error: string } {
+    // Escuadra y mazo del rival en el modo mesa (se le preguntan antes de empezar)
+    submitMesaRival(socketId: string, unitCardIds: string[], cardIds: string[], first: unknown): { room: Room } | { error: string } {
         const room = this.getRoomBySocket(socketId)
         if (!room?.mesa || room.status !== 'squad_selection') return { error: 'No estás preparando una partida en modo mesa' }
         const units = loadUnitCatalog()
         const squadError = validateSquad(unitCardIds, units, room.squadSize)
         if (squadError) return { error: `Escuadra del rival: ${squadError}` }
+        const deckError = validateDeck(cardIds, unitCardIds, units, loadTacticsCatalog())
+        if (deckError) return { error: `Mazo del rival: ${deckError}` }
         room.squadSelections.player2 = unitCardIds
-        room.deckSelections.player2 = eligibleCards(unitCardIds, units, loadTacticsCatalog()).filter(c => c.source !== 'demo').map(c => c.id)
+        room.deckSelections.player2 = cardIds
         room.mesaFirst = first === 'player2' ? 'player2' : 'player1'
         return { room }
     }
@@ -179,15 +183,13 @@ export class RoomManager {
                 // La tirada de iniciativa (si hubo empate) se hizo en la mesa: no inventar números
                 const g = room.gameState
                 for (const l of g.log) if (l.message.startsWith('Iniciativa:')) l.message = `Iniciativa: empate en TL; empieza ${g.players[room.mesaFirst ?? 'player1'].name} (tirada de la mesa)`
-                // Tu mano: dices qué cartas robas en la mesa (las 3 iniciales y las que vengan).
-                // La del rival no se conoce: puede jugar cualquier carta de las que podría llevar.
-                const mine = room.gameState.players.player1.tactics
-                mine.deck = [...mine.hand, ...mine.deck]
-                mine.hand = []
-                mine.toPick = Math.min(3, mine.deck.length)
-                const rival = room.gameState.players.player2.tactics
-                rival.hand = [...rival.hand, ...rival.deck]
-                rival.deck = []
+                // Las manos: se dice qué cartas roba cada uno en la mesa (las 3 iniciales y las que vengan)
+                for (const p of ['player1', 'player2'] as const) {
+                    const t = room.gameState.players[p].tactics
+                    t.deck = [...t.hand, ...t.deck]
+                    t.hand = []
+                    t.toPick = Math.min(3, t.deck.length)
+                }
             }
             room.status = 'playing'
         }
@@ -207,7 +209,7 @@ export class RoomManager {
         if (bothConfirmed) {
             room.gameState = startGame(structuredClone(room.gameState))
             room.setupConfirmed = { player1: false, player2: false }
-            room.record = startRecording(room.gameState)
+            room.record = startRecording(room.gameState, { manualDice: !!room.mesa })
         }
 
         return { room, bothConfirmed }
@@ -291,6 +293,12 @@ export class RoomManager {
         const timer = setTimeout(() => {
             this.cleanupTimers.delete(timerKey)
             const gs = room.gameState
+            if (room.mesa) {
+                // Partida física que nadie retoma: se guarda tal como esté
+                if (room.status === 'playing') this.archiveReplay(room, 'Registro sin terminar')
+                this.cleanupRoom(room.id)
+                return
+            }
             if (room.status === 'playing' && gs && gs.phase !== 'finished' && gs.phase !== 'setup') {
                 const reason = `${gs.players[disconnectedPlayer.playerId].name} abandona la partida`
                 forfeit(gs, disconnectedPlayer.playerId, reason)
@@ -304,7 +312,7 @@ export class RoomManager {
                 })
             }
             this.cleanupRoom(room.id)
-        }, this.reconnectTimeoutMs)
+        }, room.mesa ? Math.max(this.reconnectTimeoutMs, MESA_RECONNECT_MS) : this.reconnectTimeoutMs)
         this.cleanupTimers.set(timerKey, timer)
     }
 
@@ -413,25 +421,38 @@ export class RoomManager {
     getReplayStore(): ReplayStore | null { return this.replays }
 
     // Guarda la repetición de una partida recién terminada y devuelve su id.
-    // La sala terminada se mantiene 30 min para la revancha.
-    archiveReplay(room: Room): string | null {
+    // La sala terminada se mantiene 30 min para la revancha. Las partidas físicas
+    // (modo mesa) se guardan también a medias, con `unfinished` como motivo.
+    archiveReplay(room: Room, unfinished?: string): string | null {
         const ft = this.finishedTimers.get(room.id)
         if (ft) clearTimeout(ft)
         this.finishedTimers.set(room.id, setTimeout(() => { if (room.status === 'finished') this.cleanupRoom(room.id) }, 30 * 60_000))
         if (room.replayId) return room.replayId
-        if (room.mesa || room.sandbox) return null      // las partidas de mesa y del sandbox no se guardan como repetición
+        if (room.sandbox) return null      // las partidas del sandbox no se guardan como repetición
         const final = room.gameState
         if (!room.record || !final || !this.replays) return null
+        if (room.mesa && !room.record.steps.length) return null   // registro vacío: nada que guardar
         const id = Array.from({ length: 12 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[randomInt(32)]).join('')
         room.replayId = id
         const replay = {
             ...room.record,
-            summary: summarize(id, room.record, final, room.mapId, !!room.vsBot),
+            summary: summarize(id, room.record, final, room.mapId, !!room.vsBot,
+                room.mesa ? { physical: true, reason: final.phase === 'finished' ? undefined : unfinished ?? 'Registro sin terminar' } : {}),
             // En orden de jugador (player1, player2): sirve para saber con qué bando jugó cada uno
             userIds: [...room.players].sort((a, b) => a.playerId.localeCompare(b.playerId)).map(p => p.userId),
         }
         this.replays.save(replay).catch(e => console.error('[replays]', e))
         return id
+    }
+
+    // Registro de partidas físicas: terminar el registro aunque la partida no haya
+    // acabado (se guarda tal como esté) y cerrar la sala
+    finishMesa(socketId: string): { replayId: string | null } | { error: string } {
+        const room = this.getRoomBySocket(socketId)
+        if (!room?.mesa) return { error: 'No estás registrando una partida física' }
+        const replayId = room.gameState && room.status !== 'squad_selection' ? this.archiveReplay(room, 'Registro terminado antes del final') : null
+        this.cleanupRoom(room.id)
+        return { replayId }
     }
 
     // ─── PERSISTENCIA ─────────────────────────────────────────────────────────

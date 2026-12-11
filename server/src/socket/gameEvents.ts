@@ -21,13 +21,15 @@ const ACTION_TYPES = new Set<GameAction['type']>([
     'PLAY_CARD', 'USE_ABILITY', 'END_ACTIVATION', 'PLAY_RESPONSE', 'PASS_RESPONSE', 'CHOOSE_FORCED_MOVE', 'SET_AUTO_RESPONSES', 'USE_RESPONSE_ABILITY', 'SURRENDER', 'FOLLOW_UP', 'SUBMIT_DICE', 'MESA_DRAW',
 ])
 
-// Modo mesa: estados anteriores para Deshacer (en memoria, no se guardan con la sala)
+// Modo mesa: estados anteriores para Deshacer (en memoria, no se guardan con la sala),
+// con cuántos pasos tenía el registro para quitar también del registro lo deshecho
 const MESA_UNDO_LIMIT = 300
-const mesaHistory = new Map<string, GameState[]>()
+const mesaHistory = new Map<string, { state: GameState; steps: number }[]>()
 
-function pushUndo(roomId: string, state: GameState): void {
+function pushUndo(room: Room, state: GameState, steps = room.record?.steps.length ?? 0): void {
+    const roomId = room.id
     const h = mesaHistory.get(roomId) ?? []
-    h.push(state)
+    h.push({ state, steps })
     if (h.length > MESA_UNDO_LIMIT) h.shift()
     mesaHistory.set(roomId, h)
 }
@@ -240,20 +242,27 @@ export function registerGameEvents(io: Server, socket: Socket, roomManager: Room
         socket.emit('SQUAD_SELECTION_STARTED', { playerId: 'player1', roomId: room.id, mapId: room.mapId, squadSize: room.squadSize, vsBot: true })
     })
 
-    // ── Modo mesa: partida real apuntada en la app ─────────────────────────────
+    // ── Modo mesa: registro de una partida física (cualquier usuario con cuenta) ──
     socket.on('CREATE_MESA', ({ playerName, rivalName, mapId, squadSize }: { playerName?: string; rivalName?: string; mapId?: string; squadSize?: number } = {}) => {
-        // Desactivado por ahora: solo con MESA_ENABLED=1 (pruebas y desarrollo)
-        if (process.env.MESA_ENABLED !== '1') return socket.emit('ACTION_ERROR', { message: 'El modo mesa no está disponible por ahora' })
         for (const id of mesaHistory.keys()) if (!roomManager.getRoom(id)) mesaHistory.delete(id)   // salas ya cerradas
         const room = roomManager.createMesaRoom(socket.id, cleanName(playerName, defaultName), userId, { mapId, squadSize, rivalName })
         socket.join(room.id)
         socket.emit('SQUAD_SELECTION_STARTED', { playerId: 'player1', roomId: room.id, mapId: room.mapId, squadSize: room.squadSize, mesa: true })
     })
 
-    socket.on('MESA_RIVAL', ({ unitCardIds, first }: { unitCardIds?: string[]; first?: string } = {}) => {
-        const result = roomManager.submitMesaRival(socket.id, Array.isArray(unitCardIds) ? unitCardIds : [], first)
+    socket.on('MESA_RIVAL', ({ unitCardIds, cardIds, first }: { unitCardIds?: string[]; cardIds?: string[]; first?: string } = {}) => {
+        const result = roomManager.submitMesaRival(socket.id, Array.isArray(unitCardIds) ? unitCardIds.map(String) : [], Array.isArray(cardIds) ? cardIds.map(String) : [], first)
         if ('error' in result) return socket.emit('ACTION_ERROR', { message: result.error })
         socket.emit('MESA_RIVAL_ACCEPTED')
+    })
+
+    // Terminar el registro (también a medias): se guarda y se cierra la sala
+    socket.on('MESA_FINISH', () => {
+        const room = roomManager.getRoomBySocket(socket.id)
+        const r = roomManager.finishMesa(socket.id)
+        if ('error' in r) return socket.emit('ACTION_ERROR', { message: r.error })
+        if (room) { mesaHistory.delete(room.id); stopClock(room.id); socket.leave(room.id) }
+        socket.emit('MESA_FINISHED', r)
     })
 
     // ── Sandbox de pruebas (solo en desarrollo o con SANDBOX_ENABLED=1) ────────
@@ -273,7 +282,7 @@ export function registerGameEvents(io: Server, socket: Socket, roomManager: Room
         if (!room?.sandbox || !room.gameState) return socket.emit('ACTION_ERROR', { message: 'No estás en un sandbox' })
         const r = applySandboxEdit(room.gameState, edit as SandboxEdit)
         if ('error' in r) return socket.emit('ACTION_ERROR', { message: r.error })
-        pushUndo(room.id, room.gameState)
+        pushUndo(room, room.gameState)
         room.gameState = r.state
         room.status = r.state.phase === 'finished' ? 'finished' : 'playing'
         persistRoom(room)
@@ -290,7 +299,7 @@ export function registerGameEvents(io: Server, socket: Socket, roomManager: Room
         if (!room?.sandbox || !room.gameState) return socket.emit('ACTION_ERROR', { message: 'No estás en un sandbox' })
         const r = importScenario(scenario)
         if ('error' in r) return socket.emit('ACTION_ERROR', { message: r.error })
-        pushUndo(room.id, room.gameState)
+        pushUndo(room, room.gameState)
         room.gameState = r.state
         room.status = 'playing'
         persistRoom(room)
@@ -301,10 +310,11 @@ export function registerGameEvents(io: Server, socket: Socket, roomManager: Room
         const room = roomManager.getRoomBySocket(socket.id)
         const prev = room?.mesa || room?.sandbox ? mesaHistory.get(room.id)?.pop() : null
         if (!room || !prev) return socket.emit('ACTION_ERROR', { message: 'No hay nada que deshacer' })
-        room.gameState = prev
+        if (room.record) room.record.steps.length = Math.min(room.record.steps.length, prev.steps)
+        room.gameState = prev.state
         room.status = 'playing'
         persistRoom(room)
-        io.to(room.id).emit('GAME_STATE_UPDATE', { gameState: prev, action: null, actionType: 'UNDO' })
+        io.to(room.id).emit('GAME_STATE_UPDATE', { gameState: prev.state, action: null, actionType: 'UNDO' })
     })
 
     // ── Emparejamiento aleatorio ───────────────────────────────────────────────
@@ -387,8 +397,11 @@ export function registerGameEvents(io: Server, socket: Socket, roomManager: Room
         // ahora). En la mesa los dados son los de la mesa real; en el sandbox, los
         // forzados (en orden) y luego al azar, o a mano si así se ha elegido.
         const both = room.mesa || room.sandbox
-        const actor = both ? (action.type === 'SURRENDER' || action.type === 'MESA_DRAW' ? playerId : actingPlayer(room.gameState)) : playerId
+        // Las cartas robadas son de quien se diga (en la mesa se apuntan las de los dos)
+        const drawFor = action.type === 'MESA_DRAW' && (action.player === 'player1' || action.player === 'player2') ? action.player : playerId
+        const actor = both ? (action.type === 'SURRENDER' ? playerId : action.type === 'MESA_DRAW' ? drawFor : actingPlayer(room.gameState)) : playerId
         const before = room.gameState
+        const stepsBefore = room.record?.steps.length ?? 0
         const forced = [...(before.sandbox?.dice ?? [])]
         const result = room.mesa || before.sandbox?.manualDice
             ? recordedAction(room.record, before, action, actor, rollD10, { ...REPLAY_OPTS, manualDice: true })
@@ -400,7 +413,7 @@ export function registerGameEvents(io: Server, socket: Socket, roomManager: Room
             return
         }
         if (room.sandbox && result.state.sandbox) result.state.sandbox.dice = forced
-        if (both) pushUndo(room.id, before)
+        if (both) pushUndo(room, before, stepsBefore)
         strikes.delete(`${room.id}:${playerId}`)
         publish(io, room, result, action)
         driveBot(io, room)

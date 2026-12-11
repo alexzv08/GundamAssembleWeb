@@ -274,7 +274,7 @@ export type GameAction =
   | { type: 'PASS_RESPONSE' }
   | { type: 'CHOOSE_FORCED_MOVE'; to: HexCoord | null }
   | { type: 'SUBMIT_DICE'; values: number[] }
-  | { type: 'MESA_DRAW'; cardIds: string[] }
+  | { type: 'MESA_DRAW'; cardIds: string[]; player?: PlayerId }   // player: en el registro de partidas físicas, de quién son (por defecto quien la envía)
   | { type: 'SURRENDER' }
   | { type: 'FOLLOW_UP'; to: HexCoord | null; targetId: string | null }
   | { type: 'DROP_CRATE'; unitId: string }                       // Azure Fang: soltar la caja de suministros
@@ -291,6 +291,8 @@ export interface ReplaySummary {
   vp: { player1: number; player2: number }
   steps: number
   vsBot: boolean
+  /** Partida física apuntada en la app (modo mesa) */
+  physical?: boolean
   /** Solo en la lista del propio jugador: con qué bando jugó */
   mySide?: PlayerId
 }

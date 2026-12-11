@@ -6,7 +6,6 @@
  * Uso: cd server && npx tsx scripts/socket-smoke.ts
  * (necesita socket.io-client, que está en client/node_modules)
  */
-process.env.MESA_ENABLED = '1'   // la prueba cubre también el modo mesa (desactivado en producción)
 import { createServer } from 'http'
 import { Server } from 'socket.io'
 import path from 'path'
@@ -190,25 +189,35 @@ http.listen(0, async () => {
     if (!again.vsBot) fail('la revancha no es contra la máquina')
     console.log('✓ revancha')
 
-    // ── Modo mesa: un solo cliente lleva los dos bandos y mete los dados a mano ──
+    // ── Modo mesa (registro de partidas físicas): un solo cliente lleva los dos bandos,
+    // dice las cartas que roba cada uno y mete los dados a mano; al acabar se guarda ──
     const table = ioc(url, { auth: { userId: 'mesera' } })
     table.emit('CREATE_MESA', { playerName: 'Yo', rivalName: 'Pepe', squadSize: 3 })
     const ms = await wait(table, 'SQUAD_SELECTION_STARTED')
     if (!ms.mesa) fail('la sala de mesa no se marcó como tal')
-    table.emit('MESA_RIVAL', { unitCardIds: ['ST01-U04', 'ST01-U05', 'ST01-U06'], first: 'player2' })
+    const squadR = ['ST01-U04', 'ST01-U05', 'ST01-U06']
+    table.emit('MESA_RIVAL', { unitCardIds: squadR, cardIds: [], first: 'player2' })
+    const noDeck = await wait(table, 'ACTION_ERROR')
+    if (!/Mazo del rival/.test(noDeck.message)) fail(`el modo mesa aceptó al rival sin mazo: ${noDeck.message}`)
+    table.emit('MESA_RIVAL', { unitCardIds: squadR, cardIds: deck(squadR), first: 'player2' })
     await wait(table, 'MESA_RIVAL_ACCEPTED')
     table.emit('SELECT_SQUAD', { unitCardIds: squadH, cardIds: deck(squadH) })
     const mStart = await wait(table, 'GAME_STARTED')
-    if (!mStart.gameState.mesa || mStart.gameState.players.player2.tactics.hand.length < 9) fail('el rival de la mesa debería tener todas sus cartas posibles')
+    const mg: GameState = mStart.gameState
+    if (!mg.mesa || mg.players.player2.tactics.toPick !== 3 || mg.players.player1.tactics.toPick !== 3) fail('en la mesa los dos bandos deberían elegir 3 cartas robadas')
     table.emit('CONFIRM_SETUP')
     let ts: GameState = (await wait(table, 'GAME_STATE_UPDATE')).gameState
-    let mesaOver = false, diceAsked = 0, undone = false, rivalAdvice = false, sides = new Set<string>()
-    table.on('GAME_OVER', (p: any) => { ts = p.gameState; mesaOver = true })
+    let mesaOver = false, diceAsked = 0, undone = false, rivalAdvice = false, sides = new Set<string>(), mesaReplay: string | null = null
+    table.on('GAME_OVER', (p: any) => { ts = p.gameState; mesaOver = true; mesaReplay = p.replayId })
     const send = (ev: string, payload: object) => new Promise<any>(res => {
         const done = (p: any) => { table.off('GAME_STATE_UPDATE', done); table.off('PHASE_TRANSITION', done); table.off('GAME_OVER', done); table.off('ACTION_ERROR', done); res(p) }
         table.on('GAME_STATE_UPDATE', done); table.on('PHASE_TRANSITION', done); table.on('GAME_OVER', done); table.on('ACTION_ERROR', done)
         table.emit(ev, payload)
     })
+    // Cartas robadas del rival
+    const drew: any = await send('GAME_ACTION', { action: { type: 'MESA_DRAW', cardIds: ts.players.player2.tactics.deck.slice(0, 3).map(c => c.id), player: 'player2' } })
+    if (drew.gameState?.players.player2.tactics.hand.length !== 3) fail(`no se apuntaron las cartas robadas del rival: ${drew.message}`)
+    ts = drew.gameState
     let seedM = 5
     const randM = () => { seedM = (seedM * 1103515245 + 12345) & 0x7fffffff; return seedM / 0x7fffffff }
     for (let i = 0; i < 4000 && !mesaOver; i++) {
@@ -238,7 +247,13 @@ http.listen(0, async () => {
     if (!diceAsked) fail('el modo mesa no pidió dados')
     if (sides.size < 2) fail('el modo mesa no dejó actuar por los dos bandos')
     if (!undone || !rivalAdvice) fail('no se probaron Deshacer o el consejero del rival')
-    console.log(`✓ modo mesa: partida completa con dados a mano (${diceAsked} tiradas), Deshacer y consejero para el rival. Ganador: ${ts.winner}`)
+    // Guardada como partida física y la repetición (con los dados de la mesa y sin lo deshecho) llega al mismo final
+    if (!mesaReplay) fail('la partida física no se guardó')
+    const mOpen: any = await new Promise(res => table.emit('REPLAY_OPEN', { id: mesaReplay }, res))
+    if (!mOpen?.summary.physical) fail('la repetición no está marcada como partida física')
+    const mLast: GameState = await new Promise(res => table.emit('REPLAY_FRAME', { id: mesaReplay, index: mOpen.frames - 1 }, res))
+    if (JSON.stringify(mLast.units) !== JSON.stringify(ts.units) || mLast.winner !== ts.winner) fail('la repetición de la partida física no reproduce el final')
+    console.log(`✓ registro de partida física: dados a mano (${diceAsked} tiradas), robos de los dos bandos, Deshacer, consejero para el rival y repetición exacta (${mOpen.frames} pasos). Ganador: ${ts.winner}`)
     table.disconnect()
     viewer.disconnect()
 

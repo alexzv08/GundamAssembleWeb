@@ -21,6 +21,8 @@ export interface ReplayStep {
 export interface ReplayRecord {
     initial: GameState
     steps: ReplayStep[]
+    /** Partida física (modo mesa): los dados van en las acciones SUBMIT_DICE y se repite con manualDice */
+    manualDice?: boolean
 }
 
 export interface Replay extends ReplayRecord {
@@ -30,8 +32,8 @@ export interface Replay extends ReplayRecord {
 
 export const REPLAY_OPTS: ProcessOptions = { choosePushes: true }
 
-export function startRecording(initial: GameState): ReplayRecord {
-    return { initial: cloneState(initial), steps: [] }
+export function startRecording(initial: GameState, opts: { manualDice?: boolean } = {}): ReplayRecord {
+    return { initial: cloneState(initial), steps: [], ...(opts.manualDice ? { manualDice: true } : {}) }
 }
 
 // Ejecuta una acción con el motor apuntando los dados que se tiran
@@ -62,7 +64,7 @@ export function replayFrames(rec: ReplayRecord): GameState[] {
         } else {
             let i = 0
             const rng: Rng = () => i < step.rolls.length ? step.rolls[i++] : rollD10()
-            const r = processAction(state, step.action, step.playerId, rng, REPLAY_OPTS)
+            const r = processAction(state, step.action, step.playerId, rng, rec.manualDice ? { ...REPLAY_OPTS, manualDice: true } : REPLAY_OPTS)
             if (!r.success || !r.state) break   // no debería pasar: el registro viene del propio motor
             next = r.state
         }
@@ -73,12 +75,13 @@ export function replayFrames(rec: ReplayRecord): GameState[] {
     return frames
 }
 
-export function summarize(id: string, rec: ReplayRecord, final: GameState, mapId: string, vsBot: boolean): ReplaySummary {
+export function summarize(id: string, rec: ReplayRecord, final: GameState, mapId: string, vsBot: boolean, extra: { physical?: boolean; reason?: string } = {}): ReplaySummary {
     return {
         id, createdAt: new Date().toISOString(), mapId,
         players: { player1: final.players.player1.name, player2: final.players.player2.name },
-        winner: final.winner, winReason: final.winReason ?? '',
+        winner: final.winner, winReason: extra.reason ?? final.winReason ?? '',
         vp: { player1: final.players.player1.vp, player2: final.players.player2.vp },
         steps: rec.steps.length, vsBot,
+        ...(extra.physical ? { physical: true } : {}),
     }
 }
