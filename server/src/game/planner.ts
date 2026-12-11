@@ -49,6 +49,7 @@ export interface Plan {
     end: string                  // hex donde termina la unidad
     target: string | null        // hex atacado (para resaltarlo)
     tl: number                   // Timeline que gasta
+    incoming: number             // daño que espera recibir antes de volver a activar (para analizar al bot)
 }
 
 interface AttackOption { action: GameAction; key: string; tl: number; value: number; parts: PlanPart[]; kills: Map<string, number> }
@@ -137,7 +138,7 @@ export function planActivation(s: GameState, player: PlayerId, W: PlannerWeights
     }
 
     // ── Valor de terminar en `key` ──
-    function position(key: string, tl: number, kills: Map<string, number>): { value: number; parts: PlanPart[] } | null {
+    function position(key: string, tl: number, kills: Map<string, number>): { value: number; parts: PlanPart[]; incoming: number } | null {
         if (baseOwnerAt(s, key) !== null) return null      // no se puede terminar en la Base
         const parts: PlanPart[] = []
         const c = keyToHex(key)
@@ -192,7 +193,7 @@ export function planActivation(s: GameState, player: PlayerId, W: PlannerWeights
             value += d <= maxRange + 3 ? W.offense : -0.1 * (d - maxRange - 3)
         }
         if (s.board[key].upgradeToken) { value += 1.5; parts.push({ label: 'Recoge un Upgrade', value: 1.5 }) }
-        return { value, parts }
+        return { value, parts, incoming }
     }
 
     // ── Ataques posibles desde la posición actual (virtual) ──
@@ -241,17 +242,18 @@ export function planActivation(s: GameState, player: PlayerId, W: PlannerWeights
     const advance = (k: string): GameAction => ({ type: 'ADVANCE', unitId: id, to: keyToHex(k) })
     const tlPart = (tl: number): PlanPart[] => tl ? [{ label: `Gasta ${tl} TL`, value: -tl * W.tl }] : []
     // Mejor sitio donde terminar (quedarse o un Advance) tras el paso principal
-    function bestEnd(tl: number, kills: Map<string, number>): { key: string; value: number; parts: PlanPart[] } | null {
-        let best: { key: string; value: number; parts: PlanPart[] } | null = null
+    type End = { key: string; value: number; parts: PlanPart[]; incoming: number }
+    function bestEnd(tl: number, kills: Map<string, number>): End | null {
+        let best: End | null = null
         for (const k of [here, ...advanceKeys]) {
             const p = position(k, tl, kills)
             if (p && (!best || p.value > best.value)) best = { key: k, ...p }
         }
         return best
     }
-    function add(steps: GameAction[], gain: number, gainParts: PlanPart[], tl: number, end: { key: string; value: number; parts: PlanPart[] }, target: string | null) {
+    function add(steps: GameAction[], gain: number, gainParts: PlanPart[], tl: number, end: End, target: string | null) {
         const parts = [...gainParts, ...end.parts, ...tlPart(tl)]
-        plans.push({ steps, score: gain + end.value - tl * W.tl, parts, end: end.key, target, tl })
+        plans.push({ steps, score: gain + end.value - tl * W.tl, parts, end: end.key, target, tl, incoming: end.incoming })
     }
     const noKills = new Map<string, number>()
 

@@ -1,0 +1,1512 @@
+{
+ "generated": "2026-12-11T09:22:15.102Z",
+ "games": 200,
+ "levels": [
+  "experto",
+  "experto"
+ ],
+ "seconds": 243,
+ "profile": {
+  "experto (A)": {
+   "partidas": 200,
+   "victorias": 45.5,
+   "vpMedia": 52.2,
+   "origenVp": {
+    "derribos": 20.1,
+    "garrisons": 11.3,
+    "objetivos": 20.9
+   },
+   "activacionesPorPartida": 21.1,
+   "tlPorActivacion": 2.2,
+   "accionPrincipal": {
+    "ATTACK": 44.2,
+    "DASH": 20.8,
+    "ATTACK (Garrison/RWS)": 15.6,
+    "RESCUE": 11.3,
+    "ENERGIZE": 8.1
+   },
+   "avanceMedio": 2.5,
+   "terminaJuntoAObjetivo": 52.8,
+   "terminaExpuesta": 9.4,
+   "ataques": 1866,
+   "danoEsperadoPorAtaque": 4.3,
+   "danoRealPorAtaque": 4.9,
+   "derribosPorPartida": 2.4,
+   "derribosEsperados": 2.1,
+   "danoRecibidoPrevisto": 1.9,
+   "danoRecibidoReal": 2.1,
+   "unidadesPerdidasPorPartida": 2.5,
+   "muertesInesperadas": 244,
+   "muertesSabiendo": 91,
+   "cartasJugadasPorPartida": 4,
+   "responsesPorPartida": 2.6,
+   "cartasSinUsarAlFinal": 2,
+   "cartasMasJugadas": [
+    [
+     "Renewed Power",
+     51
+    ],
+    [
+     "Breaking Blow",
+     50
+    ],
+    [
+     "Limiter Release",
+     49
+    ],
+    [
+     "Neutralize",
+     49
+    ],
+    [
+     "Thrust Boosters",
+     48
+    ],
+    [
+     "Interference",
+     48
+    ],
+    [
+     "Armor Upgrade",
+     47
+    ],
+    [
+     "Strikethrough",
+     47
+    ],
+    [
+     "Counter Attack",
+     46
+    ],
+    [
+     "Field Engineers",
+     44
+    ]
+   ],
+   "habilidades": [],
+   "decisiones": 12770,
+   "fueraDelPlanificador": 2.1,
+   "perdidaMediaSegunPlanificador": 0,
+   "eleccionesMuyPeores": 0,
+   "objetivosAbandonadosYPerdidos": 223
+  },
+  "experto (B)": {
+   "partidas": 200,
+   "victorias": 54.5,
+   "vpMedia": 54.1,
+   "origenVp": {
+    "derribos": 20.5,
+    "garrisons": 11.2,
+    "objetivos": 22.4
+   },
+   "activacionesPorPartida": 21.1,
+   "tlPorActivacion": 2.2,
+   "accionPrincipal": {
+    "ATTACK": 43.8,
+    "DASH": 21.9,
+    "ATTACK (Garrison/RWS)": 15.4,
+    "RESCUE": 11.1,
+    "ENERGIZE": 7.7
+   },
+   "avanceMedio": 2.5,
+   "terminaJuntoAObjetivo": 54,
+   "terminaExpuesta": 9.7,
+   "ataques": 1851,
+   "danoEsperadoPorAtaque": 4.3,
+   "danoRealPorAtaque": 4.9,
+   "derribosPorPartida": 2.5,
+   "derribosEsperados": 2.1,
+   "danoRecibidoPrevisto": 1.9,
+   "danoRecibidoReal": 2.1,
+   "unidadesPerdidasPorPartida": 2.4,
+   "muertesInesperadas": 255,
+   "muertesSabiendo": 76,
+   "cartasJugadasPorPartida": 4,
+   "responsesPorPartida": 2.8,
+   "cartasSinUsarAlFinal": 2,
+   "cartasMasJugadas": [
+    [
+     "Counter Attack",
+     52
+    ],
+    [
+     "Limiter Release",
+     52
+    ],
+    [
+     "Quick Block",
+     51
+    ],
+    [
+     "Breaking Blow",
+     47
+    ],
+    [
+     "Neutralize",
+     45
+    ],
+    [
+     "Interference",
+     45
+    ],
+    [
+     "Renewed Power",
+     44
+    ],
+    [
+     "Field Engineers",
+     44
+    ],
+    [
+     "Thrust Boosters",
+     43
+    ],
+    [
+     "Armor Upgrade",
+     41
+    ]
+   ],
+   "habilidades": [],
+   "decisiones": 12759,
+   "fueraDelPlanificador": 2,
+   "perdidaMediaSegunPlanificador": 0,
+   "eleccionesMuyPeores": 0,
+   "objetivosAbandonadosYPerdidos": 218
+  }
+ },
+ "flags": {
+  "objetivo_abandonado": {
+   "experto (B)": 218,
+   "experto (A)": 223
+  },
+  "muerte_inesperada": {
+   "experto (A)": 244,
+   "experto (B)": 255
+  },
+  "se_expuso_sabiendo": {
+   "experto (A)": 91,
+   "experto (B)": 76
+  }
+ },
+ "deathCauses": {
+  "experto (A)": {
+   "ataque más fuerte": 99,
+   "varios ataques": 111,
+   "desde la reserva": 32,
+   "sin ataque": 2
+  },
+  "experto (B)": {
+   "desde la reserva": 37,
+   "ataque más fuerte": 117,
+   "varios ataques": 100,
+   "sin ataque": 1
+  }
+ },
+ "unusedCommands": {
+  "experto (B)": {
+   "Alaya-Vijnana Type E System": 247,
+   "Hunter's Edge": 130,
+   "No Escape": 117,
+   "Corax Direct": 255,
+   "Alaya-Vijnana Exertion": 297,
+   "Annihilate": 104,
+   "Material Transfer": 453,
+   "Rescue Maneuver": 266,
+   "Frenzied Charge": 240,
+   "BIT Stave Direct": 225,
+   "Checkmate": 45,
+   "Iśvara B Type Direct": 268,
+   "Sundering Strike": 103,
+   "Full Power": 36
+  },
+  "experto (A)": {
+   "Alaya-Vijnana Exertion": 316,
+   "Corax Direct": 250,
+   "Annihilate": 107,
+   "Full Power": 66,
+   "BIT Stave Direct": 231,
+   "Iśvara B Type Direct": 272,
+   "Sundering Strike": 109,
+   "Alaya-Vijnana Type E System": 286,
+   "Hunter's Edge": 154,
+   "No Escape": 107,
+   "Material Transfer": 400,
+   "Rescue Maneuver": 221,
+   "Frenzied Charge": 290,
+   "Checkmate": 86
+  }
+ },
+ "examples": {
+  "objetivo_abandonado": [
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 0,
+    "step": 43,
+    "round": null,
+    "unit": "Gundam Vidar",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 1,
+    "step": 82,
+    "round": null,
+    "unit": "Guntank",
+    "text": "Se fue del Objetivo obj_2 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 2,
+    "step": 22,
+    "round": null,
+    "unit": "Gundam Aerial",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 2,
+    "step": 54,
+    "round": null,
+    "unit": "Guntank",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 3,
+    "step": 38,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 3,
+    "step": 65,
+    "round": null,
+    "unit": "Guntank",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 3,
+    "step": 77,
+    "round": null,
+    "unit": "Unicorn Gundam (Destroy Mode)",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 3,
+    "step": 86,
+    "round": null,
+    "unit": "Gundam Epyon (EW)",
+    "text": "Se fue del Objetivo obj_2 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 3,
+    "step": 91,
+    "round": null,
+    "unit": "Gundam Vidar",
+    "text": "Se fue del Objetivo obj_2 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 3,
+    "step": 101,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 3,
+    "step": 111,
+    "round": null,
+    "unit": "Gundam Epyon (EW)",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 4,
+    "step": 20,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_2 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 4,
+    "step": 39,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 4,
+    "step": 85,
+    "round": null,
+    "unit": "Gundam Vidar",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 5,
+    "step": 44,
+    "round": null,
+    "unit": "Gundam Vidar",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 5,
+    "step": 125,
+    "round": null,
+    "unit": "Delta Plus",
+    "text": "Se fue del Objetivo obj_2 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 6,
+    "step": 125,
+    "round": null,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 7,
+    "step": 43,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 7,
+    "step": 74,
+    "round": null,
+    "unit": "Delta Plus",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 7,
+    "step": 120,
+    "round": null,
+    "unit": "Guncannon",
+    "text": "Se fue del Objetivo obj_2 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 9,
+    "step": 41,
+    "round": null,
+    "unit": "Gundam",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 9,
+    "step": 116,
+    "round": null,
+    "unit": "Unicorn Gundam (Destroy Mode)",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 10,
+    "step": 93,
+    "round": null,
+    "unit": "Gundam Barbatos Lupus Rex",
+    "text": "Se fue del Objetivo obj_2 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (A)",
+    "game": 10,
+    "step": 120,
+    "round": null,
+    "unit": "Gundam Barbatos Lupus Rex",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto (B)",
+    "game": 11,
+    "step": 43,
+    "round": null,
+    "unit": "Gundam Vidar",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   }
+  ],
+  "muerte_inesperada": [
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 0,
+    "step": 112,
+    "round": 18,
+    "unit": "Gundam",
+    "text": "Esperaba ≈0 de daño con 3 HP y cayó: un ataque más fuerte de lo previsto (Char's Zaku II 10)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.3,
+     "tl": 0,
+     "incoming": 0,
+     "end": "3,8",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 1,
+    "step": 85,
+    "round": 11,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Esperaba ≈5.4 de daño con 12 HP y cayó: varios ataques (Gundam Pharact 4, Char's Zaku II 8)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 4.7,
+     "tl": 0,
+     "incoming": 5.4,
+     "end": "6,12",
+     "parts": [
+      "+5.3 Neutraliza el Objetivo 4 del rival",
+      "-1.2 Expuesta: ≈5.4 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 1,
+    "step": 93,
+    "round": 12,
+    "unit": "Gundam Pharact",
+    "text": "Esperaba ≈3.3 de daño con 9 HP y cayó: le atacó Gundam Barbatos Lupus Rex, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 2.5,
+     "tl": 0,
+     "incoming": 3.3,
+     "end": "8,7",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 2 del rival",
+      "-0.8 Expuesta: ≈3.3 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 1,
+    "step": 126,
+    "round": 19,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Esperaba ≈0 de daño con 1 HP y cayó: un ataque más fuerte de lo previsto (Char's Zaku II 4)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.3,
+     "tl": 0,
+     "incoming": 0,
+     "end": "10,6",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 2,
+    "step": 105,
+    "round": 17,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Esperaba ≈2.5 de daño con 6 HP y cayó: un ataque más fuerte de lo previsto (Gundam Aerial 7)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -1,
+     "tl": 0,
+     "incoming": 2.5,
+     "end": "6,3",
+     "parts": [
+      "-1.1 Expuesta: ≈2.5 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 2,
+    "step": 120,
+    "round": 19,
+    "unit": "Darilbalde",
+    "text": "Esperaba ≈0 de daño con 11 HP y cayó: varios ataques (Guntank 6, Gundam Barbatos Lupus Rex 6)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.5,
+     "tl": 0,
+     "incoming": 0,
+     "end": "6,13",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 3,
+    "step": 111,
+    "round": 14,
+    "unit": "Gundam Epyon (EW)",
+    "text": "Esperaba ≈2.1 de daño con 6 HP y cayó: varios ataques (Darilbalde 4, Guntank 2)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.7,
+     "tl": 0,
+     "incoming": 2.1,
+     "end": "6,7",
+     "parts": [
+      "-1 Expuesta: ≈2.1 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 3,
+    "step": 135,
+    "round": 18,
+    "unit": "Darilbalde",
+    "text": "Esperaba ≈0 de daño con 4 HP y cayó: un ataque más fuerte de lo previsto (Gundam Epyon (EW) 6)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.6,
+     "tl": 0,
+     "incoming": 0,
+     "end": "4,8",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 4,
+    "step": 72,
+    "round": 10,
+    "unit": "Gundam Pharact",
+    "text": "Esperaba ≈0.9 de daño con 12 HP y cayó: le atacó Delta Plus, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.7,
+     "tl": 0,
+     "incoming": 0.9,
+     "end": "7,6",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 5,
+    "step": 103,
+    "round": 13,
+    "unit": "GUNDAM",
+    "text": "Esperaba ≈5.4 de daño con 15 HP y cayó: varios ataques (Gundam Barbatos Lupus Rex 2, Gundam Vidar 9, Delta Plus 7)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.9,
+     "tl": 0,
+     "incoming": 5.4,
+     "end": "4,7",
+     "parts": [
+      "-0.9 Expuesta: ≈5.4 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 5,
+    "step": 145,
+    "round": 20,
+    "unit": "Delta Plus",
+    "text": "Esperaba ≈0 de daño con 4 HP y cayó: un ataque más fuerte de lo previsto (Gundam 4)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.3,
+     "tl": 0,
+     "incoming": 0,
+     "end": "7,8",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 5,
+    "step": 139,
+    "round": 19,
+    "unit": "Gundam Vidar",
+    "text": "Esperaba ≈0 de daño con 7 HP y cayó: un ataque más fuerte de lo previsto (GUNDAM 7)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 8.5,
+     "tl": 0,
+     "incoming": 0,
+     "end": "6,12",
+     "parts": [
+      "+8.8 Captura el Objetivo 4 (8 VP)"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 6,
+    "step": 61,
+    "round": 8,
+    "unit": "Gundam Pharact",
+    "text": "Esperaba ≈4.5 de daño con 12 HP y cayó: varios ataques (Gundam Barbatos Lupus Rex 1, Torohachi 4, Torohachi 4, Gundam Barbatos Lupus Rex 5)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 2.7,
+     "tl": 0,
+     "incoming": 4.5,
+     "end": "7,7",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 2 del rival",
+      "-0.8 Expuesta: ≈4.5 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 6,
+    "step": 90,
+    "round": 12,
+    "unit": "Gundam Barbatos Lupus Rex",
+    "text": "Esperaba ≈6.6 de daño con 17 HP y cayó: varios ataques (Gundam Epyon (EW) 10, Gundam Epyon (EW) 8)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.9,
+     "tl": 0,
+     "incoming": 6.6,
+     "end": "9,7",
+     "parts": [
+      "-1.2 Expuesta: ≈6.6 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 6,
+    "step": 125,
+    "round": 17,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Esperaba ≈0 de daño con 2 HP y cayó: un ataque más fuerte de lo previsto (GUNDAM 6)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.2,
+     "tl": 0,
+     "incoming": 0,
+     "end": "6,11",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 7,
+    "step": 99,
+    "round": 13,
+    "unit": "Gundam Aerial",
+    "text": "Esperaba ≈4.3 de daño con 12 HP y cayó: varios ataques (Char's Zaku II 6, Torohachi 1, Guncannon 8)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.2,
+     "tl": 0,
+     "incoming": 4.3,
+     "end": "6,8",
+     "parts": [
+      "-1.1 Expuesta: ≈4.3 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 8,
+    "step": 78,
+    "round": 10,
+    "unit": "Delta Plus",
+    "text": "Esperaba ≈0 de daño con 3 HP y cayó: un ataque más fuerte de lo previsto (Delta Plus 3)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.8,
+     "tl": 0,
+     "incoming": 0,
+     "end": "2,4",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 8,
+    "step": 104,
+    "round": 14,
+    "unit": "Gundam Epyon (EW)",
+    "text": "Esperaba ≈5.4 de daño con 15 HP y cayó: varios ataques (Gundam Aerial 8, GUNDAM 7)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.1,
+     "tl": 0,
+     "incoming": 5.4,
+     "end": "7,7",
+     "parts": [
+      "-1 Expuesta: ≈5.4 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 8,
+    "step": 121,
+    "round": 17,
+    "unit": "Delta Plus",
+    "text": "Esperaba ≈0 de daño con 1 HP y cayó: un ataque más fuerte de lo previsto (GUNDAM 6)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.9,
+     "tl": 0,
+     "incoming": 0,
+     "end": "7,7",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 8,
+    "step": 136,
+    "round": 19,
+    "unit": "Torohachi",
+    "text": "Esperaba ≈0 de daño con 1 HP y cayó: un ataque más fuerte de lo previsto (Gundam Aerial 6)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 1.2,
+     "tl": 0,
+     "incoming": 0,
+     "end": "6,2",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 9,
+    "step": 82,
+    "round": 12,
+    "unit": "Guncannon",
+    "text": "Esperaba ≈3.3 de daño con 7 HP y cayó: un ataque más fuerte de lo previsto (Unicorn Gundam (Destroy Mode) 9)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -1.3,
+     "tl": 0,
+     "incoming": 3.3,
+     "end": "7,14",
+     "parts": [
+      "-1 Expuesta: ≈3.3 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 9,
+    "step": 94,
+    "round": 13,
+    "unit": "Gundam",
+    "text": "Esperaba ≈1.7 de daño con 11 HP y cayó: varios ataques (Gundam Barbatos Lupus Rex 6, GUNDAM 7)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.1,
+     "tl": 0,
+     "incoming": 1.7,
+     "end": "6,0",
+     "parts": [
+      "-0.5 Expuesta: ≈1.7 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 10,
+    "step": 69,
+    "round": 10,
+    "unit": "GUNDAM",
+    "text": "Esperaba ≈1.7 de daño con 8 HP y cayó: un ataque más fuerte de lo previsto (Wing Gundam Zero (EW) 11)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.7,
+     "tl": 0,
+     "incoming": 1.7,
+     "end": "7,2",
+     "parts": [
+      "-0.5 Expuesta: ≈1.7 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (B)",
+    "game": 10,
+    "step": 78,
+    "round": 12,
+    "unit": "Delta Plus",
+    "text": "Esperaba ≈1.4 de daño con 11 HP y cayó: varios ataques (Gundam Barbatos Lupus Rex 10, Wing Gundam Zero (EW) 3)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.6,
+     "tl": 0,
+     "incoming": 1.4,
+     "end": "6,0",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto (A)",
+    "game": 10,
+    "step": 108,
+    "round": 17,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Esperaba ≈2.5 de daño con 8 HP y cayó: le atacó Delta Plus, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.2,
+     "tl": 0,
+     "incoming": 2.5,
+     "end": "8,5",
+     "parts": [
+      "-0.8 Expuesta: ≈2.5 de daño antes de volver a activar"
+     ]
+    }
+   }
+  ],
+  "se_expuso_sabiendo": [
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 2,
+    "step": 51,
+    "round": 8,
+    "unit": "Darilbalde",
+    "text": "Terminó donde esperaba ≈5.4 de daño con 4 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -2.6,
+     "tl": 0,
+     "incoming": 5.4,
+     "end": "7,6",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 2 del rival",
+      "-6 Expuesta: ≈5.4 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 3,
+    "step": 101,
+    "round": 13,
+    "unit": "Torohachi",
+    "text": "Terminó donde esperaba ≈8.7 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 1.3,
+     "tl": 0,
+     "incoming": 8.7,
+     "end": "4,9",
+     "parts": [
+      "+5.5 Captura el Objetivo 1 (5 VP)",
+      "-4 Expuesta: ≈8.7 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 4,
+    "step": 75,
+    "round": 11,
+    "unit": "Torohachi",
+    "text": "Terminó donde esperaba ≈6.4 de daño con 5 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 1.6,
+     "tl": 0,
+     "incoming": 6.4,
+     "end": "5,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 1 (5 VP)",
+      "-4 Expuesta: ≈6.4 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 7,
+    "step": 58,
+    "round": 7,
+    "unit": "Gundam Aerial",
+    "text": "Terminó donde esperaba ≈4.3 de daño con 4 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -7.6,
+     "tl": 0,
+     "incoming": 4.3,
+     "end": "8,12",
+     "parts": [
+      "-7.3 Expuesta: ≈4.3 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 7,
+    "step": 120,
+    "round": 16,
+    "unit": "Guncannon",
+    "text": "Terminó donde esperaba ≈6.2 de daño con 6 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5,
+     "tl": 0,
+     "incoming": 6.2,
+     "end": "7,8",
+     "parts": [
+      "-5.3 Expuesta: ≈6.2 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 9,
+    "step": 102,
+    "round": 15,
+    "unit": "Gundam Barbatos Lupus Rex",
+    "text": "Terminó donde esperaba ≈4.5 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 1.5,
+     "tl": 0,
+     "incoming": 4.5,
+     "end": "6,2",
+     "parts": [
+      "+8.8 Captura el Objetivo 3 (8 VP)",
+      "-7.3 Expuesta: ≈4.5 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 11,
+    "step": 139,
+    "round": 18,
+    "unit": "Gundam Vidar",
+    "text": "Terminó donde esperaba ≈5.4 de daño con 5 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.2,
+     "tl": 0,
+     "incoming": 5.4,
+     "end": "8,5",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-5.3 Expuesta: ≈5.4 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 12,
+    "step": 68,
+    "round": 9,
+    "unit": "Darilbalde",
+    "text": "Terminó donde esperaba ≈5.8 de daño con 4 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.9,
+     "tl": 0,
+     "incoming": 5.8,
+     "end": "4,1",
+     "parts": [
+      "-6 Expuesta: ≈5.8 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 12,
+    "step": 113,
+    "round": 15,
+    "unit": "GUNDAM",
+    "text": "Terminó donde esperaba ≈5.8 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.1,
+     "tl": 0,
+     "incoming": 5.8,
+     "end": "6,8",
+     "parts": [
+      "-6 Expuesta: ≈5.8 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 13,
+    "step": 57,
+    "round": 7,
+    "unit": "Torohachi",
+    "text": "Terminó donde esperaba ≈3.3 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -2.8,
+     "tl": 0,
+     "incoming": 3.3,
+     "end": "7,12",
+     "parts": [
+      "-4 Expuesta: ≈3.3 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 14,
+    "step": 73,
+    "round": 10,
+    "unit": "Gundam Pharact",
+    "text": "Terminó donde esperaba ≈7.8 de daño con 3 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -4.6,
+     "tl": 0,
+     "incoming": 7.8,
+     "end": "8,6",
+     "parts": [
+      "-5.3 Expuesta: ≈7.8 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 15,
+    "step": 80,
+    "round": 10,
+    "unit": "Guncannon",
+    "text": "Terminó donde esperaba ≈3.5 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -2.2,
+     "tl": 0,
+     "incoming": 3.5,
+     "end": "8,5",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 2 del rival",
+      "-5.3 Expuesta: ≈3.5 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 18,
+    "step": 130,
+    "round": 17,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Terminó donde esperaba ≈2.4 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 2.1,
+     "tl": 0,
+     "incoming": 2.4,
+     "end": "7,12",
+     "parts": [
+      "+8.8 Captura el Objetivo 4 (8 VP)",
+      "-6.7 Expuesta: ≈2.4 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 19,
+    "step": 68,
+    "round": 10,
+    "unit": "Darilbalde",
+    "text": "Terminó donde esperaba ≈3.3 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -3.1,
+     "tl": 0,
+     "incoming": 3.3,
+     "end": "5,9",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 1 del rival",
+      "-6 Expuesta: ≈3.3 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 19,
+    "step": 81,
+    "round": 12,
+    "unit": "Guntank",
+    "text": "Terminó donde esperaba ≈5 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.2,
+     "tl": 0,
+     "incoming": 5,
+     "end": "4,5",
+     "parts": [
+      "-5.3 Expuesta: ≈5 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 30,
+    "step": 97,
+    "round": 14,
+    "unit": "Darilbalde",
+    "text": "Terminó donde esperaba ≈3.3 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.9,
+     "tl": 0,
+     "incoming": 3.3,
+     "end": "5,12",
+     "parts": [
+      "-6 Expuesta: ≈3.3 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 32,
+    "step": 47,
+    "round": 6,
+    "unit": "Delta Plus",
+    "text": "Terminó donde esperaba ≈3.5 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -4.4,
+     "tl": 0,
+     "incoming": 3.5,
+     "end": "6,0",
+     "parts": [
+      "-5.3 Expuesta: ≈3.5 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 34,
+    "step": 111,
+    "round": 17,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Terminó donde esperaba ≈8.7 de daño con 7 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.8,
+     "tl": 0,
+     "incoming": 8.7,
+     "end": "6,8",
+     "parts": [
+      "-6.7 Expuesta: ≈8.7 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 34,
+    "step": 108,
+    "round": 16,
+    "unit": "Gundam",
+    "text": "Terminó donde esperaba ≈5.8 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -7,
+     "tl": 0,
+     "incoming": 5.8,
+     "end": "6,9",
+     "parts": [
+      "-7.3 Expuesta: ≈5.8 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 35,
+    "step": 109,
+    "round": 16,
+    "unit": "Gundam Pharact",
+    "text": "Terminó donde esperaba ≈6.6 de daño con 3 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5,
+     "tl": 0,
+     "incoming": 6.6,
+     "end": "7,4",
+     "parts": [
+      "-5.3 Expuesta: ≈6.6 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 36,
+    "step": 55,
+    "round": 8,
+    "unit": "Gundam Pharact",
+    "text": "Terminó donde esperaba ≈5.8 de daño con 3 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5,
+     "tl": 0,
+     "incoming": 5.8,
+     "end": "8,4",
+     "parts": [
+      "-5.3 Expuesta: ≈5.8 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 36,
+    "step": 93,
+    "round": 14,
+    "unit": "Guncannon",
+    "text": "Terminó donde esperaba ≈6.4 de daño con 3 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5,
+     "tl": 0,
+     "incoming": 6.4,
+     "end": "8,4",
+     "parts": [
+      "-5.3 Expuesta: ≈6.4 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (B)",
+    "game": 36,
+    "step": 88,
+    "round": 12,
+    "unit": "Gundam Barbatos Lupus Rex",
+    "text": "Terminó donde esperaba ≈9.5 de daño con 5 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 2.1,
+     "tl": 0,
+     "incoming": 9.5,
+     "end": "7,1",
+     "parts": [
+      "+8.8 Captura el Objetivo 3 (8 VP)",
+      "-7.3 Expuesta: ≈9.5 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 37,
+    "step": 51,
+    "round": 7,
+    "unit": "Unicorn Gundam (Destroy Mode)",
+    "text": "Terminó donde esperaba ≈5.4 de daño con 3 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -6.6,
+     "tl": 0,
+     "incoming": 5.4,
+     "end": "8,7",
+     "parts": [
+      "-7.3 Expuesta: ≈5.4 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto (A)",
+    "game": 38,
+    "step": 111,
+    "round": 16,
+    "unit": "Gundam Vidar",
+    "text": "Terminó donde esperaba ≈8.7 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.2,
+     "tl": 0,
+     "incoming": 8.7,
+     "end": "8,9",
+     "parts": [
+      "-5.3 Expuesta: ≈8.7 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   }
+  ]
+ }
+}
