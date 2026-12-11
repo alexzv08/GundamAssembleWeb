@@ -92,6 +92,15 @@ http.listen(0, async () => {
     const ot = await wait(other, 'ACTION_ERROR')
     console.log('✓ acción fuera de turno rechazada:', ot.message)
 
+    // Las acciones de los escenarios llegan al motor (antes la sala las rechazaba como "Acción no válida")
+    const me = state!.activePlayerId === 'player1' ? a : b
+    for (const action of [{ type: 'DROP_CRATE', unitId: state!.activeUnitId }, { type: 'PLACE_CHARGES', unitId: state!.activeUnitId, hexes: [] }]) {
+        me.emit('GAME_ACTION', { action })
+        const err = await wait(me, 'ACTION_ERROR')
+        if (err.message === 'Acción no válida') fail(`${action.type} no llega al motor`)
+    }
+    console.log('✓ acciones de escenario (soltar caja, Fusion Charges) aceptadas por la sala')
+
     // Jugar: avanzar, energize, terminar
     let steps = 0
     while (!over && steps < 400) {

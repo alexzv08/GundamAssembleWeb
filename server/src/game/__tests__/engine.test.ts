@@ -1444,6 +1444,14 @@ describe('Registro de partidas físicas (modo mesa)', () => {
     expect(await store.load('fisica1')).not.toBeNull()
     expect(await store.load('n1')).toBeNull()
   })
+
+  it('el almacén en disco no pierde repeticiones guardadas a la vez', async () => {
+    const store = new FileReplayStore(fs.mkdtempSync(path.join(os.tmpdir(), 'ga-replays-')))
+    const g = makeGame([makeUnit('a', 'player1', A), makeUnit('e', 'player2', B)])
+    const summary = (id: string) => ({ id, createdAt: '', mapId: 'DemoMap', players: { player1: 'P1', player2: 'P2' }, winner: null, winReason: '', vp: { player1: 0, player2: 0 }, steps: 0, vsBot: false })
+    await Promise.all(['r1', 'r2', 'r3'].map(id => store.save({ initial: g, steps: [], summary: summary(id), userIds: ['u1', 'u2'] })))
+    expect((await store.listAll()).map(s => s.id)).toEqual(['r1', 'r2', 'r3'])
+  })
 })
 
 describe('Revancha y espectadores', () => {

@@ -101,7 +101,15 @@ export class FileReplayStore implements ReplayStore {
     private async index(): Promise<{ summary: ReplaySummary; userIds: string[] }[]> {
         try { return JSON.parse(await fs.promises.readFile(this.indexFile(), 'utf-8')) } catch { return [] }
     }
-    async save(r: Replay) {
+    // Los guardados van de uno en uno: dos a la vez leían el mismo índice y se pisaban
+    // (y escribían a la vez el mismo .tmp, dejando el índice corrupto)
+    private queue: Promise<void> = Promise.resolve()
+    save(r: Replay): Promise<void> {
+        const next = this.queue.then(() => this.saveNow(r))
+        this.queue = next.catch(() => {})
+        return next
+    }
+    private async saveNow(r: Replay) {
         if (!SAFE_ID.test(r.summary.id)) return
         await fs.promises.writeFile(this.file(r.summary.id), JSON.stringify(r))
         let idx = [...await this.index(), { summary: r.summary, userIds: r.userIds }]

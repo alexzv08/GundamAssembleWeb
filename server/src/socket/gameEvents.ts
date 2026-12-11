@@ -16,10 +16,15 @@ import { rollD10 } from '../game/combat'
 import { applySandboxEdit, exportScenario, importScenario, type SandboxScenario } from '../game/sandbox'
 import type { SandboxEdit } from '../types'
 
-const ACTION_TYPES = new Set<GameAction['type']>([
-    'ADVANCE', 'ATTACK', 'DASH', 'ENERGIZE', 'RESCUE', 'ATTACK_GARRISON', 'ATTACK_RWS',
-    'PLAY_CARD', 'USE_ABILITY', 'END_ACTIVATION', 'PLAY_RESPONSE', 'PASS_RESPONSE', 'CHOOSE_FORCED_MOVE', 'SET_AUTO_RESPONSES', 'USE_RESPONSE_ABILITY', 'SURRENDER', 'FOLLOW_UP', 'SUBMIT_DICE', 'MESA_DRAW',
-])
+// Acciones que acepta GAME_ACTION. Es un Record con todos los tipos de GameAction para que
+// TypeScript avise si se añade una acción al motor y no aquí (pasó con DROP_CRATE y
+// PLACE_CHARGES: el motor las tenía, pero desde la web se rechazaban)
+const ACTION_TYPES: Record<GameAction['type'], true> = {
+    ADVANCE: true, ATTACK: true, DASH: true, ENERGIZE: true, RESCUE: true, ATTACK_GARRISON: true, ATTACK_RWS: true,
+    PLAY_CARD: true, USE_ABILITY: true, END_ACTIVATION: true, PLAY_RESPONSE: true, PASS_RESPONSE: true, CHOOSE_FORCED_MOVE: true,
+    SET_AUTO_RESPONSES: true, USE_RESPONSE_ABILITY: true, SURRENDER: true, FOLLOW_UP: true, SUBMIT_DICE: true, MESA_DRAW: true,
+    DROP_CRATE: true, PLACE_CHARGES: true,
+}
 
 // Modo mesa: estados anteriores para Deshacer (en memoria, no se guardan con la sala),
 // con cuántos pasos tenía el registro para quitar también del registro lo deshecho
@@ -40,7 +45,7 @@ export function sandboxEnabled(): boolean {
 }
 
 function isGameAction(value: unknown): value is GameAction {
-    return typeof value === 'object' && value !== null && ACTION_TYPES.has((value as { type: GameAction['type'] }).type)
+    return typeof value === 'object' && value !== null && Object.prototype.hasOwnProperty.call(ACTION_TYPES, (value as { type: unknown }).type as string)
 }
 
 function cleanName(name: unknown, fallback: string): string {
