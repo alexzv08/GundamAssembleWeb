@@ -1,0 +1,2558 @@
+{
+ "generated": "2026-12-11T09:22:47.845Z",
+ "games": 300,
+ "levels": [
+  "experto",
+  "dificil"
+ ],
+ "seconds": 276,
+ "profile": {
+  "dificil": {
+   "partidas": 300,
+   "victorias": 30,
+   "vpMedia": 47.1,
+   "origenVp": {
+    "derribos": 20.7,
+    "garrisons": 10.5,
+    "objetivos": 15.9
+   },
+   "activacionesPorPartida": 19.4,
+   "tlPorActivacion": 2.4,
+   "accionPrincipal": {
+    "ATTACK": 55.1,
+    "ATTACK (Garrison/RWS)": 16.3,
+    "RESCUE": 11,
+    "ENERGIZE": 10.1,
+    "DASH": 7.6
+   },
+   "avanceMedio": 2.7,
+   "terminaJuntoAObjetivo": 50,
+   "terminaExpuesta": 11.2,
+   "ataques": 3211,
+   "danoEsperadoPorAtaque": 3.9,
+   "danoRealPorAtaque": 4.6,
+   "derribosPorPartida": 2.6,
+   "derribosEsperados": 2.2,
+   "danoRecibidoPrevisto": 2.2,
+   "danoRecibidoReal": 2.3,
+   "unidadesPerdidasPorPartida": 2.6,
+   "muertesInesperadas": 359,
+   "muertesSabiendo": 191,
+   "cartasJugadasPorPartida": 4,
+   "responsesPorPartida": 2.7,
+   "cartasSinUsarAlFinal": 2,
+   "cartasMasJugadas": [
+    [
+     "Interference",
+     81
+    ],
+    [
+     "Field Engineers",
+     81
+    ],
+    [
+     "Strikethrough",
+     76
+    ],
+    [
+     "Breaking Blow",
+     72
+    ],
+    [
+     "Quick Block",
+     71
+    ],
+    [
+     "Limiter Release",
+     69
+    ],
+    [
+     "Armor Upgrade",
+     64
+    ],
+    [
+     "Thrust Boosters",
+     62
+    ],
+    [
+     "Renewed Power",
+     62
+    ],
+    [
+     "Interception",
+     58
+    ]
+   ],
+   "habilidades": [],
+   "decisiones": 17538,
+   "fueraDelPlanificador": 13.3,
+   "perdidaMediaSegunPlanificador": 0.7,
+   "eleccionesMuyPeores": 2365,
+   "objetivosAbandonadosYPerdidos": 260
+  },
+  "experto": {
+   "partidas": 300,
+   "victorias": 70,
+   "vpMedia": 58.5,
+   "origenVp": {
+    "derribos": 21.4,
+    "garrisons": 10.8,
+    "objetivos": 26.4
+   },
+   "activacionesPorPartida": 20.7,
+   "tlPorActivacion": 2.2,
+   "accionPrincipal": {
+    "ATTACK": 43.4,
+    "DASH": 25,
+    "ATTACK (Garrison/RWS)": 15,
+    "RESCUE": 10.9,
+    "ENERGIZE": 5.7
+   },
+   "avanceMedio": 2.5,
+   "terminaJuntoAObjetivo": 54.4,
+   "terminaExpuesta": 10.7,
+   "ataques": 2706,
+   "danoEsperadoPorAtaque": 4.6,
+   "danoRealPorAtaque": 5.3,
+   "derribosPorPartida": 2.6,
+   "derribosEsperados": 2.3,
+   "danoRecibidoPrevisto": 1.8,
+   "danoRecibidoReal": 2.3,
+   "unidadesPerdidasPorPartida": 2.6,
+   "muertesInesperadas": 380,
+   "muertesSabiendo": 151,
+   "cartasJugadasPorPartida": 4,
+   "responsesPorPartida": 2.7,
+   "cartasSinUsarAlFinal": 2,
+   "cartasMasJugadas": [
+    [
+     "Limiter Release",
+     72
+    ],
+    [
+     "Neutralize",
+     69
+    ],
+    [
+     "Counter Attack",
+     69
+    ],
+    [
+     "Breaking Blow",
+     67
+    ],
+    [
+     "Field Engineers",
+     66
+    ],
+    [
+     "Quick Block",
+     66
+    ],
+    [
+     "Strikethrough",
+     66
+    ],
+    [
+     "Sayla's Encouragement",
+     65
+    ],
+    [
+     "Thrust Boosters",
+     63
+    ],
+    [
+     "Renewed Power",
+     62
+    ]
+   ],
+   "habilidades": [],
+   "decisiones": 18865,
+   "fueraDelPlanificador": 2,
+   "perdidaMediaSegunPlanificador": 0,
+   "eleccionesMuyPeores": 0,
+   "objetivosAbandonadosYPerdidos": 244
+  }
+ },
+ "flags": {
+  "mala_eleccion": {
+   "dificil": 2365
+  },
+  "objetivo_abandonado": {
+   "dificil": 260,
+   "experto": 244
+  },
+  "se_expuso_sabiendo": {
+   "dificil": 191,
+   "experto": 151
+  },
+  "muerte_inesperada": {
+   "experto": 380,
+   "dificil": 359
+  },
+  "no_ataca": {
+   "dificil": 2
+  }
+ },
+ "deathCauses": {
+  "experto": {
+   "desde la reserva": 69,
+   "ataque más fuerte": 169,
+   "varios ataques": 138,
+   "sin ataque": 4
+  },
+  "dificil": {
+   "ataque más fuerte": 136,
+   "varios ataques": 182,
+   "desde la reserva": 36,
+   "sin ataque": 5
+  }
+ },
+ "unusedCommands": {
+  "dificil": {
+   "Material Transfer": 718,
+   "Rescue Maneuver": 477,
+   "Frenzied Charge": 357,
+   "BIT Stave Direct": 250,
+   "Iśvara B Type Direct": 411,
+   "Alaya-Vijnana Type E System": 394,
+   "Hunter's Edge": 203,
+   "Sundering Strike": 223,
+   "Full Power": 68,
+   "Corax Direct": 352,
+   "No Escape": 151,
+   "Alaya-Vijnana Exertion": 337,
+   "Annihilate": 121,
+   "Checkmate": 70
+  },
+  "experto": {
+   "Full Power": 135,
+   "Frenzied Charge": 331,
+   "Iśvara B Type Direct": 455,
+   "Sundering Strike": 204,
+   "Alaya-Vijnana Type E System": 433,
+   "Corax Direct": 302,
+   "Hunter's Edge": 177,
+   "Alaya-Vijnana Exertion": 395,
+   "Material Transfer": 445,
+   "No Escape": 161,
+   "Rescue Maneuver": 255,
+   "Checkmate": 157,
+   "BIT Stave Direct": 388,
+   "Annihilate": 163
+  }
+ },
+ "examples": {
+  "mala_eleccion": [
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 0,
+    "step": 0,
+    "round": 1,
+    "unit": "Torohachi",
+    "text": "Eligió una jugada 3.2 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "RESCUE"
+     ],
+     "score": 0.3,
+     "tl": 2,
+     "incoming": 0,
+     "end": "9,7",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 3.5,
+     "tl": 2,
+     "incoming": 0,
+     "end": "8,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 0,
+    "step": 1,
+    "round": 1,
+    "unit": "Torohachi",
+    "text": "Eligió una jugada 3.2 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "RESCUE"
+     ],
+     "score": 0.3,
+     "tl": 2,
+     "incoming": 0,
+     "end": "9,7",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH"
+     ],
+     "score": 3.5,
+     "tl": 2,
+     "incoming": 0,
+     "end": "8,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 0,
+    "step": 6,
+    "round": 1,
+    "unit": "GUNDAM",
+    "text": "Eligió una jugada 4.2 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK_GARRISON"
+     ],
+     "score": -0.1,
+     "tl": 2,
+     "incoming": 0,
+     "end": "10,8",
+     "parts": [
+      "+1.9 Vulcan Guns contra una Garrison (94 % de destruirla)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 4.1,
+     "tl": 2,
+     "incoming": 0,
+     "end": "8,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 0,
+    "step": 7,
+    "round": 1,
+    "unit": "GUNDAM",
+    "text": "Eligió una jugada 3.6 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ATTACK_GARRISON"
+     ],
+     "score": -0.1,
+     "tl": 2,
+     "incoming": 0,
+     "end": "10,8",
+     "parts": [
+      "+1.9 Vulcan Guns contra una Garrison (94 % de destruirla)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH"
+     ],
+     "score": 3.5,
+     "tl": 2,
+     "incoming": 0,
+     "end": "9,6",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 0,
+    "step": 25,
+    "round": 1,
+    "unit": "GUNDAM",
+    "text": "Eligió una jugada 7.9 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "RESCUE"
+     ],
+     "score": -1.3,
+     "tl": 2,
+     "incoming": 5,
+     "end": "9,11",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-0.8 Expuesta: ≈5 de daño antes de volver a activar",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 6.6,
+     "tl": 2,
+     "incoming": 5,
+     "end": "7,12",
+     "parts": [
+      "+8.8 Captura el Objetivo 4 (8 VP)",
+      "-0.8 Expuesta: ≈5 de daño antes de volver a activar",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 0,
+    "step": 38,
+    "round": 1,
+    "unit": "Torohachi",
+    "text": "Eligió una jugada 2.9 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "RESCUE"
+     ],
+     "score": -3.4,
+     "tl": 2,
+     "incoming": 1.7,
+     "end": "10,2",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-2.2 Deja desprotegido el Objetivo 2",
+      "-0.3 Expuesta: ≈1.7 de daño antes de volver a activar",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "ENERGIZE",
+      "ADVANCE"
+     ],
+     "score": -0.6,
+     "tl": 2,
+     "incoming": 1.7,
+     "end": "7,5",
+     "parts": [
+      "+0.4 Gana 2 de Energy",
+      "-0.3 Expuesta: ≈1.7 de daño antes de volver a activar",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 0,
+    "step": 58,
+    "round": 1,
+    "unit": "GUNDAM",
+    "text": "Eligió una jugada 2.9 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK"
+     ],
+     "score": -2.9,
+     "tl": 3,
+     "incoming": 8.3,
+     "end": "6,13",
+     "parts": [
+      "+5.3 Beam Saber contra Wing Zero: ≈4.2 de daño",
+      "-6 Expuesta: ≈8.3 de daño antes de volver a activar (puede caer)",
+      "-2.1 Gasta 3 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "ATTACK",
+      "ADVANCE"
+     ],
+     "score": -0.1,
+     "tl": 2,
+     "incoming": 2.5,
+     "end": "9,13",
+     "parts": [
+      "+2.7 Vulcan Guns contra Wing Zero: ≈2.1 de daño",
+      "-1.2 Expuesta: ≈2.5 de daño antes de volver a activar",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 0,
+    "step": 94,
+    "round": 1,
+    "unit": "GUNDAM",
+    "text": "Eligió una jugada 5.1 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK"
+     ],
+     "score": 2.9,
+     "tl": 3,
+     "incoming": 0,
+     "end": "10,10",
+     "parts": [
+      "+5.6 Beam Saber contra Unicorn: ≈4.2 de daño",
+      "-2.1 Gasta 3 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 8,
+     "tl": 2,
+     "incoming": 0,
+     "end": "6,12",
+     "parts": [
+      "+8.8 Captura el Objetivo 4 (8 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 1,
+    "step": 3,
+    "round": 1,
+    "unit": "Gundam",
+    "text": "Eligió una jugada 3.2 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "RESCUE"
+     ],
+     "score": 0.9,
+     "tl": 2,
+     "incoming": 0,
+     "end": "3,7",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 4.1,
+     "tl": 2,
+     "incoming": 0,
+     "end": "4,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 1 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 1,
+    "step": 4,
+    "round": 1,
+    "unit": "Gundam",
+    "text": "Eligió una jugada 3.9 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ATTACK_GARRISON"
+     ],
+     "score": 0.2,
+     "tl": 3,
+     "incoming": 0,
+     "end": "3,7",
+     "parts": [
+      "+2 Beam Rifle contra una Garrison (99 % de destruirla)",
+      "-2.1 Gasta 3 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH"
+     ],
+     "score": 4.1,
+     "tl": 2,
+     "incoming": 0,
+     "end": "4,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 1 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 1,
+    "step": 9,
+    "round": 1,
+    "unit": "Guntank",
+    "text": "Eligió una jugada 3.4 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "RESCUE"
+     ],
+     "score": 0.8,
+     "tl": 2,
+     "incoming": 0,
+     "end": "2,8",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 4.1,
+     "tl": 2,
+     "incoming": 0,
+     "end": "4,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 1 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 1,
+    "step": 12,
+    "round": 1,
+    "unit": "GUNDAM",
+    "text": "Eligió una jugada 4.1 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "RESCUE"
+     ],
+     "score": 0,
+     "tl": 2,
+     "incoming": 0,
+     "end": "2,9",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 4.1,
+     "tl": 2,
+     "incoming": 0,
+     "end": "4,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 1 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 1,
+    "step": 13,
+    "round": 1,
+    "unit": "GUNDAM",
+    "text": "Eligió una jugada 4 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "RESCUE"
+     ],
+     "score": 0,
+     "tl": 2,
+     "incoming": 0,
+     "end": "2,9",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH"
+     ],
+     "score": 4,
+     "tl": 2,
+     "incoming": 0,
+     "end": "4,8",
+     "parts": [
+      "+5.5 Captura el Objetivo 1 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 1,
+    "step": 22,
+    "round": 1,
+    "unit": "Gundam",
+    "text": "Eligió una jugada 5.7 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "RESCUE"
+     ],
+     "score": 1.7,
+     "tl": 2,
+     "incoming": 0,
+     "end": "4,10",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "+1.5 Recoge un Upgrade",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 7.4,
+     "tl": 2,
+     "incoming": 0,
+     "end": "6,12",
+     "parts": [
+      "+8.8 Captura el Objetivo 4 (8 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 1,
+    "step": 23,
+    "round": 1,
+    "unit": "Gundam",
+    "text": "Eligió una jugada 4.5 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ATTACK_GARRISON"
+     ],
+     "score": -0.5,
+     "tl": 3,
+     "incoming": 0,
+     "end": "4,10",
+     "parts": [
+      "+2 Beam Rifle contra una Garrison (99 % de destruirla)",
+      "-2.1 Gasta 3 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH"
+     ],
+     "score": 4,
+     "tl": 2,
+     "incoming": 0,
+     "end": "4,8",
+     "parts": [
+      "+5.5 Captura el Objetivo 1 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 2,
+    "step": 3,
+    "round": 1,
+    "unit": "Gundam",
+    "text": "Eligió una jugada 3.4 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "RESCUE"
+     ],
+     "score": 0.8,
+     "tl": 2,
+     "incoming": 0,
+     "end": "10,7",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 4.1,
+     "tl": 2,
+     "incoming": 0,
+     "end": "8,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 2,
+    "step": 5,
+    "round": 1,
+    "unit": "Gundam",
+    "text": "Eligió una jugada 3.5 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ATTACK_GARRISON"
+     ],
+     "score": 0,
+     "tl": 3,
+     "incoming": 0,
+     "end": "10,7",
+     "parts": [
+      "+2 Beam Rifle contra una Garrison (99 % de destruirla)",
+      "-2.1 Gasta 3 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH"
+     ],
+     "score": 3.5,
+     "tl": 2,
+     "incoming": 0,
+     "end": "9,6",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 2,
+    "step": 10,
+    "round": 1,
+    "unit": "Delta Plus",
+    "text": "Eligió una jugada 2.8 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "RESCUE"
+     ],
+     "score": 0.9,
+     "tl": 2,
+     "incoming": 0,
+     "end": "9,7",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 3.7,
+     "tl": 2,
+     "incoming": 0,
+     "end": "8,5",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 2,
+    "step": 11,
+    "round": 1,
+    "unit": "Delta Plus",
+    "text": "Eligió una jugada 3.2 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "RESCUE"
+     ],
+     "score": 0.9,
+     "tl": 2,
+     "incoming": 0,
+     "end": "9,7",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH"
+     ],
+     "score": 4.1,
+     "tl": 2,
+     "incoming": 0,
+     "end": "8,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 2,
+    "step": 17,
+    "round": 1,
+    "unit": "Char's Zaku II",
+    "text": "Eligió una jugada 5.8 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK_GARRISON"
+     ],
+     "score": -1.7,
+     "tl": 4,
+     "incoming": 0,
+     "end": "11,9",
+     "parts": [
+      "+2 Zaku Bazooka contra una Garrison (100 % de destruirla)",
+      "-2.8 Gasta 4 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 4.1,
+     "tl": 2,
+     "incoming": 0,
+     "end": "8,7",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 2,
+    "step": 29,
+    "round": 1,
+    "unit": "Delta Plus",
+    "text": "Eligió una jugada 5.6 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK_GARRISON"
+     ],
+     "score": 0.5,
+     "tl": 2,
+     "incoming": 0,
+     "end": "8,6",
+     "parts": [
+      "+1.9 Twin-Barreled Grenade Launcher contra una Garrison (97 % de destruirla)",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "DASH",
+      "ADVANCE"
+     ],
+     "score": 6.2,
+     "tl": 2,
+     "incoming": 5,
+     "end": "7,2",
+     "parts": [
+      "+8.8 Captura el Objetivo 3 (8 VP)",
+      "-0.9 Expuesta: ≈5 de daño antes de volver a activar",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 2,
+    "step": 54,
+    "round": 1,
+    "unit": "Delta Plus",
+    "text": "Eligió una jugada 2.5 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK"
+     ],
+     "score": 1.5,
+     "tl": 4,
+     "incoming": 5,
+     "end": "9,3",
+     "parts": [
+      "+5.6 Beam Rifle contra Delta Plus: ≈4.2 de daño, 12 % de derribarla (+7 VP)",
+      "-1 Expuesta: ≈5 de daño antes de volver a activar",
+      "-2.8 Gasta 4 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK"
+     ],
+     "score": 4,
+     "tl": 4,
+     "incoming": 4.6,
+     "end": "6,3",
+     "parts": [
+      "+7.5 Beam Rifle contra Delta Plus: ≈4.8 de daño, 26 % de derribarla (+7 VP)",
+      "-0.9 Expuesta: ≈4.6 de daño antes de volver a activar",
+      "-2.8 Gasta 4 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 2,
+    "step": 60,
+    "round": 1,
+    "unit": "Char's Zaku II",
+    "text": "Eligió una jugada 3.2 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ATTACK",
+      "ADVANCE"
+     ],
+     "score": -2.2,
+     "tl": 4,
+     "incoming": 5.8,
+     "end": "8,12",
+     "parts": [
+      "+4.3 Zaku Bazooka contra Vidar: ≈4.9 de daño",
+      "-5.3 Expuesta: ≈5.8 de daño antes de volver a activar (puede caer)",
+      "+1.5 Recoge un Upgrade",
+      "-2.8 Gasta 4 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "ATTACK",
+      "ADVANCE"
+     ],
+     "score": 0.9,
+     "tl": 2,
+     "incoming": 2.5,
+     "end": "8,12",
+     "parts": [
+      "+2.4 Heat Hawk contra Vidar: ≈2.8 de daño",
+      "-1.7 Expuesta: ≈2.5 de daño antes de volver a activar",
+      "+1.5 Recoge un Upgrade",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 2,
+    "step": 77,
+    "round": 1,
+    "unit": "Gundam",
+    "text": "Eligió una jugada 2.3 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "RESCUE"
+     ],
+     "score": -1,
+     "tl": 2,
+     "incoming": 2.5,
+     "end": "3,1",
+     "parts": [
+      "+2 Rescata una Garrison (+2 VP)",
+      "-0.4 Expuesta: ≈2.5 de daño antes de volver a activar",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK_GARRISON"
+     ],
+     "score": 1.3,
+     "tl": 2,
+     "incoming": 2.5,
+     "end": "5,2",
+     "parts": [
+      "+1.9 Beam Saber contra una Garrison (97 % de destruirla)",
+      "-0.4 Expuesta: ≈2.5 de daño antes de volver a activar",
+      "+1.5 Recoge un Upgrade",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "mala_eleccion",
+    "level": "dificil",
+    "game": 2,
+    "step": 85,
+    "round": 1,
+    "unit": "Delta Plus",
+    "text": "Eligió una jugada 4 VP peor que la mejor según el planificador",
+    "chosen": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK"
+     ],
+     "score": 1,
+     "tl": 4,
+     "incoming": 8.4,
+     "end": "5,8",
+     "parts": [
+      "+6 Beam Rifle contra Vidar: ≈4.9 de daño, 8 % de derribarla (+7 VP)",
+      "-1.6 Expuesta: ≈8.4 de daño antes de volver a activar",
+      "-2.8 Gasta 4 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK"
+     ],
+     "score": 5,
+     "tl": 4,
+     "incoming": 5.1,
+     "end": "7,7",
+     "parts": [
+      "+7.9 Beam Rifle contra Vidar: ≈5.6 de daño, 21 % de derribarla (+7 VP)",
+      "-1 Expuesta: ≈5.1 de daño antes de volver a activar",
+      "-2.8 Gasta 4 TL"
+     ]
+    }
+   }
+  ],
+  "objetivo_abandonado": [
+   {
+    "kind": "objetivo_abandonado",
+    "level": "dificil",
+    "game": 0,
+    "step": 41,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_2 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 0,
+    "step": 64,
+    "round": null,
+    "unit": "Unicorn Gundam (Destroy Mode)",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 0,
+    "step": 78,
+    "round": null,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "dificil",
+    "game": 0,
+    "step": 91,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "dificil",
+    "game": 0,
+    "step": 111,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 0,
+    "step": 114,
+    "round": null,
+    "unit": "Delta Plus",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 0,
+    "step": 121,
+    "round": null,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 2,
+    "step": 91,
+    "round": null,
+    "unit": "Gundam Pharact",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 3,
+    "step": 67,
+    "round": null,
+    "unit": "Delta Plus",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 4,
+    "step": 64,
+    "round": null,
+    "unit": "Guntank",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 4,
+    "step": 132,
+    "round": null,
+    "unit": "Guntank",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 5,
+    "step": 44,
+    "round": null,
+    "unit": "Gundam Barbatos Lupus Rex",
+    "text": "Se fue del Objetivo obj_2 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "dificil",
+    "game": 7,
+    "step": 43,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "dificil",
+    "game": 7,
+    "step": 83,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 7,
+    "step": 112,
+    "round": null,
+    "unit": "Gundam Pharact",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 8,
+    "step": 71,
+    "round": null,
+    "unit": "Gundam Epyon (EW)",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 8,
+    "step": 133,
+    "round": null,
+    "unit": "Guntank",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 9,
+    "step": 26,
+    "round": null,
+    "unit": "Torohachi",
+    "text": "Se fue del Objetivo obj_2 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 9,
+    "step": 82,
+    "round": null,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "dificil",
+    "game": 9,
+    "step": 92,
+    "round": null,
+    "unit": "Guntank",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "experto",
+    "game": 12,
+    "step": 55,
+    "round": null,
+    "unit": "Darilbalde",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "dificil",
+    "game": 12,
+    "step": 83,
+    "round": null,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "dificil",
+    "game": 12,
+    "step": 86,
+    "round": null,
+    "unit": "Darilbalde",
+    "text": "Se fue del Objetivo obj_3 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "dificil",
+    "game": 13,
+    "step": 68,
+    "round": null,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Se fue del Objetivo obj_4 y el rival lo neutralizó antes de que volviera a activar"
+   },
+   {
+    "kind": "objetivo_abandonado",
+    "level": "dificil",
+    "game": 13,
+    "step": 122,
+    "round": null,
+    "unit": "GUNDAM",
+    "text": "Se fue del Objetivo obj_1 y el rival lo neutralizó antes de que volviera a activar"
+   }
+  ],
+  "se_expuso_sabiendo": [
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 0,
+    "step": 61,
+    "round": 8,
+    "unit": "GUNDAM",
+    "text": "Terminó donde esperaba ≈8.3 de daño con 5 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -6.1,
+     "tl": 0,
+     "incoming": 8.3,
+     "end": "6,13",
+     "parts": [
+      "-6 Expuesta: ≈8.3 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 0,
+    "step": 70,
+    "round": 10,
+    "unit": "Delta Plus",
+    "text": "Terminó donde esperaba ≈4.5 de daño con 4 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5,
+     "tl": 0,
+     "incoming": 4.5,
+     "end": "10,6",
+     "parts": [
+      "-5.3 Expuesta: ≈4.5 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 0,
+    "step": 74,
+    "round": 11,
+    "unit": "Unicorn Gundam (Destroy Mode)",
+    "text": "Terminó donde esperaba ≈5.8 de daño con 4 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -4.9,
+     "tl": 0,
+     "incoming": 5.8,
+     "end": "4,7",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 1 del rival",
+      "-7.3 Expuesta: ≈5.8 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 0,
+    "step": 78,
+    "round": 11,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Terminó donde esperaba ≈1.2 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -6.4,
+     "tl": 0,
+     "incoming": 1.2,
+     "end": "6,10",
+     "parts": [
+      "-6.7 Expuesta: ≈1.2 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 2,
+    "step": 62,
+    "round": 8,
+    "unit": "Char's Zaku II",
+    "text": "Terminó donde esperaba ≈5.8 de daño con 3 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "ATTACK",
+      "ADVANCE"
+     ],
+     "score": -2.2,
+     "tl": 4,
+     "incoming": 5.8,
+     "end": "8,12",
+     "parts": [
+      "+4.3 Zaku Bazooka contra Vidar: ≈4.9 de daño",
+      "-5.3 Expuesta: ≈5.8 de daño antes de volver a activar (puede caer)",
+      "+1.5 Recoge un Upgrade",
+      "-2.8 Gasta 4 TL"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 3,
+    "step": 67,
+    "round": 10,
+    "unit": "Delta Plus",
+    "text": "Terminó donde esperaba ≈5.4 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.5,
+     "tl": 0,
+     "incoming": 5.4,
+     "end": "8,12",
+     "parts": [
+      "-5.3 Expuesta: ≈5.4 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 3,
+    "step": 70,
+    "round": 10,
+    "unit": "Guncannon",
+    "text": "Terminó donde esperaba ≈2.1 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.4,
+     "tl": 0,
+     "incoming": 2.1,
+     "end": "7,12",
+     "parts": [
+      "+5.3 Neutraliza el Objetivo 4 del rival",
+      "-5.3 Expuesta: ≈2.1 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 4,
+    "step": 70,
+    "round": 9,
+    "unit": "Gundam Vidar",
+    "text": "Terminó donde esperaba ≈2.2 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5,
+     "tl": 0,
+     "incoming": 2.2,
+     "end": "6,9",
+     "parts": [
+      "-5.3 Expuesta: ≈2.2 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 4,
+    "step": 96,
+    "round": 13,
+    "unit": "Darilbalde",
+    "text": "Terminó donde esperaba ≈2.5 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -8,
+     "tl": 0,
+     "incoming": 2.5,
+     "end": "3,2",
+     "parts": [
+      "-6 Expuesta: ≈2.5 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 5,
+    "step": 57,
+    "round": 8,
+    "unit": "Guntank",
+    "text": "Terminó donde esperaba ≈8.7 de daño con 7 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -2.4,
+     "tl": 0,
+     "incoming": 8.7,
+     "end": "7,5",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 2 del rival",
+      "-5.3 Expuesta: ≈8.7 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 5,
+    "step": 80,
+    "round": 12,
+    "unit": "Guncannon",
+    "text": "Terminó donde esperaba ≈8.7 de daño con 4 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.2,
+     "tl": 0,
+     "incoming": 8.7,
+     "end": "5,6",
+     "parts": [
+      "-5.3 Expuesta: ≈8.7 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 6,
+    "step": 92,
+    "round": 12,
+    "unit": "Gundam",
+    "text": "Terminó donde esperaba ≈5.4 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -7.5,
+     "tl": 0,
+     "incoming": 5.4,
+     "end": "8,5",
+     "parts": [
+      "-7.3 Expuesta: ≈5.4 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 6,
+    "step": 78,
+    "round": 10,
+    "unit": "Delta Plus",
+    "text": "Terminó donde esperaba ≈2.1 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.9,
+     "tl": 0,
+     "incoming": 2.1,
+     "end": "7,6",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-5.3 Expuesta: ≈2.1 de daño antes de volver a activar (puede caer)",
+      "-0.5 Pegada a 1 aliada con armas de área enfrente"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 8,
+    "step": 91,
+    "round": 12,
+    "unit": "Guntank",
+    "text": "Terminó donde esperaba ≈6.6 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -4.4,
+     "tl": 0,
+     "incoming": 6.6,
+     "end": "7,6",
+     "parts": [
+      "-5.3 Expuesta: ≈6.6 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 8,
+    "step": 127,
+    "round": 17,
+    "unit": "Gundam Epyon (EW)",
+    "text": "Terminó donde esperaba ≈4.5 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -1.2,
+     "tl": 0,
+     "incoming": 4.5,
+     "end": "5,9",
+     "parts": [
+      "+5.5 Captura el Objetivo 1 (5 VP)",
+      "-6.7 Expuesta: ≈4.5 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 9,
+    "step": 89,
+    "round": 14,
+    "unit": "Char's Zaku II",
+    "text": "Terminó donde esperaba ≈4.5 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -4.4,
+     "tl": 0,
+     "incoming": 4.5,
+     "end": "7,6",
+     "parts": [
+      "-5.3 Expuesta: ≈4.5 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 11,
+    "step": 73,
+    "round": 10,
+    "unit": "GUNDAM",
+    "text": "Terminó donde esperaba ≈2.6 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -6.3,
+     "tl": 0,
+     "incoming": 2.6,
+     "end": "10,12",
+     "parts": [
+      "-6 Expuesta: ≈2.6 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 11,
+    "step": 70,
+    "round": 10,
+    "unit": "Delta Plus",
+    "text": "Terminó donde esperaba ≈1.4 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.9,
+     "tl": 0,
+     "incoming": 1.4,
+     "end": "9,1",
+     "parts": [
+      "-5.3 Expuesta: ≈1.4 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 12,
+    "step": 103,
+    "round": 15,
+    "unit": "Gundam Aerial",
+    "text": "Terminó donde esperaba ≈1.2 de daño con 1 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -7,
+     "tl": 0,
+     "incoming": 1.2,
+     "end": "9,8",
+     "parts": [
+      "-7.3 Expuesta: ≈1.2 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 13,
+    "step": 74,
+    "round": 10,
+    "unit": "Delta Plus",
+    "text": "Terminó donde esperaba ≈5.8 de daño con 5 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.1,
+     "tl": 0,
+     "incoming": 5.8,
+     "end": "6,2",
+     "parts": [
+      "+5.3 Neutraliza el Objetivo 3 del rival",
+      "-5.3 Expuesta: ≈5.8 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 13,
+    "step": 118,
+    "round": 17,
+    "unit": "Wing Gundam Zero (EW)",
+    "text": "Terminó donde esperaba ≈2.9 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -7.3,
+     "tl": 0,
+     "incoming": 2.9,
+     "end": "6,8",
+     "parts": [
+      "-6.7 Expuesta: ≈2.9 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 14,
+    "step": 51,
+    "round": 7,
+    "unit": "Gundam Vidar",
+    "text": "Terminó donde esperaba ≈5.6 de daño con 3 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.5,
+     "tl": 0,
+     "incoming": 5.6,
+     "end": "7,11",
+     "parts": [
+      "-5.3 Expuesta: ≈5.6 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 14,
+    "step": 54,
+    "round": 8,
+    "unit": "Guncannon",
+    "text": "Terminó donde esperaba ≈3.3 de daño con 3 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -5.5,
+     "tl": 0,
+     "incoming": 3.3,
+     "end": "6,13",
+     "parts": [
+      "-5.3 Expuesta: ≈3.3 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "dificil",
+    "game": 14,
+    "step": 63,
+    "round": 9,
+    "unit": "Gundam Aerial",
+    "text": "Terminó donde esperaba ≈2.9 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -7.8,
+     "tl": 0,
+     "incoming": 2.9,
+     "end": "6,1",
+     "parts": [
+      "-7.3 Expuesta: ≈2.9 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   },
+   {
+    "kind": "se_expuso_sabiendo",
+    "level": "experto",
+    "game": 15,
+    "step": 95,
+    "round": 16,
+    "unit": "Gundam Barbatos Lupus Rex",
+    "text": "Terminó donde esperaba ≈4.5 de daño con 2 HP, y cayó",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -6.9,
+     "tl": 0,
+     "incoming": 4.5,
+     "end": "4,9",
+     "parts": [
+      "-7.3 Expuesta: ≈4.5 de daño antes de volver a activar (puede caer)"
+     ]
+    }
+   }
+  ],
+  "muerte_inesperada": [
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 0,
+    "step": 94,
+    "round": 15,
+    "unit": "Unicorn Gundam (Destroy Mode)",
+    "text": "Esperaba ≈3.7 de daño con 12 HP y cayó: le atacó Unicorn Gundam (Destroy Mode), que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -1.1,
+     "tl": 0,
+     "incoming": 3.7,
+     "end": "10,11",
+     "parts": [
+      "-0.9 Expuesta: ≈3.7 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 1,
+    "step": 102,
+    "round": 14,
+    "unit": "GUNDAM",
+    "text": "Esperaba ≈3.3 de daño con 8 HP y cayó: un ataque más fuerte de lo previsto (GUNDAM 8)",
+    "chosen": {
+     "steps": [
+      "ATTACK",
+      "ADVANCE"
+     ],
+     "score": 0.1,
+     "tl": 3,
+     "incoming": 3.3,
+     "end": "12,12",
+     "parts": [
+      "+3.6 Beam Saber contra Darilbalde: ≈3.6 de daño",
+      "-1 Expuesta: ≈3.3 de daño antes de volver a activar",
+      "-2.1 Gasta 3 TL"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 2,
+    "step": 76,
+    "round": 12,
+    "unit": "Gundam Vidar",
+    "text": "Esperaba ≈0 de daño con 7 HP y cayó: le atacó Char's Zaku II, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -1.5,
+     "tl": 0,
+     "incoming": 0,
+     "end": "8,12",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 2,
+    "step": 102,
+    "round": 16,
+    "unit": "Delta Plus",
+    "text": "Esperaba ≈2.5 de daño con 11 HP y cayó: varios ataques (Gundam Vidar 2, Gundam Pharact 6, Delta Plus 7)",
+    "chosen": {
+     "steps": [
+      "ATTACK",
+      "ADVANCE"
+     ],
+     "score": 10.1,
+     "tl": 4,
+     "incoming": 2.5,
+     "end": "7,12",
+     "parts": [
+      "+8.1 Beam Rifle contra Delta Plus: ≈5.6 de daño, 26 % de derribarla (+7 VP)",
+      "+5.3 Neutraliza el Objetivo 4 del rival",
+      "-0.5 Expuesta: ≈2.5 de daño antes de volver a activar",
+      "-2.8 Gasta 4 TL"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 3,
+    "step": 63,
+    "round": 10,
+    "unit": "Char's Zaku II",
+    "text": "Esperaba ≈2.9 de daño con 9 HP y cayó: varios ataques (Gundam 5, Guncannon 8)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.7,
+     "tl": 0,
+     "incoming": 2.9,
+     "end": "6,2",
+     "parts": [
+      "-0.7 Expuesta: ≈2.9 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 3,
+    "step": 84,
+    "round": 12,
+    "unit": "Guncannon",
+    "text": "Esperaba ≈2.5 de daño con 12 HP y cayó: le atacó Guncannon y Char's Zaku II, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 2,
+     "tl": 0,
+     "incoming": 2.5,
+     "end": "4,7",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 1 del rival",
+      "-0.4 Expuesta: ≈2.5 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 3,
+    "step": 113,
+    "round": 19,
+    "unit": "Gundam",
+    "text": "Esperaba ≈0 de daño con 6 HP y cayó: un ataque más fuerte de lo previsto (Guncannon 8)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0,
+     "tl": 0,
+     "incoming": 0,
+     "end": "7,4",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 3,
+    "step": 119,
+    "round": 20,
+    "unit": "Delta Plus",
+    "text": "Esperaba ≈0 de daño con 5 HP y cayó: un ataque más fuerte de lo previsto (Char's Zaku II 7)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 5.3,
+     "tl": 0,
+     "incoming": 0,
+     "end": "6,12",
+     "parts": [
+      "+5.3 Neutraliza el Objetivo 4 del rival"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 4,
+    "step": 76,
+    "round": 10,
+    "unit": "Guncannon",
+    "text": "Esperaba ≈1.3 de daño con 8 HP y cayó: varios ataques (Gundam 3, Gundam 5)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.6,
+     "tl": 0,
+     "incoming": 1.3,
+     "end": "7,14",
+     "parts": [
+      "-0.3 Expuesta: ≈1.3 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 4,
+    "step": 111,
+    "round": 16,
+    "unit": "Gundam",
+    "text": "Esperaba ≈0 de daño con 5 HP y cayó: un ataque más fuerte de lo previsto (Guncannon 8)",
+    "chosen": {
+     "steps": [
+      "ENERGIZE",
+      "ADVANCE"
+     ],
+     "score": 7.8,
+     "tl": 2,
+     "incoming": 0,
+     "end": "7,12",
+     "parts": [
+      "+0.4 Gana 2 de Energy",
+      "+8.8 Captura el Objetivo 4 (8 VP)",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 5,
+    "step": 69,
+    "round": 9,
+    "unit": "Unicorn Gundam (Destroy Mode)",
+    "text": "Esperaba ≈5.8 de daño con 14 HP y cayó: varios ataques (Gundam Barbatos Lupus Rex 6, Wing Gundam Zero (EW) 9)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -1.1,
+     "tl": 0,
+     "incoming": 5.8,
+     "end": "8,9",
+     "parts": [
+      "-1.2 Expuesta: ≈5.8 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 5,
+    "step": 60,
+    "round": 8,
+    "unit": "Guncannon",
+    "text": "Esperaba ≈0 de daño con 12 HP y cayó: le atacó Guntank, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.2,
+     "tl": 0,
+     "incoming": 0,
+     "end": "2,3",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 5,
+    "step": 100,
+    "round": 18,
+    "unit": "Gundam Barbatos Lupus Rex",
+    "text": "Esperaba ≈0 de daño con 4 HP y cayó: un ataque más fuerte de lo previsto (Guncannon 5)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.4,
+     "tl": 0,
+     "incoming": 0,
+     "end": "4,9",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 6,
+    "step": 103,
+    "round": 14,
+    "unit": "Gundam Epyon (EW)",
+    "text": "Esperaba ≈1.7 de daño con 7 HP y cayó: un ataque más fuerte de lo previsto (GUNDAM 7)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 5.2,
+     "tl": 0,
+     "incoming": 1.7,
+     "end": "6,2",
+     "parts": [
+      "+5.3 Neutraliza el Objetivo 3 del rival",
+      "-0.7 Expuesta: ≈1.7 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 6,
+    "step": 109,
+    "round": 16,
+    "unit": "Gundam Vidar",
+    "text": "Esperaba ≈0.5 de daño con 5 HP y cayó: le atacó Gundam, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.3,
+     "tl": 0,
+     "incoming": 0.5,
+     "end": "8,7",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 7,
+    "step": 46,
+    "round": 6,
+    "unit": "Delta Plus",
+    "text": "Esperaba ≈3.3 de daño con 11 HP y cayó: le atacó Delta Plus, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 3.3,
+     "tl": 0,
+     "incoming": 3.3,
+     "end": "5,7",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 1 del rival",
+      "-0.6 Expuesta: ≈3.3 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 7,
+    "step": 62,
+    "round": 10,
+    "unit": "Guncannon",
+    "text": "Esperaba ≈2.6 de daño con 12 HP y cayó: varios ataques (Unicorn Gundam (Destroy Mode) 6, Unicorn Gundam (Destroy Mode) 9)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.7,
+     "tl": 0,
+     "incoming": 2.6,
+     "end": "6,0",
+     "parts": [
+      "-0.4 Expuesta: ≈2.6 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 7,
+    "step": 77,
+    "round": 12,
+    "unit": "Delta Plus",
+    "text": "Esperaba ≈5 de daño con 11 HP y cayó: varios ataques (Delta Plus 7, Gundam Pharact 4)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -1.5,
+     "tl": 0,
+     "incoming": 5,
+     "end": "3,10",
+     "parts": [
+      "-0.9 Expuesta: ≈5 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 7,
+    "step": 90,
+    "round": 14,
+    "unit": "Delta Plus",
+    "text": "Esperaba ≈2.5 de daño con 11 HP y cayó: le atacó Guncannon, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 3.4,
+     "tl": 0,
+     "incoming": 2.5,
+     "end": "6,8",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 1 del rival",
+      "-0.5 Expuesta: ≈2.5 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 7,
+    "step": 112,
+    "round": 19,
+    "unit": "Gundam Pharact",
+    "text": "Esperaba ≈0 de daño con 1 HP y cayó: un ataque más fuerte de lo previsto (Torohachi 2)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 0.6,
+     "tl": 0,
+     "incoming": 0,
+     "end": "5,12",
+     "parts": []
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 9,
+    "step": 43,
+    "round": 6,
+    "unit": "Gundam Vidar",
+    "text": "Esperaba ≈2.5 de daño con 13 HP y cayó: le atacó Torohachi y Torohachi, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": -0.4,
+     "tl": 0,
+     "incoming": 2.5,
+     "end": "9,10",
+     "parts": [
+      "-0.4 Expuesta: ≈2.5 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "experto",
+    "game": 9,
+    "step": 71,
+    "round": 11,
+    "unit": "Torohachi",
+    "text": "Esperaba ≈3.3 de daño con 8 HP y cayó: un ataque más fuerte de lo previsto (Gundam Vidar 9)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 8,
+     "tl": 0,
+     "incoming": 3.3,
+     "end": "5,13",
+     "parts": [
+      "+8.8 Captura el Objetivo 4 (8 VP)",
+      "-0.6 Expuesta: ≈3.3 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 9,
+    "step": 92,
+    "round": 15,
+    "unit": "Guntank",
+    "text": "Esperaba ≈0 de daño con 2 HP y cayó: un ataque más fuerte de lo previsto (Torohachi 2)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 1.3,
+     "tl": 0,
+     "incoming": 0,
+     "end": "8,5",
+     "parts": [
+      "+3.3 Neutraliza el Objetivo 2 del rival"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 9,
+    "step": 85,
+    "round": 13,
+    "unit": "Gundam Vidar",
+    "text": "Esperaba ≈2.9 de daño con 7 HP y cayó: un ataque más fuerte de lo previsto (Wing Gundam Zero (EW) 9)",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 4.1,
+     "tl": 0,
+     "incoming": 2.9,
+     "end": "6,12",
+     "parts": [
+      "+5.3 Neutraliza el Objetivo 4 del rival",
+      "-0.9 Expuesta: ≈2.9 de daño antes de volver a activar"
+     ]
+    }
+   },
+   {
+    "kind": "muerte_inesperada",
+    "level": "dificil",
+    "game": 9,
+    "step": 98,
+    "round": 16,
+    "unit": "Delta Plus",
+    "text": "Esperaba ≈1.2 de daño con 3 HP y cayó: le atacó Char's Zaku II, que estaba en la reserva al calcularlo",
+    "chosen": {
+     "steps": [
+      "END_ACTIVATION"
+     ],
+     "score": 3.6,
+     "tl": 0,
+     "incoming": 1.2,
+     "end": "8,6",
+     "parts": [
+      "+5.5 Captura el Objetivo 2 (5 VP)",
+      "-0.9 Expuesta: ≈1.2 de daño antes de volver a activar"
+     ]
+    }
+   }
+  ],
+  "no_ataca": [
+   {
+    "kind": "no_ataca",
+    "level": "dificil",
+    "game": 78,
+    "step": 117,
+    "round": 1,
+    "unit": "Torohachi",
+    "text": "Hizo ENERGIZE pudiendo atacar",
+    "chosen": {
+     "steps": [
+      "ENERGIZE",
+      "ADVANCE"
+     ],
+     "score": 1.8,
+     "tl": 2,
+     "incoming": 3.5,
+     "end": "7,6",
+     "parts": [
+      "+0.4 Gana 2 de Energy",
+      "+3.3 Neutraliza el Objetivo 2 del rival",
+      "-0.6 Expuesta: ≈3.5 de daño antes de volver a activar",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK"
+     ],
+     "score": 3.3,
+     "tl": 2,
+     "incoming": 1.3,
+     "end": "6,7",
+     "parts": [
+      "+4.6 Armored Frame contra Gundam: ≈2.8 de daño",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   },
+   {
+    "kind": "no_ataca",
+    "level": "dificil",
+    "game": 166,
+    "step": 97,
+    "round": 1,
+    "unit": "GUNDAM",
+    "text": "Hizo ENERGIZE pudiendo atacar",
+    "chosen": {
+     "steps": [
+      "ENERGIZE",
+      "ADVANCE"
+     ],
+     "score": 3.8,
+     "tl": 2,
+     "incoming": 2.9,
+     "end": "6,12",
+     "parts": [
+      "+0.4 Gana 2 de Energy",
+      "+5.3 Neutraliza el Objetivo 4 del rival",
+      "-0.5 Expuesta: ≈2.9 de daño antes de volver a activar",
+      "-1.4 Gasta 2 TL"
+     ]
+    },
+    "best": {
+     "steps": [
+      "ADVANCE",
+      "ATTACK"
+     ],
+     "score": 5.9,
+     "tl": 2,
+     "incoming": 5.2,
+     "end": "5,10",
+     "parts": [
+      "+7.8 Vulcan Guns contra Barbatos: ≈2.1 de daño, 34 % de derribarla (+10 VP)",
+      "-0.8 Expuesta: ≈5.2 de daño antes de volver a activar",
+      "-1.4 Gasta 2 TL"
+     ]
+    }
+   }
+  ]
+ }
+}
