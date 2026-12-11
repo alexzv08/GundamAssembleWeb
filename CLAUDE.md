@@ -491,3 +491,8 @@ Offset **odd-r** (pointy-top): `q` = columna, `r` = fila; las filas impares se d
 - `Plan.incoming` en `planner.ts`: el daño que espera recibir al terminar (para el análisis).
 - Primer análisis (300 partidas Experto contra Difícil y 200 Experto contra Experto) en `server/data/analisis/2026-12-11/`. Hallazgos: ningún bot usa habilidades Command ni despliega RWS; el Experto infravalora el peligro un 28 % (no cuenta críticos ni Fracture, descuenta el fuego concentrado y no ve las unidades de la reserva) y su propio daño un 15 %; abandona y pierde ~0,8 Objetivos por partida; gana sobre todo por Objetivos (26,4 VP frente a 15,9 del Difícil).
 - Archivos: `server/scripts/bot-analysis.ts`, `server/src/game/planner.ts`, `server/package.json`, `server/data/analisis/2026-12-11/*`, `CLAUDE.md`.
+
+### 2026-12-11 — Mapas de calor de las partidas del bot
+- `server/scripts/heatmap.ts` (`npm run mapa-calor -- [--in <dir>] [--out <json>]`): vuelve a jugar las partidas guardadas por `analisis-bot` con sus dados y cuenta por hex dónde terminan las unidades, por dónde pasan (ruta real con `findPath`), desde dónde disparan, dónde reciben daño, dónde caen y qué Objetivos ganan, más las rutas más repetidas; separado por nivel, bando, fase y unidad, con las partidas jugadas por cada nivel para dar cifras por partida.
+- Resultado en `server/data/analisis/2026-12-11/heatmap.json` (500 partidas). Hallazgos: el Experto pelea los cuatro Objetivos y el Difícil casi solo los dos más cercanos; la casilla donde más cae el Experto es la junto al Objetivo 3 (8 VP); el Experto dispara más desde el campo rival.
+- Archivos: `server/scripts/heatmap.ts`, `server/package.json`, `server/data/analisis/2026-12-11/heatmap.json`, `CLAUDE.md`.

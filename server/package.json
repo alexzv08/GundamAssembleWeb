@@ -16,6 +16,7 @@
     "torneo": "tsx scripts/tournament.ts",
     "duelo": "tsx scripts/bot-match.ts",
     "analisis-bot": "tsx scripts/bot-analysis.ts",
+    "mapa-calor": "tsx scripts/heatmap.ts",
     "torneo:informe": "tsx scripts/tournament-report.ts"
   },
   "keywords": [],
