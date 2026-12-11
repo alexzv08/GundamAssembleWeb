@@ -8,6 +8,8 @@ export type ResponseTrigger =
     | 'after_combat_damage' | 'after_rescue' | 'after_enemy_advance'
     | 'after_damage'          // tras recibir daño de cualquier tipo (Sayla's Encouragement)
     | 'after_move'            // la unidad activa acaba de moverse (Blitzing Slash, Char Kick)
+    | 'on_defeat'             // la unidad va a ser derrotada (Last Shooting)
+    | 'after_noncombat_damage' // un enemigo acaba de recibir daño que no es de combate (Colony Suppression)
 
 export interface CardEffect {
     type: 'heal_per_upgrade' | 'destroy_upgrade_and_slow' | 'destroy_upgrade_and_fracture' |
@@ -29,7 +31,12 @@ export interface CardEffect {
           // ── Elección del jugador ──
           'gain_upgrade_choice' | 'special_ops' | 'bit_assault' |
           // ── Response especiales ──
-          'grant_challenge' | 'protective_shot' | 'prevent_defeat'
+          'grant_challenge' | 'protective_shot' | 'prevent_defeat' |
+          // ── Deluxe Set 01 ──
+          'last_shooting' | 'move_after_enemy_move' | 'capture_and_attack' | 'reinforcement' | 'faction_move' |
+          'slow_and_energize' | 'team_attacks' | 'garrison_move_rescue' | 'contest_objective' | 'mine_cascade' |
+          'damage_enemy' | 'garrison_move_damage' | 'next_attack_buff' | 'faction_damage' | 'status_after_noncombat' |
+          'ambush' | 'weapon_tl_discount' | 'damage_near_objective'
     range?: number
     amount?: number
     upgradeType?: string
@@ -56,6 +63,20 @@ export interface CardEffect {
     perRwsWithin?: number               // BIT Shield: −1 daño extra por cada RWS aliada a esta distancia
     rws?: 'bit_stave' | 'corax' | 'isvara'
     range2?: number                     // Challenge concedido: distancia al aliado defensor
+    // ── Deluxe Set 01 ──
+    self?: boolean                      // Bold Stand: el Challenge lo hace la unidad de la firma (y recibe −amount)
+    unit?: string                       // Reinforcements: cardId de la unidad que entra
+    trait?: string                      // rasgo de las unidades aliadas afectadas
+    models?: string[]                   // Three Man Team: modelos (RX-78-2…) que pueden atacar
+    allDefenders?: boolean              // la reducción de daño vale para cada defensor
+    maxAttackTl?: number                // Defensive Matrix: solo si el ataque cuesta este TL o menos
+    collisionBonus?: number             // Veteran Swing: +daño de colisión esta activación
+    retaliate?: number                  // Zeon Fortification: daño al atacante si el defensor sobrevive
+    ifFewerVp?: boolean                 // Underdog Strike: el atacante vale menos VP que algún defensor
+    clearStatus?: boolean               // Patch System: quita todos los estados
+    ignoreLos?: boolean                 // Through the Debris
+    drawIfDefeats?: number              // Clean Shot
+    max?: number                        // número máximo de objetivos o unidades
 }
 
 // ─── TACTICS CARD ─────────────────────────────────────────────────────────────
@@ -75,6 +96,8 @@ export interface TacticsCard {
     effectData?: CardEffect | null
     weapon?: Weapon                     // cartas Attack: el arma con la que se ataca
     source?: string                     // de dónde salen los datos (web oficial, wiki…)
+    /** Necesita un elemento de un escenario concreto (Evacuation Launches, Vantage Point…): no se puede incluir en el mazo sin él */
+    scenario?: string
 }
 
 // ─── PENDING RESPONSE ─────────────────────────────────────────────────────────
@@ -100,6 +123,8 @@ export interface ResponseAbilityOption {
     /** Elección que pide: un dado de la tirada o un objetivo (hexes válidos) */
     choose?: 'die' | 'target'
     targets?: string[]
+    /** Cuántos dados se eligen (Newtype Reflexes: 2) */
+    count?: number
 }
 
 // ─── TACTICS STATE ────────────────────────────────────────────────────────────
@@ -138,4 +163,6 @@ export interface PendingAttack {
     queue: PendingResponse[]             // ventanas que faltan por abrir
     targetIds: string[]                  // unidades atacadas (para efectos tras el daño)
     damagedIds: string[]                 // unidades que recibieron daño
+    challengers?: string[]               // unidades que hicieron Challenge en este ataque (Guard)
+    retaliations?: Record<string, number> // Zeon Fortification: defensor → daño al atacante si sobrevive
 }

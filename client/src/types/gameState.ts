@@ -37,6 +37,36 @@ export interface ActivationState {
   nextAttackStrength?: number  // Strength solo para el siguiente ataque de la activación (Systematic Elimination)
   deployed: boolean          // la unidad se desplegó al empezar esta activación
   mustAdvance?: boolean      // se desplegó en una Base ocupada: lo primero es hacer Advance a un hex legal
+  // ── Deluxe Set 01 ──
+  weaponBuffs?: Record<string, { range: number; ignoreLos: boolean }>   // Long Range Assault (por nombre de arma)
+  extraTargets?: Record<string, { count: number; range: number }>       // Saturated Fire (Oggo): enemigos adicionales
+  nextAttackIgnoreLos?: boolean   // Through the Debris: el siguiente ataque ignora la LoS
+  tlDiscount?: Record<string, number>   // Hyperspeed: TL de menos para un arma (mín. 1)
+  collisionBonus?: number         // Veteran Swing: daño de colisión extra de esta unidad
+  /** Ataques adicionales de otras unidades durante esta activación (Three Man Team, Three-Pronged Assault, Dig In) */
+  extraAttacks?: ExtraAttack[]
+}
+
+// Ataque adicional concedido por una carta: lo hace `unitId` (que puede no ser la unidad activa)
+export interface ExtraAttack {
+  unitId: string
+  tl: number                 // TL que paga el ataque
+  maxWeaponTl?: number       // solo con armas de este TL o menos ("[Timeline 2] attack")
+  weapon?: string            // solo con esta arma
+  targetId?: string          // solo contra este objetivo
+  source: string             // carta que lo concede
+}
+
+// Fichas en el tablero que no son unidades ni Garrisons (Deluxe Set 01)
+//  space_mine:        Zaku Minelayer; detona cuando un enemigo acaba un movimiento en ella o al lado
+//  fusion_charge:     Operation Gravedigger; igual, 1 de daño y Fracture, y sale de la partida
+//  interaction_point: Operation Gravedigger; la primera unidad que acaba su movimiento en él recoge 2 Fusion Charges
+export interface FieldToken {
+  id: string
+  kind: 'space_mine' | 'fusion_charge' | 'interaction_point'
+  owner: PlayerId | null
+  sourceUnitId: string | null   // unidad que la colocó (y que hace el daño al detonar)
+  position: HexCoord
 }
 
 // Resumen del último ataque, para mostrar los dados en la UI
@@ -46,6 +76,12 @@ export interface AttackReport {
   rolls: number[]
   rerolled: number[]
   targets: { id: string; kind: 'unit' | 'garrison' | 'rws'; hits: number; crits: number; damage: number; defeated: boolean }[]
+}
+
+// Reglas propias del escenario que cambian el juego
+export interface ScenarioRules {
+  /** Azure Fang: los Objetivos son cajas que se recogen y transportan; cada una vale `vp` al final de cada fase */
+  supplyCrates?: { vp: number }
 }
 
 export interface GameState {
@@ -87,6 +123,14 @@ export interface GameState {
   pendingMoved?: { unitId: string; newlyAdjacent: string[]; dashed: boolean } | null
   /** Ventanas de Response en espera fuera de un ataque (se abren al cerrar la actual) */
   responseQueue?: PendingResponse[]
+  /** Fichas en el tablero: Space Mines, Fusion Charges y Puntos de Interacción */
+  tokens?: Record<string, FieldToken>
+  /** Unidades enemigas que han recibido daño que no es de combate en esta acción (Colony Suppression) */
+  pendingNoncombat?: string[]
+  /** Unidad del jugador activo que acaba de terminar un movimiento propio (Protective Shot, Reactive Fire…) */
+  pendingEnemyMove?: string | null
+  /** Reglas del escenario (cajas de suministros de Azure Fang…) */
+  scenarioRules?: ScenarioRules
   /** Reloj del jugador que debe actuar (lo pone el servidor de salas, no el motor) */
   turnClock?: TurnClock | null
 }
@@ -216,7 +260,7 @@ export interface PlayerState {
 
 export type GameAction =
   | { type: 'ADVANCE'; unitId: string; to: HexCoord }
-  | { type: 'ATTACK'; unitId: string; weaponIndex: number; targetId: string; aim?: AreaAim }
+  | { type: 'ATTACK'; unitId: string; weaponIndex: number; targetId: string; aim?: AreaAim; spendEnergy?: number; extraTargetIds?: string[] }
   | { type: 'DASH'; unitId: string; to: HexCoord }
   | { type: 'ENERGIZE'; unitId: string }
   | { type: 'RESCUE'; unitId: string; garrisonId: string }
@@ -234,6 +278,8 @@ export type GameAction =
   | { type: 'MESA_DRAW'; cardIds: string[] }
   | { type: 'SURRENDER' }
   | { type: 'FOLLOW_UP'; to: HexCoord | null; targetId: string | null }
+  | { type: 'DROP_CRATE'; unitId: string }                       // Azure Fang: soltar la caja de suministros
+  | { type: 'PLACE_CHARGES'; unitId: string; hexes: HexCoord[] }  // Gravedigger: colocar hasta 2 Fusion Charges a [Range 3]
 
 // Resumen de una partida terminada (lista de repeticiones)
 export interface ReplaySummary {

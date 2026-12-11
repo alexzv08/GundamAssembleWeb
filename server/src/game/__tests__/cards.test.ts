@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import type { GameState, PlayerId, Unit } from '../../types'
 import { getUnitRound } from '../timeline'
+import { gridDistance, getNeighbors, hexKey } from '../hexGrid'
 import {
   cat, card, game, makeUnit, dice, run, reject, passAll, damageTaken, statuses, upgrades, weaponIndex,
 } from './helpers'
@@ -409,5 +410,256 @@ describe('Reglas generales de las cartas', () => {
     const official = ids.filter(id => { try { card(id); return true } catch { return false } })
     expect(official).toHaveLength(45)
     for (const id of official) expect(card(id).effectData ?? card(id).weapon, id).toBeTruthy()
+  })
+})
+
+describe('DX01 — Deluxe Set 01', () => {
+  const gundam = (pos = P, over: Partial<Unit> = {}) => cat('DX01-U01', 'player1', pos, over)
+  const guncannon = (pos = P, over: Partial<Unit> = {}) => cat('DX01-U02', 'player1', pos, over)
+  const guntank = (pos = P, over: Partial<Unit> = {}) => cat('DX01-U03', 'player1', pos, over)
+  const gm = (pos = P, over: Partial<Unit> = {}) => cat('DX01-U04', 'player1', pos, over)
+  const zaku = (pos = P, over: Partial<Unit> = {}) => cat('DX01-U07', 'player1', pos, over)
+  const rickDom = (pos = P, over: Partial<Unit> = {}) => cat('DX01-U08', 'player1', pos, over)
+  const zeong = (pos = P, over: Partial<Unit> = {}) => cat('DX01-U09', 'player1', pos, over)
+  const minelayer = (pos = P, over: Partial<Unit> = {}) => cat('DX01-U10', 'player1', pos, over)
+
+  it('Last Shooting: Gundam dispara al atacante antes de volver a la Reserva', () => {
+    const enemy = cat('ST01-U01', 'player2', E2)
+    const s = hand(game([enemy, gundam(P, { currentHp: 1 })]), 'player1', 'DX01-T01')
+    const after = attack(s, enemy.id, 'Vulcan Guns', 'DX01-U01_player1_1', [5, 1, 1, 5, 5, 5, 5, 5])
+    expect(after.units['DX01-U01_player1_1'].position).toBeNull()
+    expect(damageTaken(after, enemy.id)).toBe(5)
+    expect(after.players.player1.tactics.discarded.map(c => c.id)).toEqual(['DX01-T01'])
+  })
+  it('Cowardly Reflex: si un enemigo acaba su movimiento a [Range 3], Guncannon Moves 3', () => {
+    const mover = cat('ST01-U04', 'player2', { q: 9, r: 4 })
+    let s = hand(game([mover, guncannon(P)]), 'player1', 'DX01-T02')
+    s = run(s, { type: 'ADVANCE', unitId: mover.id, to: E3 }, 'player2')
+    expect(s.pendingResponse).toMatchObject({ trigger: 'after_enemy_advance', forPlayerId: 'player1' })
+    s = run(s, { type: 'PLAY_RESPONSE', cardId: 'DX01-T02' }, 'player1')
+    expect(s.pendingFollowUp).toMatchObject({ unitId: 'DX01-U02_player1_1', move: 3 })
+    s = run(s, { type: 'FOLLOW_UP', to: { q: 1, r: 4 }, targetId: null }, 'player1')
+    expect(s.units['DX01-U02_player1_1'].position).toEqual({ q: 1, r: 4 })
+  })
+  it('Dig In: Guntank captura el Objetivo de al lado y hace un Quadruple Bop Missile adicional a [Timeline 1]', () => {
+    let s = game([guntank(), dummy('e', E2)])
+    s.board['4,5'].objectiveToken = { id: 'o', vpValue: 5, controlledBy: 'player2' }
+    const round = getUnitRound(s.timeline, 'DX01-U03_player1_1')!
+    s = play(s, 'DX01-U03_player1_1', 'DX01-T03')
+    expect(s.board['4,5'].objectiveToken!.controlledBy).toBe('player1')
+    s = attack(s, 'DX01-U03_player1_1', 'Quadruple Bop Missile', 'e', [5, 5, 5])
+    expect(damageTaken(s, 'e')).toBe(3)
+    expect(getUnitRound(s.timeline, 'DX01-U03_player1_1')).toBe(round + 1)
+    expect(s.hasUsedPrimaryAction).toBe(false)
+    playRejected(game([guntank(), dummy('e', E2)]), 'DX01-U03_player1_1', 'DX01-T03')   // sin Objetivo al lado
+  })
+  it('Bold Stand: GM hace Challenge a [Range 4] y recibe −2 en este ataque', () => {
+    const enemy = cat('ST01-U01', 'player2', P)
+    const s = hand(game([enemy, ally('d', E2), gm({ q: 8, r: 6 })]), 'player1', 'DX01-T04')
+    const after = attackWith(s, enemy.id, 'Vulcan Guns', 'd', [5, 5, 5], 'player1', 'DX01-T04')
+    expect(after.units['DX01-U04_player1_1'].position).toEqual(E2)
+    expect([damageTaken(after, 'DX01-U04_player1_1'), damageTaken(after, 'd')]).toEqual([1, 0])
+  })
+  it('Ball / Oggo Reinforcements: el refuerzo entra en la Reserva con su ficha en la ronda siguiente y al caer sale de la partida', () => {
+    const ball = cat('DX01-U05', 'player1', P)
+    let s = play(game([ball, dummy('e', FAR)]), ball.id, 'DX01-T05')
+    const r = s.units['DX01-U05A_player1_1']
+    expect(r).toMatchObject({ name: 'Ball', maxHp: 5, position: null, reinforcement: true })
+    expect(getUnitRound(s.timeline, r.id)).toBe(getUnitRound(s.timeline, ball.id)! - 0 > 0 ? (s.timeline.currentRound ?? 1) + 1 : 2)
+    // al caer: VP para el rival y fuera de la partida (sin ficha)
+    s.units[r.id].position = { q: 1, r: 1 }
+    s.board['1,1'].occupiedBy = r.id
+    s = { ...s, units: { ...s.units } }
+    const enemy = cat('ST01-U01', 'player2', { q: 2, r: 1 })
+    let k = game([enemy, { ...s.units[r.id] }])
+    k = attack(k, enemy.id, 'Beam Saber', r.id, [5, 5, 5, 5, 5])
+    expect(k.units[r.id]).toMatchObject({ removed: true, position: null })
+    expect(getUnitRound(k.timeline, r.id)).toBeNull()
+    expect(k.players.player2.vp).toBe(5)
+    const oggo = cat('DX01-U11', 'player1', P)
+    expect(play(game([oggo, dummy('e', FAR)]), oggo.id, 'DX01-T20').units['DX01-U11A_player1_1']).toMatchObject({ name: 'Oggo', maxHp: 4 })
+  })
+  it('Federation Advance: cada unidad EF aliada Moves 1 ignorando Engagement; siguiente ataque [Strength +2]', () => {
+    const other = gm({ q: 1, r: 1 })
+    let s = game([gundam(), other, dummy('e', E1)])
+    s = play(s, 'DX01-U01_player1_1', 'DX01-T06', { choices: ['DX01-U01_player1_1=3,4', `${other.id}=2,1`] })
+    expect(s.units['DX01-U01_player1_1'].position).toEqual({ q: 3, r: 4 })
+    expect(s.units[other.id].position).toEqual({ q: 2, r: 1 })
+    s = attack(s, 'DX01-U01_player1_1', 'Beam Rifle', 'e', [])
+    expect(s.lastAttack!.rolls).toHaveLength(6)
+  })
+  it('Pin Down: Slow a un enemigo a [Range 2]; la unidad activa y los aliados a [Range 2] ganan 1 Energy', () => {
+    const near = gm({ q: 4, r: 6 })
+    const far = cat('DX01-U04', 'player1', { q: 0, r: 0 }, {}, 2)
+    const s = play(game([gundam(), near, far, dummy('e', E2)]), 'DX01-U01_player1_1', 'DX01-T07', { targetId: 'e' })
+    expect(statuses(s, 'e')).toEqual(['slow'])
+    expect([s.units['DX01-U01_player1_1'].energy, s.units[near.id].energy, s.units[far.id].energy]).toEqual([1, 1, 0])
+  })
+  it('Three Man Team: Gundam, Guncannon y Guntank aliados hacen un ataque adicional de TL 2 a [Timeline 1]', () => {
+    const can = guncannon({ q: 4, r: 6 })
+    let s = game([gundam(), can, dummy('e', E2)])
+    s = play(s, 'DX01-U01_player1_1', 'DX01-T08')
+    const round = getUnitRound(s.timeline, can.id)!
+    reject(s, { type: 'ATTACK', unitId: can.id, weaponIndex: 1, targetId: 'e' })   // Beam Rifle es TL 3
+    s = attack(s, can.id, '240mm Low-Recoil Cannon', 'e', [5, 5, 5])
+    expect(damageTaken(s, 'e')).toBe(3)
+    expect(getUnitRound(s.timeline, can.id)).toBe(round + 1)
+    reject(s, { type: 'ATTACK', unitId: can.id, weaponIndex: 0, targetId: 'e' })   // solo una vez
+    // Gundam es la unidad activa: hace su ataque normal y además el adicional
+    s = attack(s, 'DX01-U01_player1_1', 'Beam Rifle', 'e', [5, 1, 1, 1])
+    expect(s.hasUsedPrimaryAction).toBe(true)
+    s = attack(s, 'DX01-U01_player1_1', 'Beam Rifle', 'e', [5, 1, 1, 1])
+    expect(damageTaken(s, 'e')).toBe(5)
+  })
+  it('White Base Support: una Garrison aliada Moves 2 y la rescata la unidad aliada de al lado', () => {
+    const s = game([gundam(), dummy('e', FAR)])
+    s.board['7,4'].garrisonToken = { id: 'g', owner: 'player1', hp: 1 }
+    s.players.player1.garrisonsRescued = 2
+    s.players.player1.tactics.deck = [card('ST01-T07')]
+    const after = play(s, 'DX01-U01_player1_1', 'DX01-T09', { targetId: 'g', targetHex: E1 })
+    expect(after.players.player1).toMatchObject({ vp: 2, garrisonsRescued: 3 })
+    expect(after.players.player1.tactics.hand.map(c => c.id)).toEqual(['ST01-T07'])
+  })
+  it('Federation Fire: el atacante Earth Federation gana [Strength +4]', () => {
+    const s = hand(game([gundam(), dummy('e', E2)]), 'player1', 'DX01-T10')
+    expect(attackWith(s, 'DX01-U01_player1_1', 'Beam Rifle', 'e', [], 'player1', 'DX01-T10').lastAttack!.rolls).toHaveLength(8)
+    const zeon = hand(game([zaku(), dummy('e', E2)]), 'player1', 'DX01-T10')
+    expect(run(zeon, { type: 'ATTACK', unitId: 'DX01-U07_player1_1', weaponIndex: 1, targetId: 'e' }).pendingResponse).toBeNull()
+  })
+  it('Federation Shield: el defensor EF recibe −2 y gana un Shield', () => {
+    const enemy = cat('ST01-U01', 'player2', E1)
+    const s = hand(game([enemy, gundam()]), 'player1', 'DX01-T11')
+    const after = attackWith(s, enemy.id, 'Beam Saber', 'DX01-U01_player1_1', [5, 5, 5, 1, 1, 1], 'player1', 'DX01-T11')
+    expect(damageTaken(after, 'DX01-U01_player1_1')).toBe(1)
+    expect(upgrades(after, 'DX01-U01_player1_1', 'shield')).toBe(1)
+  })
+  it('Formation Defense: cada defensor recibe −3', () => {
+    const wing = cat('ST01-U02', 'player2', P)
+    const s = hand(game([wing, ally('a', E1), ally('b', E2)]), 'player1', 'DX01-T12')
+    const after = attackWith(s, wing.id, 'Twin Buster Rifle', 'a', [5, 5, 5, 5, 1, 1], 'player1', 'DX01-T12')
+    expect([damageTaken(after, 'a'), damageTaken(after, 'b')]).toEqual([1, 1])
+  })
+  it('Contest Ground: disputa ya un Objetivo en su hex o al lado', () => {
+    const s = game([gundam(), dummy('e', FAR)])
+    s.board['4,5'].objectiveToken = { id: 'o', vpValue: 5, controlledBy: null }
+    expect(play(s, 'DX01-U01_player1_1', 'DX01-T13').board['4,5'].objectiveToken!.controlledBy).toBe('player1')
+  })
+  it('Patch System: Repairs 2 y quita todos los estados', () => {
+    const s = play(game([gundam(P, { currentHp: 5, statusEffects: [{ type: 'slow' }, { type: 'fracture' }] }), dummy('e', FAR)]), 'DX01-U01_player1_1', 'DX01-T14')
+    expect(s.units['DX01-U01_player1_1']).toMatchObject({ currentHp: 7, statusEffects: [] })
+  })
+  it('Defensive Matrix: un ataque de TL 3 o menos hace −4; con uno de TL 4 no se puede jugar', () => {
+    const enemy = cat('ST01-U01', 'player2', E1)
+    const s = hand(game([enemy, gundam()]), 'player1', 'DX01-T15')
+    expect(damageTaken(attackWith(s, enemy.id, 'Beam Saber', 'DX01-U01_player1_1', [5, 5, 5, 5, 5, 1], 'player1', 'DX01-T15'), 'DX01-U01_player1_1')).toBe(1)
+    const big = cat('ST01-U04', 'player2', E3)
+    const s2 = hand(game([big, gundam()]), 'player1', 'DX01-T15')
+    const after = run(s2, { type: 'ATTACK', unitId: big.id, weaponIndex: 1, targetId: 'DX01-U01_player1_1' }, 'player2', dice(5))
+    expect(after.pendingResponse?.forPlayerId === 'player1' && after.pendingResponse.trigger === 'after_attack_roll').toBe(false)
+  })
+  it('Veteran Swing: Zaku I pone un dado a crítico y su daño de colisión sube a 3', () => {
+    const s = hand(game([zaku(), dummy('e', E1), dummy('w', E2)]), 'player1', 'DX01-T16')
+    // Sin hexes libres hacia atrás: el Push tiene que chocar con la unidad de detrás
+    for (const n of getNeighbors(E1)) if (gridDistance(n, P) > 1 && hexKey(n) !== hexKey(E2)) s.board[hexKey(n)].terrain = 'impassable'
+    const after = attackWith(s, 'DX01-U07_player1_1', 'Knuckle Shield', 'e', [5, 1, 1], 'player1', 'DX01-T16')
+    // crítico: Push 2 contra la unidad de detrás → 3 de colisión a cada una
+    expect([damageTaken(after, 'e'), damageTaken(after, 'w')]).toEqual([2 + 3, 3])
+  })
+  it('Three-Pronged Assault: los aliados a [Range 3] se acercan 2 al objetivo y pueden atacarle', () => {
+    const friend = zaku({ q: 3, r: 6 })
+    let s = game([rickDom(), friend, dummy('e', E3)])
+    s = play(s, 'DX01-U08_player1_1', 'DX01-T17', { targetId: 'e' }, [5, 1, 1, 1, 1])
+    expect(gridDistance(s.units[friend.id].position!, E3)).toBe(3)
+    s = attack(s, friend.id, 'Zaku Bazooka', 'e', [5, 5, 5, 5, 5])
+    expect(damageTaken(s, 'e')).toBe(1 + 5)
+  })
+  it('Dominion of Zeong: 1 de daño a cada enemigo a [Range 3] (+1 por Judgement of Zeon)', () => {
+    const s = play(game([zeong(), dummy('e', E3), dummy('f', { q: 8, r: 4 })]), 'DX01-U09_player1_1', 'DX01-T18')
+    expect([damageTaken(s, 'e'), damageTaken(s, 'f')]).toEqual([2, 0])
+  })
+  it('Minefield Cascade: mueve hasta 2 Space Mines 1 hex y detona las que elijas', () => {
+    let s = game([minelayer(), dummy('e', { q: 8, r: 4 })])
+    s.tokens = { a: { id: 'a', kind: 'space_mine', owner: 'player1', sourceUnitId: 'DX01-U10_player1_1', position: { q: 6, r: 4 } } }
+    s = play(s, 'DX01-U10_player1_1', 'DX01-T19', { choices: ['a=7,4', '!a'] })
+    expect(damageTaken(s, 'e')).toBe(2)
+    expect(s.tokens).toEqual({})
+  })
+  it('Clean Shot: 1 de daño a un enemigo a [Range 3]; si lo derrota, roba 1 carta', () => {
+    const s = game([zaku(), dummy('e', E3, { currentHp: 1 })])
+    s.players.player1.tactics.deck = [card('ST01-T07')]
+    const after = play(s, 'DX01-U07_player1_1', 'DX01-T21', { targetId: 'e' })
+    expect(after.units.e.position).toBeNull()
+    expect(after.players.player1.tactics.hand.map(c => c.id)).toEqual(['ST01-T07'])
+  })
+  it('Guerrilla Tactics: una Garrison aliada Moves 2 y hace 2 de daño a un enemigo adyacente', () => {
+    const s = game([zaku(), dummy('e', { q: 8, r: 4 })])
+    s.board['5,4'].garrisonToken = { id: 'g', owner: 'player1', hp: 1 }
+    const after = play(s, 'DX01-U07_player1_1', 'DX01-T22', { targetId: 'g', targetHex: E3, choice: '8,4' })
+    expect(after.board['7,4'].garrisonToken?.id).toBe('g')
+    expect(damageTaken(after, 'e')).toBe(2)
+  })
+  it('Through the Debris: el siguiente ataque de la unidad Zeon gana [Strength +2] e ignora la LoS', () => {
+    const s = game([zaku(), dummy('e', E3)])
+    s.board['6,4'].terrain = 'elevation_3'
+    s.board['6,4'].elevation = 3
+    reject(s, { type: 'ATTACK', unitId: 'DX01-U07_player1_1', weaponIndex: 1, targetId: 'e' })
+    const after = attack(play(s, 'DX01-U07_player1_1', 'DX01-T23'), 'DX01-U07_player1_1', 'Zaku Bazooka', 'e', [])
+    expect(after.lastAttack!.rolls).toHaveLength(7)
+    playRejected(game([gundam(), dummy('e', E3)]), 'DX01-U01_player1_1', 'DX01-T23')
+  })
+  it('Zeonic Devotion: cada unidad Zeon aliada hace 1 de daño a un enemigo a [Range 2]', () => {
+    const other = zaku({ q: 4, r: 6 }, {})
+    const s = game([zaku(), { ...other, id: 'z2' }, dummy('e', E2), dummy('f', { q: 4, r: 8 })])
+    s.board['4,6'].occupiedBy = 'z2'
+    const after = play(s, 'DX01-U07_player1_1', 'DX01-T24', { choices: ['DX01-U07_player1_1>6,4', 'z2>4,8'] })
+    expect([damageTaken(after, 'e'), damageTaken(after, 'f')]).toEqual([1, 1])
+  })
+  it('Colony Suppression: tras recibir un enemigo daño que no es de combate, Fracture y Slow', () => {
+    const vidar = cat('ST01-U06', 'player1', P, { energy: 1 })
+    let s = hand(game([vidar, dummy('e', E1)]), 'player1', 'DX01-T25')
+    s = run(s, { type: 'USE_ABILITY', unitId: vidar.id, abilityIndex: 0, targetId: 'e' })
+    expect(s.pendingResponse).toMatchObject({ trigger: 'after_noncombat_damage', forPlayerId: 'player1' })
+    s = run(s, { type: 'PLAY_RESPONSE', cardId: 'DX01-T25' }, 'player1')
+    expect(statuses(s, 'e')).toEqual(['fracture', 'slow'])
+  })
+  it('Zaku Ambush Tactics: si un enemigo acaba su movimiento a [Range 3] de una unidad Zeon, esta le ataca', () => {
+    const mover = cat('ST01-U01', 'player2', { q: 9, r: 4 })
+    let s = hand(game([mover, zaku()]), 'player1', 'DX01-T26')
+    s = run(s, { type: 'ADVANCE', unitId: mover.id, to: E3 }, 'player2')
+    expect(s.pendingResponse).toMatchObject({ trigger: 'after_enemy_advance', forPlayerId: 'player1' })
+    s = passAll(run(s, { type: 'PLAY_RESPONSE', cardId: 'DX01-T26' }, 'player1', dice(5, 5, 5, 5, 5)))
+    expect(damageTaken(s, mover.id)).toBe(5)
+  })
+  it('Zeon Fortification: el defensor recibe −2 y, si sobrevive, hace 2 de daño al atacante', () => {
+    const enemy = cat('ST01-U01', 'player2', E1)
+    const s = hand(game([enemy, zaku()]), 'player1', 'DX01-T27')
+    const after = attackWith(s, enemy.id, 'Beam Saber', 'DX01-U07_player1_1', [5, 5, 5, 1, 1, 1], 'player1', 'DX01-T27')
+    expect(damageTaken(after, 'DX01-U07_player1_1')).toBe(1)
+    expect(damageTaken(after, enemy.id)).toBe(2)
+  })
+  it('Focus y Shoulder Bash', () => {
+    expect(play(game([zaku(), dummy('e', FAR)]), 'DX01-U07_player1_1', 'DX01-T28').units['DX01-U07_player1_1'].energy).toBe(1)
+    expect(gridDistance(play(game([zaku(), dummy('e', E1)]), 'DX01-U07_player1_1', 'DX01-T29', { targetId: 'e' }).units.e.position!, P)).toBe(3)
+  })
+  it('Underdog Strike: [Strength +4] si el atacante vale menos VP que algún defensor', () => {
+    const s = hand(game([zaku(), dummy('e', E1, { vp: 8 })]), 'player1', 'DX01-T30')
+    expect(attackWith(s, 'DX01-U07_player1_1', 'Knuckle Shield', 'e', [], 'player1', 'DX01-T30').lastAttack!.rolls).toHaveLength(7)
+    const even = hand(game([zaku(), dummy('e', E1, { vp: 5 })]), 'player1', 'DX01-T30')
+    expect(run(even, { type: 'ATTACK', unitId: 'DX01-U07_player1_1', weaponIndex: 0, targetId: 'e' }).pendingResponse).toBeNull()
+  })
+  it('Hyperspeed: el Hyper Bazooka de Gundam cuesta TL −3 (mín. 1)', () => {
+    let s = game([gundam(), dummy('e', E3)])
+    const round = getUnitRound(s.timeline, 'DX01-U01_player1_1')!
+    s = attack(play(s, 'DX01-U01_player1_1', 'DX01-T31'), 'DX01-U01_player1_1', 'Hyper Bazooka', 'e', [])
+    expect(getUnitRound(s.timeline, 'DX01-U01_player1_1')).toBe(round + 1)
+  })
+  it("N Field Assault, Casval's Vengeance y Kycilia's Final Stand (sin las partes de escenario)", () => {
+    expect(upgrades(play(game([gundam(), dummy('e', FAR)]), 'DX01-U01_player1_1', 'DX01-T33', { choice: 'shield' }), 'DX01-U01_player1_1', 'shield')).toBe(1)
+    expect(play(game([zeong(), dummy('e', FAR)]), 'DX01-U09_player1_1', 'DX01-T34', { targetHex: E2 }).units['DX01-U09_player1_1'].position).toEqual(E2)
+    const k = game([zaku(), dummy('e', E2), dummy('f', { q: 0, r: 9 })])
+    k.board['6,5'].objectiveToken = { id: 'o', vpValue: 5, controlledBy: 'player1' }
+    const after = play(k, 'DX01-U07_player1_1', 'DX01-T35', { choices: ['e'] })
+    expect(damageTaken(after, 'e')).toBe(1)
+    playRejected(k, 'DX01-U07_player1_1', 'DX01-T35', { choices: ['f'] })
   })
 })

@@ -555,9 +555,10 @@ describe('Construcción de escuadra y mazo', () => {
   const units = loadUnitCatalog()
   const tactics = loadTacticsCatalog()
 
-  it('el catálogo incluye las 15 unidades oficiales', () => {
+  it('el catálogo incluye las 28 unidades oficiales y los 2 Reinforcement de DX01', () => {
     const official = units.filter(u => !u.cardId.startsWith('DM01'))
-    expect(official).toHaveLength(15)
+    expect(official).toHaveLength(30)
+    expect(official.filter(u => u.reinforcement).map(u => u.cardId)).toEqual(['DX01-U05A', 'DX01-U11A'])
     expect(units.find(u => u.cardId === 'ST01-U01')).toMatchObject({ hp: 15, vp: 8, tl: 2, signature: 'Legendary Hero' })
   })
   it('escuadra de 3 sin repetir salvo Mass Produced', () => {
@@ -565,6 +566,20 @@ describe('Construcción de escuadra y mazo', () => {
     expect(validateSquad(['ST01-U01', 'ST01-U01', 'ST01-U04'], units)).not.toBeNull()
     expect(validateSquad(['EX01-U02', 'EX01-U02', 'ST01-U04'], units)).toBeNull()   // Torohachi es Mass Produced
     expect(validateSquad(['ST01-U01', 'ST01-U02'], units)).not.toBeNull()
+  })
+  it('escuadra: no se pueden elegir Carriers, Reinforcement ni Zeong Head', () => {
+    expect(validateSquad(['DX01-U04', 'DX01-U04', 'DX01-U07'], units)).toBeNull()   // GM es Mass Produced
+    expect(validateSquad(['DX01-U06', 'ST01-U02', 'ST01-U04'], units)).toMatch(/Carrier/)
+    expect(validateSquad(['DX01-U12', 'ST01-U02', 'ST01-U04'], units)).toMatch(/Carrier/)
+    expect(validateSquad(['DX01-U05A', 'ST01-U02', 'ST01-U04'], units)).toMatch(/Reinforcement/)
+    expect(validateSquad(['DX01-U09A', 'ST01-U02', 'ST01-U04'], units)).toMatch(/Transform/)
+  })
+  it('mazo: las cartas que necesitan un elemento de escenario no se pueden incluir', () => {
+    const squad = ['DX01-U01', 'DX01-U02', 'DX01-U03']
+    const ids = eligibleCards(squad, units, tactics).map(c => c.id)
+    expect(ids).toContain('DX01-T33')
+    expect(ids).not.toContain('DX01-T32')
+    expect(ids).not.toContain('DX01-T36')
   })
   it('mazo: cartas con rasgo solo si la escuadra lo tiene', () => {
     const squad = ['ST01-U01', 'PA01-U02', 'PA01-U03']   // todo Earth Federation
@@ -731,9 +746,9 @@ describe('Cartas Command de la lista oficial', () => {
   const play = (g: GameState, extra: object = {}) =>
     processAction(g, { type: 'PLAY_CARD', unitId: 'a', cardId: g.players.player1.tactics.hand[0].id, ...extra } as never, 'player1')
 
-  it('la lista oficial tiene 45 cartas con su código', () => {
+  it('la lista oficial tiene 81 cartas con su código', () => {
     const off = tactics.filter(c => c.source === 'oficial')
-    expect(off).toHaveLength(45)
+    expect(off).toHaveLength(81)
     expect(off.find(c => c.id === 'ST01-T10')?.name).toBe('Crimson Execution')
   })
   it('Crimson Execution: Dash y Heat Hawk adicionales a TL 0', () => {
@@ -1565,11 +1580,13 @@ describe('Estrategias del bot', () => {
   })
   it('no juega cartas cuya condición no se cumple (si no, el motor las rechaza y el bot pierde la activación)', () => {
     const g = setup()
+    // (nivel normal: el difícil y el experto deciden las cartas con el táctico, que simula con el motor)
     g.players.player1.tactics.hand = [card("Hero's Might")]
-    expect(chooseBotAction(g, 'player1', () => 0.1, 'dificil', 'agresion').type).not.toBe('PLAY_CARD')
+    expect(chooseBotAction(g, 'player1', () => 0.1, 'normal', 'agresion').type).not.toBe('PLAY_CARD')
     g.players.player1.garrisonsRescued = 3
-    expect(chooseBotAction(g, 'player1', () => 0.1, 'dificil', 'agresion')).toMatchObject({ type: 'PLAY_CARD' })
+    expect(chooseBotAction(g, 'player1', () => 0.1, 'normal', 'agresion')).toMatchObject({ type: 'PLAY_CARD' })
     g.players.player1.tactics.hand = [card('Full System Burn')]   // exige una unidad Londo Bell
+    expect(chooseBotAction(g, 'player1', () => 0.1, 'normal', 'agresion').type).not.toBe('PLAY_CARD')
     expect(chooseBotAction(g, 'player1', () => 0.1, 'dificil', 'agresion').type).not.toBe('PLAY_CARD')
   })
 })

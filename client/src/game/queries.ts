@@ -276,9 +276,24 @@ export function areaHexes(state: GameState, from: HexCoord, weapon: Weapon, targ
 
 // Objetivos reales de un ataque apuntado a `targetKey`: el principal más los
 // adicionales de la plantilla o del efecto "also targets each enemy adjacent".
+// El arma con los cambios de la activación: Long Range Assault ([Range +3] e ignora la LoS)
+// y Through the Debris (el siguiente ataque ignora la LoS).
+export function effectiveWeapon(state: GameState, unitId: string, weapon: Weapon): Weapon {
+  const act = state.activation?.unitId === unitId ? state.activation : null
+  const buff = act?.weaponBuffs?.[weapon.name]
+  const ignore = !!buff?.ignoreLos || !!act?.nextAttackIgnoreLos
+  if (!buff && !ignore) return weapon
+  return { ...weapon, range: weapon.range + (buff?.range ?? 0), ...(ignore ? { ignoreLos: true } : {}) }
+}
+
+export function ignoresLos(weapon: Weapon): boolean {
+  return !!weapon.ignoreLos || weapon.effectData?.type === 'ignore_los'
+}
+
 export function attackTargets(state: GameState, unitId: string, weapon: Weapon, targetKey: string, aim?: AreaAim): TargetRef[] {
   const unit = state.units[unitId]
   if (!unit?.position) return []
+  weapon = effectiveWeapon(state, unitId, weapon)
   const primary = targetAt(state, targetKey, unit.playerId)
   const keys = weapon.area ? areaHexes(state, unit.position, weapon, targetKey, aim) : [targetKey]
   const result: TargetRef[] = []
@@ -286,7 +301,7 @@ export function attackTargets(state: GameState, unitId: string, weapon: Weapon, 
     const t = targetAt(state, k, unit.playerId)
     if (!t) continue
     // Las áreas de efecto ignoran unidades y Garrisons para la línea de visión
-    if (weapon.area && k !== targetKey && weapon.effectData?.type !== 'ignore_los' &&
+    if (weapon.area && k !== targetKey && !ignoresLos(weapon) &&
         !checkLineOfSight(unit.position, keyToHex(k), state.board).clear) continue
     result.push(t)
   }
@@ -302,6 +317,7 @@ export function attackTargets(state: GameState, unitId: string, weapon: Weapon, 
 export function checkAttackTargetWith(state: GameState, unitId: string, weapon: Weapon, targetKey: string, aim?: AreaAim): TargetCheck {
   const unit = state.units[unitId]
   if (!unit?.position) return { ok: false, reason: 'Unidad no válida' }
+  weapon = effectiveWeapon(state, unitId, weapon)
   const target = targetAt(state, targetKey, unit.playerId)
   if (!target) return { ok: false, reason: 'No hay un enemigo en ese hex' }
 
@@ -317,7 +333,7 @@ export function checkAttackTargetWith(state: GameState, unitId: string, weapon: 
   const to = weapon.area === 'flower' && aim?.center ? aim.center : keyToHex(targetKey)
   if (weapon.area !== 'cone' && weapon.area !== 'pattern' && gridDistance(from, to) > weapon.range) return { ok: false, reason: 'Objetivo fuera de alcance' }
 
-  if (weapon.effectData?.type !== 'ignore_los') {
+  if (!ignoresLos(weapon)) {
     // Las áreas de efecto ignoran unidades y Garrisons para la línea de visión
     const blockers = weapon.area ? new Set<string>() : enemyHexes(state, unit.playerId)
     blockers.delete(hexKey(to))
@@ -414,6 +430,9 @@ export function canPlayResponseCard(state: GameState, player: PlayerId, card: Ta
   if (!e || card.type !== 'response' || !t || !responseMatches(e, t)) return false
   if (t === 'after_damage') return damagedAllies(state, player, state.pendingResponse?.damagedUnitIds ?? state.pendingDamaged).length > 0
   if (e.type === 'protective_shot') return protectiveShooters(state, player, card).length > 0
+  if (t === 'after_enemy_advance') return enemyMoveResponders(state, player, card).length > 0
+  if (t === 'after_noncombat_damage') return noncombatVictims(state, player).length > 0
+  if (t === 'on_defeat') return false   // Last Shooting se juega sola al caer Gundam (combat.ts)
   const duringAttack = t === 'before_attack_roll' || t === 'after_attack_roll' || t === 'after_combat_damage'
   const pa = state.pendingAttack
   if (!duringAttack || (!pa && t === 'after_combat_damage')) return true
@@ -423,10 +442,18 @@ export function canPlayResponseCard(state: GameState, player: PlayerId, card: Ta
   const side = attacker.playerId === player ? 'attacker' : 'defender'
   if (e.side && e.side !== side) return false
   const actors = side === 'attacker' ? [attacker.id] : attackDefenders(state, player)
+  // Bold Stand: el Challenge lo hace la unidad de la firma (que no defiende), a [Range 4]
+  if (e.type === 'grant_challenge' && e.self) {
+    return challengeOptions(state, player, e.range2 ?? 2).some(o => state.units[o.challengerId].signature === card.signature)
+  }
   if (actors.length === 0) return false
   if (e.requiresActiveTrait && !actors.some(id => state.units[id].traits.includes(e.requiresActiveTrait!))) return false
   if (card.signature && !actors.some(id => state.units[id].signature === card.signature)) return false
   if (e.ifLowerVp && !actors.some(id => state.units[id].vp < attacker.vp)) return false
+  // Underdog Strike: el atacante vale menos VP que algún defensor
+  if (e.ifFewerVp && !attackDefenders(state, otherPlayer(player)).some(id => state.units[id].vp > attacker.vp)) return false
+  // Defensive Matrix: "If this attack is [Timeline 3] or less"
+  if (e.maxAttackTl !== undefined && pa.weapon.tlCost > e.maxAttackTl) return false
   if (e.requiresAllyWithin && attacker.position && !Object.values(state.units).some(u => u.id !== attacker.id &&
       u.playerId === attacker.playerId && u.position && withinRange(state, attacker.playerId, attacker.position!, u.position, e.requiresAllyWithin!))) return false
   if (e.type === 'gain_energy' && !pa.damagedIds.some(id => state.units[id]?.playerId === player && state.units[id].position)) return false
@@ -438,6 +465,36 @@ export function canPlayResponseCard(state: GameState, player: PlayerId, card: Ta
     if (!actors.some(id => state.units[id].weapons.some(w => checkAttackTargetWith(state, id, w, key).ok))) return false
   }
   return true
+}
+
+// Cowardly Reflex / Zaku Ambush Tactics / Iron Grip: unidades propias que pueden responder
+// a la unidad enemiga que acaba de terminar su movimiento.
+export function enemyMoveResponders(state: GameState, player: PlayerId, card: TacticsCard): string[] {
+  const e = card.effectData
+  const movedId = state.pendingResponse?.movedUnitId
+  const moved = movedId ? state.units[movedId] : null
+  if (!e || !moved?.position || moved.playerId === player) return []
+  const mine = Object.values(state.units).filter(u => u.playerId === player && u.position)
+  switch (e.type) {
+    case 'move_after_enemy_move':   // Cowardly Reflex: el enemigo acaba a [Range 3] de Guncannon
+      return mine.filter(u => u.signature === card.signature && withinRange(state, player, u.position!, moved.position!, e.range ?? 3)).map(u => u.id)
+    case 'ambush': {                // Zaku Ambush Tactics: una unidad Zeon a [Range 3] que pueda atacarle
+      const key = hexKey(moved.position)
+      return mine.filter(u => (!e.requiresActiveTrait || u.traits.includes(e.requiresActiveTrait)) &&
+        withinRange(state, player, u.position!, moved.position!, e.range ?? 3) &&
+        u.weapons.some(w => checkAttackTargetWith(state, u.id, w, key).ok)).map(u => u.id)
+    }
+    case 'damage_on_adjacent_enemy':   // Iron Grip (demo): el enemigo acaba adyacente
+      return mine.filter(u => gridDistance(u.position!, moved.position!) === 1).map(u => u.id)
+    default:
+      return []
+  }
+}
+
+// Colony Suppression: enemigos (de `player`) que acaban de recibir daño que no es de combate
+export function noncombatVictims(state: GameState, player: PlayerId): string[] {
+  const ids = state.pendingResponse?.damagedUnitIds ?? state.pendingNoncombat ?? []
+  return ids.filter(id => state.units[id]?.position && state.units[id].playerId !== player)
 }
 
 // ─── CHALLENGE Y RESPONSE FUERA DE TURNO ──────────────────────────────────────
@@ -522,6 +579,31 @@ export function responseAbilityOptionsFor(state: GameState, player: PlayerId, pe
         case 'damage_after_move':      // Blitzing Slash: daño a cada enemigo al que se ha puesto adyacente
           if (t === 'after_move' && pending.movedUnitId === u.id && (pending.newlyAdjacent ?? []).some(k => targetAt(state, k, player))) add()
           break
+        // ── Deluxe Set 01 ──
+        case 'set_crits':              // Newtype Reflexes: [After Attack Roll] si esta unidad ataca, 2 dados a crítico
+          if (t === 'after_attack_roll' && ownAttack && u.id === attacker!.id && pa!.rolls.some(r => r < pa!.critThreshold)) add({ choose: 'die', count: d.amount ?? 2 })
+          break
+        case 'slow_on_attack': {       // Cowardly Shot: [After Combat Damage] si esta unidad atacó, Slow al objetivo
+          const target = primary?.kind === 'unit' ? state.units[primary.id] : null
+          if (t === 'after_combat_damage' && ownAttack && u.id === attacker!.id && target?.position) add()
+          break
+        }
+        case 'guard':                  // Guard: [After Attack Roll] si hizo Challenge en este ataque, gana un Shield
+          if (t === 'after_attack_roll' && (pa?.challengers ?? []).includes(u.id)) add()
+          break
+        case 'tri_star':               // Tri-Star Assault: un enemigo a [Range 4] atacó a otro aliado → 3 de daño
+          if (t === 'after_combat_damage' && pa && attacker?.position && attacker.playerId !== player && !pa.targetIds.includes(u.id) &&
+              pa.targetIds.some(id => state.units[id]?.playerId === player) && withinRange(state, player, u.position!, attacker.position, d.range ?? 4)) add()
+          break
+        case 'artillery_support':      // Artillery Support: daño a cada enemigo a [Range 3] atacado por otro aliado
+          if (t === 'after_combat_damage' && ownAttack && u.id !== attacker!.id &&
+              pa!.targetIds.some(id => state.units[id]?.position && state.units[id].playerId !== player && withinRange(state, player, u.position!, state.units[id].position!, d.range ?? 3))) add()
+          break
+        case 'damage_enemy_moved_adjacent': {   // Reactive Fire: el enemigo que acaba su movimiento a su lado recibe 2
+          const moved = pending.movedUnitId ? state.units[pending.movedUnitId] : null
+          if (t === 'after_enemy_advance' && moved?.position && moved.playerId !== player && gridDistance(moved.position, u.position!) === 1) add()
+          break
+        }
         case 'damage_after_dash': {    // Char Kick: tras un Dash, daño a un enemigo adyacente (a elegir)
           if (t !== 'after_move' || !pending.dashed || pending.movedUnitId !== u.id) break
           const targets = getNeighbors(u.position!).map(hexKey).filter(k => { const x = targetAt(state, k, player); return x && x.kind !== 'rws' })
@@ -563,4 +645,14 @@ export function followUpReady(s: GameState): boolean {
 export function actingPlayer(s: GameState): PlayerId {
   return s.pendingDice?.forPlayerId ?? s.pendingForcedMove?.forPlayerId ?? s.pendingResponse?.forPlayerId
     ?? (followUpReady(s) ? s.pendingFollowUp!.playerId : null) ?? s.activePlayerId
+}
+
+// ─── DELUXE SET 01 ────────────────────────────────────────────────────────────
+
+// Entrenched (Guntank DX01): "While this unit is on or adjacent to an Objective, it gains
+// [Strength +2] and can't be moved by enemies."
+export function isEntrenched(state: GameState, unitId: string): boolean {
+  const u = state.units[unitId]
+  if (!u?.position || !u.abilities.some(a => a.type === 'ONG' && a.abilityData?.type === 'entrenched')) return false
+  return Object.values(state.board).some(h => h.objectiveToken && gridDistance(h.coord, u.position!) <= 1)
 }

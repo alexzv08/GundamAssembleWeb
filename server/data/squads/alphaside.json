@@ -1,0 +1,1979 @@
+{
+  "source": "Escuadras de la comunidad ALPHASIDE (aportadas por el autor)",
+  "squads": [
+    {
+      "id": "starter_st01",
+      "name": "ST01 Starter — Heroes",
+      "author": "ALPHASIDE",
+      "units": [
+        "ST01-U01",
+        "ST01-U04",
+        "ST01-U03"
+      ],
+      "cards": [
+        "ST01-T01",
+        "ST01-T10",
+        "ST01-T03",
+        "ST01-T09",
+        "ST01-T18",
+        "ST01-T16",
+        "ST01-T05",
+        "ST01-T14",
+        "ST01-T15"
+      ]
+    },
+    {
+      "id": "starter_pa01",
+      "name": "PA01 Starter — Federation",
+      "author": "ALPHASIDE",
+      "units": [
+        "PA01-U01",
+        "PA01-U02",
+        "PA01-U03"
+      ],
+      "cards": [
+        "ST01-T09",
+        "ST01-T18",
+        "ST01-T16",
+        "ST01-T08",
+        "ST01-T05",
+        "ST01-T14",
+        "ST01-T15",
+        "ST01-T13",
+        "ST01-T17"
+      ]
+    },
+    {
+      "id": "starter_ex01",
+      "name": "EX01 Starter — Londo Bell",
+      "author": "ALPHASIDE",
+      "units": [
+        "EX01-U01",
+        "EX01-U03",
+        "EX01-U02"
+      ],
+      "cards": [
+        "EX01-T01",
+        "EX01-T02",
+        "EX01-T03",
+        "EX01-T04",
+        "EX01-T05",
+        "EX01-T06",
+        "EX01-T07",
+        "EX01-T08",
+        "EX01-T09"
+      ]
+    },
+    {
+      "id": "squad_1794368946503",
+      "name": "urielxiv - WFM Typal",
+      "author": "urielxiv",
+      "units": [
+        "EX02-U01",
+        "EX02-U03",
+        "EX02-U02"
+      ],
+      "cards": [
+        "EX02-T01",
+        "EX02-T03",
+        "EX02-T02",
+        "EX02-T04",
+        "EX02-T07",
+        "EX02-T06",
+        "EX02-T08",
+        "PA01-T06",
+        "ST01-T09"
+      ]
+    },
+    {
+      "id": "squad_1794239736629",
+      "name": "urielxiv - Unicorn EMS",
+      "author": "urielxiv",
+      "units": [
+        "PA01-U01",
+        "EX01-U01",
+        "ST01-U04"
+      ],
+      "cards": [
+        "ST01-T10",
+        "PA01-T01",
+        "PA01-T05",
+        "EX01-T01",
+        "EX01-T08",
+        "PA01-T06",
+        "ST01-T09",
+        "EX01-T05",
+        "EX01-T07"
+      ]
+    },
+    {
+      "id": "squad_1794162042941",
+      "name": "urielxiv - EMS Vidar",
+      "author": "urielxiv",
+      "units": [
+        "ST01-U06",
+        "PA01-U01",
+        "ST01-U04"
+      ],
+      "cards": [
+        "PA01-T04",
+        "PA01-T05",
+        "ST01-T12",
+        "PA01-T01",
+        "PA01-T06",
+        "ST01-T10",
+        "ST01-T09",
+        "ST01-T04",
+        "ST01-T07"
+      ]
+    },
+    {
+      "id": "squad_1792510603746",
+      "name": "Good",
+      "author": "dominic12343",
+      "units": [
+        "EX02-U01",
+        "EX01-U03",
+        "EX01-U01"
+      ],
+      "cards": [
+        "EX01-T05",
+        "EX01-T04",
+        "EX01-T03",
+        "EX01-T01",
+        "EX01-T07",
+        "EX01-T08",
+        "EX01-T09",
+        "ST01-T05",
+        "ST01-T07"
+      ]
+    },
+    {
+      "id": "squad_1794698017624",
+      "name": "Iron Blooded Rebellion",
+      "author": "wannabewaifu",
+      "units": [
+        "ST01-U03",
+        "ST01-U06",
+        "ST01-U04"
+      ],
+      "cards": [
+        "ST01-T10",
+        "ST01-T12",
+        "ST01-T03",
+        "ST01-T09",
+        "ST01-T05",
+        "ST01-T14",
+        "ST01-T07",
+        "ST01-T16",
+        "ST01-T15"
+      ]
+    },
+    {
+      "id": "squad_1794971488154",
+      "name": "ST01 - Starter Villans",
+      "author": "sauruswarrior",
+      "units": [
+        "ST01-U04",
+        "ST01-U05",
+        "ST01-U06"
+      ],
+      "cards": [
+        "ST01-T10",
+        "ST01-T12",
+        "ST01-T11",
+        "ST01-T07",
+        "ST01-T15",
+        "ST01-T16",
+        "ST01-T04",
+        "ST01-T14",
+        "ST01-T09"
+      ]
+    },
+    {
+      "id": "squad_1794725171286",
+      "name": "Epyon Debuffers",
+      "author": "spitmaster92",
+      "units": [
+        "ST01-U05",
+        "ST01-U04",
+        "PA01-U01"
+      ],
+      "cards": [
+        "PA01-T01",
+        "ST01-T11",
+        "ST01-T10",
+        "ST01-T16",
+        "ST01-T04",
+        "ST01-T08",
+        "EX01-T09",
+        "ST01-T06",
+        "PA01-T06"
+      ]
+    },
+    {
+      "id": "squad_1794151214376",
+      "name": "Zakus",
+      "author": "u.s.m.c.contra",
+      "units": [
+        "DX01-U10",
+        "ST01-U04",
+        "DX01-U07"
+      ],
+      "cards": [
+        "DX01-T26",
+        "DX01-T24",
+        "DX01-T27",
+        "ST01-T16",
+        "ST01-T09",
+        "ST01-T10",
+        "DX01-T19",
+        "DX01-T16",
+        "DX01-T25"
+      ]
+    },
+    {
+      "id": "squad_1793033704694",
+      "name": "diddyohiosigma",
+      "author": "vidarvidar321",
+      "units": [
+        "EX01-U01",
+        "EX01-U03",
+        "EX01-U02"
+      ],
+      "cards": [
+        "EX01-T08",
+        "EX01-T07",
+        "EX01-T01",
+        "EX01-T02",
+        "EX01-T03",
+        "EX01-T04",
+        "EX01-T05",
+        "ST01-T15",
+        "PA01-T04"
+      ]
+    },
+    {
+      "id": "squad_1793230592219",
+      "name": "Zero Unicorn",
+      "author": "kahos_angel",
+      "units": [
+        "EX01-U01",
+        "ST01-U02",
+        "PA01-U01"
+      ],
+      "cards": [
+        "ST01-T16",
+        "ST01-T15",
+        "ST01-T07",
+        "ST01-T13",
+        "ST01-T17",
+        "ST01-T05",
+        "ST01-T09",
+        "EX01-T08",
+        "EX01-T01"
+      ]
+    },
+    {
+      "id": "squad_1792469555549",
+      "name": "Hover squad",
+      "author": "dominic12343",
+      "units": [
+        "EX01-U03",
+        "ST01-U05",
+        "ST01-U02"
+      ],
+      "cards": [
+        "ST01-T02",
+        "EX01-T08",
+        "EX01-T05",
+        "EX01-T09",
+        "ST01-T09",
+        "ST01-T11",
+        "EX01-T03",
+        "EX01-T04",
+        "ST01-T07"
+      ]
+    },
+    {
+      "id": "squad_1792608731161",
+      "name": "fast vidar zaku 2",
+      "author": "miniyay",
+      "units": [
+        "EX01-U02",
+        "ST01-U06",
+        "ST01-U04"
+      ],
+      "cards": [
+        "ST01-T12",
+        "ST01-T10",
+        "EX01-T02",
+        "ST01-T06",
+        "ST01-T14",
+        "ST01-T05",
+        "ST01-T17",
+        "ST01-T09",
+        "ST01-T08"
+      ]
+    },
+    {
+      "id": "squad_1789922051322",
+      "name": "Federation",
+      "author": "1gnis",
+      "units": [
+        "PA01-U01",
+        "PA01-U02",
+        "PA01-U03"
+      ],
+      "cards": [
+        "ST01-T09",
+        "ST01-T08",
+        "ST01-T13",
+        "ST01-T15",
+        "ST01-T05",
+        "ST01-T17",
+        "ST01-T06",
+        "ST01-T16",
+        "ST01-T07"
+      ]
+    },
+    {
+      "id": "squad_1794739733202",
+      "name": "Barbatos Fury",
+      "author": "spitmaster92",
+      "units": [
+        "ST01-U03",
+        "EX01-U01",
+        "EX01-U02"
+      ],
+      "cards": [
+        "EX01-T01",
+        "ST01-T03",
+        "EX01-T02",
+        "EX01-T08",
+        "PA01-T05",
+        "EX01-T05",
+        "ST01-T16",
+        "ST01-T05",
+        "ST01-T17"
+      ]
+    },
+    {
+      "id": "squad_1792287487404",
+      "name": "gundam unicorn",
+      "author": "tommytheotaku777",
+      "units": [
+        "EX01-U01",
+        "EX01-U03",
+        "EX01-U02"
+      ],
+      "cards": [
+        "ST01-T14",
+        "ST01-T18",
+        "EX01-T01",
+        "ST01-T13",
+        "ST01-T16",
+        "ST01-T09",
+        "ST01-T08",
+        "ST01-T05",
+        "EX01-T08"
+      ]
+    },
+    {
+      "id": "squad_1791148052375",
+      "name": "new squad",
+      "author": "th3gr3g",
+      "units": [
+        "ST01-U03",
+        "ST01-U05",
+        "ST01-U01"
+      ],
+      "cards": [
+        "ST01-T14",
+        "ST01-T16",
+        "ST01-T18",
+        "ST01-T07",
+        "ST01-T15",
+        "ST01-T13",
+        "ST01-T03",
+        "ST01-T11",
+        "ST01-T01"
+      ]
+    },
+    {
+      "id": "squad_1795994467539",
+      "name": "Black Tri-Stars",
+      "author": "mythicalhell",
+      "units": [
+        "DX01-U08",
+        "DX01-U08",
+        "DX01-U08"
+      ],
+      "cards": [
+        "DX01-T17",
+        "DX01-T22",
+        "DX01-T27",
+        "DX01-T23",
+        "DX01-T24",
+        "DX01-T26",
+        "ST01-T05",
+        "ST01-T07",
+        "DX01-T28"
+      ]
+    },
+    {
+      "id": "squad_1794325406021",
+      "name": "Supply Crate Snatchers",
+      "author": "nidles",
+      "units": [
+        "PA01-U01",
+        "ST01-U03",
+        "ST01-U06"
+      ],
+      "cards": [
+        "ST01-T03",
+        "PA01-T05",
+        "PA01-T04",
+        "PA01-T01",
+        "ST01-T04",
+        "ST01-T16",
+        "PA01-T06",
+        "ST01-T05",
+        "ST01-T17"
+      ]
+    },
+    {
+      "id": "squad_1795197877056",
+      "name": "SPEED",
+      "author": "hexen",
+      "units": [
+        "ST01-U06",
+        "ST01-U04",
+        "EX01-U03"
+      ],
+      "cards": [
+        "ST01-T10",
+        "ST01-T12",
+        "EX01-T03",
+        "EX01-T09",
+        "EX01-T05",
+        "EX01-T08",
+        "ST01-T07",
+        "ST01-T09",
+        "ST01-T08"
+      ]
+    },
+    {
+      "id": "squad_1795097791131",
+      "name": "OYW 1",
+      "author": "daddydelita",
+      "units": [
+        "ST01-U03",
+        "PA01-U01",
+        "ST01-U01"
+      ],
+      "cards": [
+        "PA01-T01",
+        "ST01-T03",
+        "ST01-T01",
+        "DX01-T10",
+        "DX01-T11",
+        "DX01-T12",
+        "ST01-T15",
+        "ST01-T16",
+        "PA01-T08"
+      ]
+    },
+    {
+      "id": "squad_1794388656428",
+      "name": "Zaku rush",
+      "author": "theblanket145",
+      "units": [
+        "ST01-U04",
+        "DX01-U07",
+        "DX01-U07"
+      ],
+      "cards": [
+        "ST01-T10",
+        "DX01-T27",
+        "DX01-T22",
+        "DX01-T25",
+        "ST01-T07",
+        "ST01-T09",
+        "ST01-T14",
+        "PA01-T06",
+        "DX01-T26"
+      ]
+    },
+    {
+      "id": "squad_1796336178449",
+      "name": "tourney list",
+      "author": "zombiekira",
+      "units": [
+        "ST01-U02",
+        "EX01-U01",
+        "EX02-U01"
+      ],
+      "cards": [
+        "EX01-T01",
+        "ST01-T02",
+        "EX02-T04",
+        "EX01-T05",
+        "EX01-T07",
+        "EX01-T06",
+        "ST01-T09",
+        "ST01-T15",
+        "ST01-T16"
+      ]
+    },
+    {
+      "id": "squad_1795086965332",
+      "name": "Earth Federation best",
+      "author": "gigigrunge81",
+      "units": [
+        "PA01-U01",
+        "DX01-U02",
+        "DX01-U01"
+      ],
+      "cards": [
+        "PA01-T01",
+        "DX01-T01",
+        "DX01-T02",
+        "DX01-T07",
+        "DX01-T10",
+        "DX01-T11",
+        "DX01-T08",
+        "DX01-T06",
+        "PA01-T08"
+      ]
+    },
+    {
+      "id": "squad_1795062918165",
+      "name": "Antagonists",
+      "author": "spark777",
+      "units": [
+        "ST01-U04",
+        "ST01-U06",
+        "ST01-U05"
+      ],
+      "cards": [
+        "ST01-T10",
+        "ST01-T12",
+        "ST01-T11",
+        "ST01-T14",
+        "ST01-T09",
+        "ST01-T17",
+        "ST01-T04",
+        "ST01-T13",
+        "ST01-T05"
+      ]
+    },
+    {
+      "id": "squad_1794828328829",
+      "name": "Gundammit",
+      "author": "bratnesti",
+      "units": [
+        "ST01-U03",
+        "ST01-U02",
+        "ST01-U05"
+      ],
+      "cards": [
+        "ST01-T04",
+        "ST01-T15",
+        "ST01-T16",
+        "ST01-T11",
+        "ST01-T17",
+        "ST01-T09",
+        "ST01-T08",
+        "ST01-T03",
+        "ST01-T02"
+      ]
+    },
+    {
+      "id": "squad_1793935412141",
+      "name": "Vidar main",
+      "author": "jechtblaze",
+      "units": [
+        "ST01-U06",
+        "ST01-U03",
+        "EX02-U02"
+      ],
+      "cards": [
+        "ST01-T12",
+        "ST01-T03",
+        "EX02-T02",
+        "ST01-T17",
+        "ST01-T09",
+        "ST01-T04",
+        "PA01-T06",
+        "EX02-T04",
+        "PA01-T08"
+      ]
+    },
+    {
+      "id": "squad_1796429241523",
+      "name": "Garbage Collectors",
+      "author": "kaza",
+      "units": [
+        "EX01-U02",
+        "EX01-U02",
+        "EX01-U02"
+      ],
+      "cards": [
+        "DX01-T08",
+        "DX01-T12",
+        "DX01-T11",
+        "ST01-T09",
+        "ST01-T17",
+        "EX01-T09",
+        "ST01-T05",
+        "ST01-T13",
+        "DX01-T14"
+      ]
+    },
+    {
+      "id": "squad_1796225786033",
+      "name": "IBO",
+      "author": "hoonchan",
+      "units": [
+        "ST01-U03",
+        "ST01-U04",
+        "ST01-U06"
+      ],
+      "cards": [
+        "ST01-T10",
+        "ST01-T03",
+        "ST01-T12",
+        "ST01-T16",
+        "ST01-T14",
+        "ST01-T07",
+        "ST01-T04",
+        "ST01-T09",
+        "ST01-T05"
+      ]
+    },
+    {
+      "id": "squad_1796260297429",
+      "name": "Witch from Mercury",
+      "author": "hungjewn",
+      "units": [
+        "EX02-U01",
+        "EX02-U02",
+        "EX02-U03"
+      ],
+      "cards": [
+        "EX02-T03",
+        "EX02-T02",
+        "EX02-T01",
+        "EX02-T04",
+        "EX02-T07",
+        "EX02-T08",
+        "EX02-T06",
+        "EX02-T05",
+        "PA01-T09"
+      ]
+    },
+    {
+      "id": "squad_1794614734525",
+      "name": "Zeon Defense",
+      "author": "haven_springs",
+      "units": [
+        "ST01-U04",
+        "DX01-U10",
+        "EX02-U01"
+      ],
+      "cards": [
+        "ST01-T10",
+        "DX01-T19",
+        "EX02-T04",
+        "EX02-T07",
+        "ST01-T05",
+        "DX01-T28",
+        "ST01-T17",
+        "ST01-T09",
+        "DX01-T29"
+      ]
+    },
+    {
+      "id": "squad_1795494318679",
+      "name": "Mass produced trash",
+      "author": "mcdonald48",
+      "units": [
+        "DX01-U07",
+        "DX01-U07",
+        "ST01-U04"
+      ],
+      "cards": [
+        "DX01-T16",
+        "DX01-T24",
+        "DX01-T23",
+        "DX01-T21",
+        "DX01-T26",
+        "DX01-T25",
+        "DX01-T30",
+        "DX01-T29",
+        "ST01-T10"
+      ]
+    },
+    {
+      "id": "squad_1795208258128",
+      "name": "battle night",
+      "author": "anotheronestd",
+      "units": [
+        "ST01-U03",
+        "ST01-U04",
+        "EX01-U01"
+      ],
+      "cards": [
+        "ST01-T10",
+        "EX01-T01",
+        "ST01-T03",
+        "ST01-T08",
+        "ST01-T14",
+        "ST01-T16",
+        "EX01-T05",
+        "EX01-T08",
+        "ST01-T15"
+      ]
+    },
+    {
+      "id": "squad_1795277197592",
+      "name": "Barbs + Double RX",
+      "author": "frostadvocate3004",
+      "units": [
+        "ST01-U03",
+        "PA01-U01",
+        "ST01-U01"
+      ],
+      "cards": [
+        "PA01-T01",
+        "ST01-T03",
+        "ST01-T01",
+        "ST01-T15",
+        "ST01-T16",
+        "PA01-T08",
+        "ST01-T09",
+        "ST01-T17",
+        "ST01-T08"
+      ]
+    },
+    {
+      "id": "squad_1792513828853",
+      "name": "Lake",
+      "author": "1gnis",
+      "units": [
+        "PA01-U03",
+        "EX02-U02",
+        "EX02-U01"
+      ],
+      "cards": [
+        "EX01-T09",
+        "EX02-T06",
+        "EX02-T07",
+        "EX02-T08",
+        "EX02-T04",
+        "EX02-T02",
+        "PA01-T05",
+        "PA01-T03",
+        "EX02-T01"
+      ]
+    },
+    {
+      "id": "squad_1794100513529",
+      "name": "Next wave",
+      "author": "dotswarlock",
+      "units": [
+        "ST01-U04",
+        "ST01-U02",
+        "ST01-U05"
+      ],
+      "cards": [
+        "ST01-T07",
+        "ST01-T17",
+        "ST01-T10",
+        "ST01-T09",
+        "PA01-T07",
+        "ST01-T14",
+        "ST01-T15",
+        "ST01-T08",
+        "ST01-T11"
+      ]
+    },
+    {
+      "id": "squad_1794394202240",
+      "name": "crit spam test",
+      "author": "red_vs_you",
+      "units": [
+        "EX02-U01",
+        "EX02-U02",
+        "EX01-U03"
+      ],
+      "cards": [
+        "EX01-T03",
+        "EX02-T01",
+        "EX01-T08",
+        "EX01-T05",
+        "EX02-T04",
+        "EX02-T07",
+        "PA01-T05",
+        "ST01-T07",
+        "EX01-T07"
+      ]
+    },
+    {
+      "id": "squad_1794300533816",
+      "name": "Test Squad",
+      "author": "munkeykungfu",
+      "units": [
+        "PA01-U01",
+        "ST01-U04",
+        "ST01-U06"
+      ],
+      "cards": [
+        "ST01-T12",
+        "ST01-T10",
+        "PA01-T01",
+        "PA01-T06",
+        "PA01-T05",
+        "ST01-T16",
+        "ST01-T14",
+        "ST01-T04",
+        "PA01-T09"
+      ]
+    },
+    {
+      "id": "squad_1794109245823",
+      "name": "Saviour Complex",
+      "author": "thebiggestfish",
+      "units": [
+        "ST01-U01",
+        "EX01-U02",
+        "EX01-U01"
+      ],
+      "cards": [
+        "EX01-T02",
+        "ST01-T01",
+        "ST01-T06",
+        "PA01-T08",
+        "EX01-T09",
+        "PA01-T06",
+        "ST01-T14",
+        "EX01-T01",
+        "EX01-T08"
+      ]
+    },
+    {
+      "id": "squad_1794143014578",
+      "name": "xX-NEW_TYPE_GANG-Xx",
+      "author": "perfect_praetoriae",
+      "units": [
+        "ST01-U01",
+        "ST01-U04",
+        "EX01-U01"
+      ],
+      "cards": [
+        "ST01-T16",
+        "ST01-T10",
+        "ST01-T13",
+        "EX01-T08",
+        "ST01-T08",
+        "ST01-T06",
+        "ST01-T14",
+        "ST01-T09",
+        "EX01-T01"
+      ]
+    },
+    {
+      "id": "squad_1793563606963",
+      "name": "zaku wing lupus rex",
+      "author": "judgeassault",
+      "units": [
+        "ST01-U03",
+        "ST01-U02",
+        "ST01-U04"
+      ],
+      "cards": [
+        "ST01-T03",
+        "PA01-T06",
+        "ST01-T16",
+        "ST01-T10",
+        "PA01-T09",
+        "PA01-T08",
+        "ST01-T15",
+        "ST01-T13",
+        "ST01-T09"
+      ]
+    },
+    {
+      "id": "squad_1794828992167",
+      "name": "Villains Starter 01",
+      "author": "dakron92",
+      "units": [
+        "ST01-U04",
+        "ST01-U05",
+        "ST01-U06"
+      ],
+      "cards": [
+        "ST01-T10",
+        "ST01-T12",
+        "ST01-T11",
+        "ST01-T07",
+        "ST01-T04",
+        "ST01-T14",
+        "ST01-T09",
+        "ST01-T17",
+        "ST01-T13"
+      ]
+    },
+    {
+      "id": "squad_1794828854353",
+      "name": "Gundam Starter 01",
+      "author": "dakron92",
+      "units": [
+        "ST01-U03",
+        "ST01-U02",
+        "ST01-U01"
+      ],
+      "cards": [
+        "ST01-T03",
+        "ST01-T02",
+        "ST01-T01",
+        "ST01-T15",
+        "ST01-T16",
+        "ST01-T08",
+        "ST01-T05",
+        "ST01-T06",
+        "ST01-T18"
+      ]
+    },
+    {
+      "id": "squad_1796805635704",
+      "name": "Uni Test",
+      "author": "skoopdoggy",
+      "units": [
+        "EX01-U01",
+        "EX01-U03",
+        "PA01-U01"
+      ],
+      "cards": [
+        "PA01-T01",
+        "EX01-T01",
+        "EX01-T03",
+        "PA01-T05",
+        "EX01-T04",
+        "EX01-T07",
+        "EX01-T06",
+        "ST01-T09",
+        "PA01-T06"
+      ]
+    },
+    {
+      "id": "squad_1795805961223",
+      "name": "Ariel Delta Vengeance",
+      "author": "investigatorzimusfb8988",
+      "units": [
+        "ST01-U06",
+        "EX01-U03",
+        "EX02-U01"
+      ],
+      "cards": [
+        "ST01-T12",
+        "EX01-T03",
+        "EX02-T01",
+        "ST01-T09",
+        "ST01-T07",
+        "PA01-T05",
+        "ST01-T04",
+        "PA01-T04",
+        "PA01-T06"
+      ]
+    },
+    {
+      "id": "squad_1796765983847",
+      "name": "Unicorn!",
+      "author": "stevieflame",
+      "units": [
+        "ST01-U03",
+        "EX01-U03",
+        "EX01-U01"
+      ],
+      "cards": [
+        "EX01-T01",
+        "EX01-T03",
+        "ST01-T03",
+        "EX01-T08",
+        "EX01-T05",
+        "EX01-T06",
+        "EX01-T07",
+        "ST01-T07",
+        "ST01-T09"
+      ]
+    },
+    {
+      "id": "squad_1796703070083",
+      "name": "?",
+      "author": ".hmac",
+      "units": [
+        "DX01-U08",
+        "ST01-U03",
+        "PA01-U01"
+      ],
+      "cards": [
+        "PA01-T05",
+        "PA01-T04",
+        "PA01-T01",
+        "ST01-T03",
+        "DX01-T17",
+        "ST01-T09",
+        "ST01-T07",
+        "ST01-T04",
+        "ST01-T16"
+      ]
+    },
+    {
+      "id": "squad_1794985987586",
+      "name": "Uni Squad",
+      "author": "ukryta_jaszczurka",
+      "units": [
+        "EX01-U01",
+        "EX01-U03",
+        "ST01-U03"
+      ],
+      "cards": [
+        "EX01-T08",
+        "EX01-T05",
+        "ST01-T07",
+        "EX01-T07",
+        "ST01-T03",
+        "EX01-T01",
+        "ST01-T16",
+        "ST01-T17",
+        "ST01-T15"
+      ]
+    },
+    {
+      "id": "squad_1795820942356",
+      "name": "epyon",
+      "author": "thebit_bit",
+      "units": [
+        "ST01-U04",
+        "ST01-U05",
+        "PA01-U01"
+      ],
+      "cards": [
+        "ST01-T10",
+        "PA01-T01",
+        "ST01-T11",
+        "PA01-T04",
+        "PA01-T05",
+        "ST01-T09",
+        "PA01-T06",
+        "ST01-T04",
+        "ST01-T07"
+      ]
+    },
+    {
+      "id": "squad_1796652917881",
+      "name": "try hasard",
+      "author": "tarlcaster",
+      "units": [
+        "ST01-U01",
+        "ST01-U04",
+        "ST01-U03"
+      ],
+      "cards": [
+        "ST01-T03",
+        "ST01-T10",
+        "ST01-T01",
+        "ST01-T09",
+        "ST01-T07",
+        "ST01-T04",
+        "PA01-T06",
+        "ST01-T16",
+        "ST01-T15"
+      ]
+    },
+    {
+      "id": "squad_1796163465868_51rj",
+      "name": "Epyon's Gang",
+      "author": "tehgems_28925",
+      "units": [
+        "ST01-U04",
+        "PA01-U01",
+        "ST01-U05"
+      ],
+      "cards": [
+        "ST01-T10",
+        "PA01-T01",
+        "PA01-T04",
+        "ST01-T16",
+        "ST01-T09",
+        "ST01-T05",
+        "PA01-T05",
+        "ST01-T04",
+        "ST01-T11"
+      ]
+    },
+    {
+      "id": "squad_1795537631585_daad",
+      "name": "The Original",
+      "author": "tehgems_28925",
+      "units": [
+        "EX01-U01",
+        "PA01-U01",
+        "ST01-U04"
+      ],
+      "cards": [
+        "EX01-T05",
+        "EX01-T04",
+        "EX01-T01",
+        "PA01-T01",
+        "ST01-T09",
+        "ST01-T10",
+        "ST01-T15",
+        "PA01-T06",
+        "ST01-T07"
+      ]
+    },
+    {
+      "id": "squad_1796581287941",
+      "name": "Zaku Assault",
+      "author": "u.s.m.c.contra",
+      "units": [
+        "DX01-U07",
+        "DX01-U07",
+        "DX01-U07"
+      ],
+      "cards": [
+        "DX01-T16",
+        "DX01-T26",
+        "DX01-T27",
+        "DX01-T25",
+        "DX01-T24",
+        "ST01-T04",
+        "EX01-T09",
+        "DX01-T30",
+        "ST01-T07"
+      ]
+    },
+    {
+      "id": "squad_1796534953565",
+      "name": "Epy Delta",
+      "author": "yusheitslv.100",
+      "units": [
+        "ST01-U06",
+        "ST01-U05",
+        "EX01-U03"
+      ],
+      "cards": [
+        "EX01-T03",
+        "ST01-T11",
+        "ST01-T07",
+        "ST01-T04",
+        "PA01-T05",
+        "ST01-T17",
+        "EX01-T05",
+        "PA01-T04",
+        "ST01-T12"
+      ]
+    },
+    {
+      "id": "squad_1796542312720",
+      "name": "Char and Gundams",
+      "author": "baronvdubs",
+      "units": [
+        "ST01-U01",
+        "ST01-U04",
+        "PA01-U01"
+      ],
+      "cards": [
+        "ST01-T10",
+        "PA01-T01",
+        "ST01-T01",
+        "PA01-T05",
+        "PA01-T04",
+        "ST01-T09",
+        "ST01-T16",
+        "ST01-T14",
+        "ST01-T05"
+      ]
+    },
+    {
+      "id": "squad_1796380751011",
+      "name": "Earth Fed Squad",
+      "author": "glamorousdamage",
+      "units": [
+        "PA01-U01",
+        "EX01-U01",
+        "PA01-U03"
+      ],
+      "cards": [
+        "PA01-T01",
+        "EX01-T01",
+        "PA01-T03",
+        "PA01-T05",
+        "DX01-T07",
+        "DX01-T11",
+        "DX01-T09",
+        "PA01-T04",
+        "DX01-T12"
+      ]
+    },
+    {
+      "id": "squad_1796347680409",
+      "name": "Rick Dom",
+      "author": "le0n1ta5",
+      "units": [
+        "DX01-U08",
+        "DX01-U08",
+        "DX01-U08"
+      ],
+      "cards": [
+        "DX01-T17",
+        "DX01-T22",
+        "DX01-T27",
+        "DX01-T23",
+        "DX01-T26",
+        "DX01-T25",
+        "DX01-T24",
+        "DX01-T21",
+        "PA01-T08"
+      ]
+    },
+    {
+      "id": "squad_1793084739191",
+      "name": "Levithan",
+      "author": "bloondie.",
+      "units": [
+        "ST01-U04",
+        "ST01-U06",
+        "ST01-U03"
+      ],
+      "cards": [
+        "ST01-T12",
+        "ST01-T16",
+        "ST01-T14",
+        "ST01-T10",
+        "ST01-T03",
+        "PA01-T07",
+        "ST01-T09",
+        "PA01-T06",
+        "ST01-T05"
+      ]
+    },
+    {
+      "id": "squad_1796153264261",
+      "name": "Condition Bois",
+      "author": "hopelessheretic",
+      "units": [
+        "ST01-U05",
+        "ST01-U04",
+        "PA01-U01"
+      ],
+      "cards": [
+        "ST01-T10",
+        "PA01-T01",
+        "ST01-T11",
+        "PA01-T04",
+        "PA01-T05",
+        "ST01-T04",
+        "PA01-T06",
+        "ST01-T09",
+        "ST01-T17"
+      ]
+    },
+    {
+      "id": "squad_1796293409940",
+      "name": "testing",
+      "author": "dvdvcdcd1",
+      "units": [
+        "ST01-U03",
+        "ST01-U06",
+        "PA01-U03"
+      ],
+      "cards": [
+        "ST01-T03",
+        "PA01-T03",
+        "ST01-T07",
+        "ST01-T09",
+        "ST01-T16",
+        "PA01-T04",
+        "ST01-T04",
+        "ST01-T15",
+        "ST01-T12"
+      ]
+    },
+    {
+      "id": "squad_1796260199496",
+      "name": "Obj Goblins",
+      "author": "hungjewn",
+      "units": [
+        "ST01-U04",
+        "ST01-U03",
+        "ST01-U06"
+      ],
+      "cards": [
+        "ST01-T09",
+        "ST01-T07",
+        "ST01-T16",
+        "ST01-T10",
+        "ST01-T12",
+        "ST01-T03",
+        "ST01-T04",
+        "ST01-T15",
+        "PA01-T06"
+      ]
+    },
+    {
+      "id": "squad_1796267295895",
+      "name": "BOBBY FTW",
+      "author": "corelliancaesar",
+      "units": [
+        "ST01-U03",
+        "ST01-U02",
+        "ST01-U01"
+      ],
+      "cards": [
+        "ST01-T03",
+        "ST01-T01",
+        "ST01-T16",
+        "ST01-T09",
+        "PA01-T09",
+        "ST01-T08",
+        "ST01-T17",
+        "ST01-T02",
+        "ST01-T14"
+      ]
+    },
+    {
+      "id": "squad_1796250600143",
+      "name": "EMS CZ2 DELTA +",
+      "author": "icetep",
+      "units": [
+        "PA01-U01",
+        "ST01-U04",
+        "EX01-U03"
+      ],
+      "cards": [
+        "ST01-T10",
+        "PA01-T01",
+        "EX01-T03",
+        "ST01-T09",
+        "ST01-T07",
+        "ST01-T16",
+        "PA01-T04",
+        "ST01-T15",
+        "ST01-T04"
+      ]
+    },
+    {
+      "id": "squad_1796152926665",
+      "name": "Unicorn v4",
+      "author": "skilletzorz",
+      "units": [
+        "EX01-U01",
+        "EX02-U01",
+        "ST01-U04"
+      ],
+      "cards": [
+        "EX01-T08",
+        "ST01-T10",
+        "ST01-T09",
+        "DX01-T11",
+        "EX01-T01",
+        "ST01-T15",
+        "EX01-T05",
+        "PA01-T04",
+        "PA01-T05"
+      ]
+    },
+    {
+      "id": "squad_1795942230150",
+      "name": "WFM EMS",
+      "author": "_satom_",
+      "units": [
+        "PA01-U01",
+        "EX02-U01",
+        "EX02-U03"
+      ],
+      "cards": [
+        "PA01-T01",
+        "EX02-T03",
+        "EX02-T01",
+        "EX02-T07",
+        "EX02-T04",
+        "DX01-T12",
+        "ST01-T09",
+        "ST01-T08",
+        "ST01-T04"
+      ]
+    },
+    {
+      "id": "squad_1795854675973",
+      "name": "the gang",
+      "author": "fhysicx",
+      "units": [
+        "ST01-U06",
+        "EX02-U03",
+        "ST01-U02"
+      ],
+      "cards": [
+        "ST01-T16",
+        "ST01-T07",
+        "ST01-T15",
+        "ST01-T14",
+        "ST01-T12",
+        "EX02-T03",
+        "ST01-T09",
+        "EX02-T08",
+        "ST01-T02"
+      ]
+    },
+    {
+      "id": "squad_1795788918244",
+      "name": "My Squad",
+      "author": "scarzoj",
+      "units": [
+        "ST01-U04",
+        "EX01-U01",
+        "EX02-U01"
+      ],
+      "cards": [
+        "ST01-T10",
+        "EX01-T01",
+        "EX01-T08",
+        "EX02-T04",
+        "EX01-T05",
+        "EX02-T06",
+        "ST01-T08",
+        "ST01-T17",
+        "EX02-T07"
+      ]
+    },
+    {
+      "id": "squad_1794368817601",
+      "name": "starter set 01",
+      "author": "icetep",
+      "units": [
+        "ST01-U04",
+        "ST01-U03",
+        "ST01-U02"
+      ],
+      "cards": [
+        "ST01-T10",
+        "ST01-T03",
+        "DX01-T15",
+        "PA01-T09",
+        "ST01-T09",
+        "ST01-T17",
+        "PA01-T07",
+        "ST01-T16",
+        "ST01-T02"
+      ]
+    },
+    {
+      "id": "squad_1795399677339",
+      "name": "Baddies",
+      "author": "leebgb",
+      "units": [
+        "ST01-U04",
+        "ST01-U06",
+        "EX02-U02"
+      ],
+      "cards": [
+        "EX02-T02",
+        "ST01-T10",
+        "ST01-T12",
+        "EX02-T06",
+        "ST01-T07",
+        "ST01-T15",
+        "PA01-T06",
+        "PA01-T09",
+        "ST01-T05"
+      ]
+    },
+    {
+      "id": "squad_1795628685351",
+      "name": "Mixed Media",
+      "author": "storyteller5993",
+      "units": [
+        "DX01-U02",
+        "ST01-U06",
+        "EX01-U03"
+      ],
+      "cards": [
+        "ST01-T12",
+        "DX01-T02",
+        "ST01-T09",
+        "EX01-T03",
+        "EX01-T05",
+        "EX01-T08",
+        "ST01-T07",
+        "DX01-T10",
+        "PA01-T04"
+      ]
+    },
+    {
+      "id": "squad_1795639460839",
+      "name": "Garrison Squad",
+      "author": "megablasterx",
+      "units": [
+        "EX01-U02",
+        "ST01-U01",
+        "ST01-U04"
+      ],
+      "cards": [
+        "ST01-T10",
+        "EX01-T02",
+        "ST01-T01",
+        "ST01-T16",
+        "ST01-T05",
+        "ST01-T13",
+        "ST01-T06",
+        "EX01-T09",
+        "PA01-T05"
+      ]
+    },
+    {
+      "id": "squad_1795579460178",
+      "name": "EX01 Starter — Londo Bell",
+      "author": "timwei919",
+      "units": [
+        "EX01-U01",
+        "EX01-U03",
+        "EX01-U02"
+      ],
+      "cards": [
+        "EX01-T01",
+        "EX01-T02",
+        "EX01-T03",
+        "EX01-T04",
+        "EX01-T05",
+        "EX01-T06",
+        "EX01-T07",
+        "EX01-T08",
+        "EX01-T09"
+      ]
+    },
+    {
+      "id": "squad_1795357414043",
+      "name": "Meta S Tier",
+      "author": "daddydelita",
+      "units": [
+        "ST01-U04",
+        "PA01-U01",
+        "ST01-U06"
+      ],
+      "cards": [
+        "ST01-T10",
+        "PA01-T01",
+        "DX01-T10",
+        "DX01-T12",
+        "DX01-T26",
+        "ST01-T16",
+        "PA01-T08",
+        "ST01-T09",
+        "PA01-T07"
+      ]
+    },
+    {
+      "id": "squad_1795294258948",
+      "name": "jakes bbq",
+      "author": "nexcreeper_77576",
+      "units": [
+        "PA01-U02",
+        "PA01-U03",
+        "EX01-U02"
+      ],
+      "cards": [
+        "EX01-T09",
+        "EX01-T02",
+        "PA01-T02",
+        "PA01-T03",
+        "ST01-T09",
+        "ST01-T08",
+        "ST01-T06",
+        "PA01-T04",
+        "PA01-T09"
+      ]
+    },
+    {
+      "id": "squad_1794984228883",
+      "name": "Amucorn",
+      "author": "canyourollacrit",
+      "units": [
+        "PA01-U01",
+        "EX01-U01",
+        "DX01-U01"
+      ],
+      "cards": [
+        "EX01-T08",
+        "DX01-T01",
+        "PA01-T01",
+        "EX01-T01",
+        "PA01-T04",
+        "EX01-T05",
+        "EX01-T07",
+        "DX01-T10",
+        "DX01-T06"
+      ]
+    },
+    {
+      "id": "squad_1794973788152",
+      "name": "JechtBlaze-Protect the VP",
+      "author": "jechtblaze",
+      "units": [
+        "DX01-U01",
+        "PA01-U01",
+        "EX02-U01"
+      ],
+      "cards": [
+        "PA01-T01",
+        "DX01-T01",
+        "PA01-T05",
+        "PA01-T04",
+        "DX01-T07",
+        "PA01-T08",
+        "EX02-T06",
+        "PA01-T06",
+        "DX01-T11"
+      ]
+    },
+    {
+      "id": "squad_1794457013186",
+      "name": "test 1",
+      "author": "wong_one",
+      "units": [
+        "EX01-U03",
+        "ST01-U03",
+        "PA01-U01"
+      ],
+      "cards": [
+        "EX01-T03",
+        "PA01-T01",
+        "ST01-T03",
+        "EX01-T05",
+        "PA01-T05",
+        "DX01-T11",
+        "ST01-T16",
+        "EX01-T04",
+        "DX01-T09"
+      ]
+    },
+    {
+      "id": "squad_1795131762634",
+      "name": "No Guntanks Allowed",
+      "author": "sweaty_hams",
+      "units": [
+        "PA01-U02",
+        "DX01-U02",
+        "ST01-U01"
+      ],
+      "cards": [
+        "PA01-T02",
+        "ST01-T01",
+        "DX01-T02",
+        "PA01-T04",
+        "PA01-T05",
+        "DX01-T10",
+        "DX01-T12",
+        "ST01-T04",
+        "ST01-T09"
+      ]
+    },
+    {
+      "id": "squad_1794889201957",
+      "name": "No Char",
+      "author": "ikarauss",
+      "units": [
+        "PA01-U01",
+        "EX02-U01",
+        "EX01-U01"
+      ],
+      "cards": [
+        "EX01-T01",
+        "PA01-T01",
+        "EX01-T05",
+        "PA01-T04",
+        "PA01-T05",
+        "EX01-T08",
+        "EX02-T04",
+        "EX02-T07",
+        "ST01-T09"
+      ]
+    },
+    {
+      "id": "squad_1793218502991",
+      "name": "azure fang sniper team",
+      "author": "miniyay",
+      "units": [
+        "ST01-U04",
+        "EX02-U02",
+        "EX01-U03"
+      ],
+      "cards": [
+        "EX02-T02",
+        "ST01-T10",
+        "ST01-T14",
+        "ST01-T07",
+        "EX01-T08",
+        "EX02-T04",
+        "EX01-T05",
+        "EX01-T09",
+        "EX01-T07"
+      ]
+    },
+    {
+      "id": "squad_1795038202695",
+      "name": "My Squad",
+      "author": "xgallet",
+      "units": [
+        "ST01-U03",
+        "ST01-U04",
+        "EX02-U02"
+      ],
+      "cards": [
+        "ST01-T03",
+        "EX02-T02",
+        "ST01-T10",
+        "ST01-T16",
+        "EX02-T04",
+        "DX01-T21",
+        "ST01-T05",
+        "ST01-T09",
+        "PA01-T07"
+      ]
+    },
+    {
+      "id": "squad_1794676841769",
+      "name": "test 2",
+      "author": "cadwe",
+      "units": [
+        "PA01-U01",
+        "EX01-U01",
+        "EX01-U03"
+      ],
+      "cards": [
+        "EX01-T01",
+        "EX01-T04",
+        "ST01-T15",
+        "ST01-T07",
+        "EX01-T05",
+        "EX01-T03",
+        "EX01-T07",
+        "PA01-T06",
+        "ST01-T09"
+      ]
+    },
+    {
+      "id": "squad_1794486077148",
+      "name": "Meta Slop",
+      "author": "hazen115",
+      "units": [
+        "PA01-U01",
+        "ST01-U03",
+        "ST01-U04"
+      ],
+      "cards": [
+        "DX01-T07",
+        "DX01-T29",
+        "PA01-T01",
+        "ST01-T03",
+        "ST01-T15",
+        "ST01-T09",
+        "ST01-T08",
+        "ST01-T10",
+        "DX01-T28"
+      ]
+    },
+    {
+      "id": "squad_1794693928766",
+      "name": "Fart",
+      "author": "perfect_praetoriae",
+      "units": [
+        "PA01-U01",
+        "ST01-U02",
+        "ST01-U04"
+      ],
+      "cards": [
+        "PA01-T01",
+        "ST01-T02",
+        "ST01-T10",
+        "PA01-T05",
+        "ST01-T14",
+        "ST01-T15",
+        "ST01-T16",
+        "ST01-T09",
+        "ST01-T08"
+      ]
+    },
+    {
+      "id": "squad_1794728001882",
+      "name": "Vidar Super Friends",
+      "author": "spitmaster92",
+      "units": [
+        "ST01-U06",
+        "ST01-U04",
+        "PA01-U01"
+      ],
+      "cards": [
+        "ST01-T10",
+        "PA01-T01",
+        "ST01-T12",
+        "PA01-T04",
+        "PA01-T05",
+        "ST01-T16",
+        "EX01-T09",
+        "ST01-T17",
+        "ST01-T08"
+      ]
+    },
+    {
+      "id": "squad_1794642063417",
+      "name": "Earth Rescue",
+      "author": "changedconstant",
+      "units": [
+        "EX01-U02",
+        "PA01-U01",
+        "ST01-U01"
+      ],
+      "cards": [
+        "PA01-T01",
+        "EX01-T02",
+        "ST01-T01",
+        "PA01-T05",
+        "DX01-T07",
+        "DX01-T11",
+        "DX01-T06",
+        "DX01-T09",
+        "DX01-T10"
+      ]
+    },
+    {
+      "id": "squad_1794642819289",
+      "name": "Tokens",
+      "author": "changedconstant",
+      "units": [
+        "EX01-U02",
+        "EX01-U01",
+        "PA01-U01"
+      ],
+      "cards": [
+        "EX01-T01",
+        "EX01-T02",
+        "DX01-T09",
+        "DX01-T06",
+        "DX01-T11",
+        "DX01-T07",
+        "PA01-T01",
+        "PA01-T04",
+        "ST01-T07"
+      ]
+    },
+    {
+      "id": "squad_1794444751384",
+      "name": "White Base",
+      "author": "kaza",
+      "units": [
+        "DX01-U03",
+        "DX01-U02",
+        "PA01-U01"
+      ],
+      "cards": [
+        "PA01-T01",
+        "DX01-T03",
+        "DX01-T09",
+        "DX01-T08",
+        "DX01-T10",
+        "PA01-T05",
+        "DX01-T06",
+        "DX01-T11",
+        "DX01-T07"
+      ]
+    },
+    {
+      "id": "squad_1794468942747",
+      "name": "My Squad",
+      "author": "basicallygaming",
+      "units": [
+        "ST01-U04",
+        "PA01-U01",
+        "ST01-U03"
+      ],
+      "cards": [
+        "ST01-T03",
+        "ST01-T10",
+        "PA01-T01",
+        "ST01-T07",
+        "ST01-T16",
+        "ST01-T15",
+        "PA01-T04",
+        "ST01-T14",
+        "ST01-T04"
+      ]
+    },
+    {
+      "id": "squad_1794468372206",
+      "name": "Unicorn EMS",
+      "author": "ztsk_",
+      "units": [
+        "EX01-U01",
+        "PA01-U01",
+        "ST01-U04"
+      ],
+      "cards": [
+        "ST01-T10",
+        "PA01-T01",
+        "EX01-T01",
+        "PA01-T05",
+        "PA01-T04",
+        "EX01-T08",
+        "EX01-T04",
+        "ST01-T04",
+        "PA01-T06"
+      ]
+    },
+    {
+      "id": "squad_1794394098973",
+      "name": "My Squad 1",
+      "author": "fatcat820",
+      "units": [
+        "EX01-U01",
+        "ST01-U04",
+        "PA01-U01"
+      ],
+      "cards": [
+        "ST01-T10",
+        "PA01-T01",
+        "EX01-T01",
+        "EX01-T08",
+        "PA01-T08",
+        "PA01-T04",
+        "PA01-T06",
+        "PA01-T05",
+        "EX01-T05"
+      ]
+    },
+    {
+      "id": "squad_1791596191223",
+      "name": "My Squad",
+      "author": "decarlos",
+      "units": [
+        "ST01-U06",
+        "ST01-U05",
+        "ST01-U01"
+      ],
+      "cards": [
+        "ST01-T12",
+        "ST01-T09",
+        "ST01-T17",
+        "ST01-T04",
+        "ST01-T16",
+        "ST01-T06",
+        "ST01-T05",
+        "ST01-T07",
+        "ST01-T11"
+      ]
+    }
+  ]
+}

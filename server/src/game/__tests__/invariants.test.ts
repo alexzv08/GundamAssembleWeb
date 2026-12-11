@@ -15,11 +15,11 @@ function seeded(seed: number) {
   return () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296 }
 }
 
-function playGame(seed: number, levels: [BotLevel, BotLevel]): { actions: number; problems: string[]; state: GameState } {
+function playGame(seed: number, levels: [BotLevel, BotLevel], mapId = 'DemoMap'): { actions: number; problems: string[]; state: GameState } {
   const rand = seeded(seed)
   const d10 = () => Math.floor(rand() * 10) + 1
   const sq1 = randomSquad(3, rand), sq2 = randomSquad(3, rand)
-  let s = startGame(createServerGame('A', 'B', sq1, sq2, randomDeck(sq1, rand), randomDeck(sq2, rand), { rng: d10, random: rand }))
+  let s = startGame(createServerGame('A', 'B', sq1, sq2, randomDeck(sq1, rand), randomDeck(sq2, rand), { rng: d10, random: rand, mapId }))
   const totals = cardTotals(s)
   const level: Record<PlayerId, BotLevel> = { player1: levels[0], player2: levels[1] }
   let n = 0
@@ -47,9 +47,9 @@ describe('Invariantes del estado', () => {
     expect(checkInvariants(s)).toHaveLength(3)
   })
 
-  for (const [seed, levels] of [[1, ['facil', 'facil']], [2, ['normal', 'dificil']], [3, ['dificil', 'facil']], [4, ['facil', 'normal']]] as const) {
-    it(`partida completa (semilla ${seed}, ${levels.join(' contra ')}) sin estados inválidos`, () => {
-      const r = playGame(seed, [...levels])
+  for (const [seed, levels, map] of [[1, ['facil', 'facil'], 'DemoMap'], [2, ['normal', 'dificil'], 'AzureFang'], [3, ['dificil', 'facil'], 'OperationLockdown'], [4, ['facil', 'normal'], 'OperationGravedigger']] as const) {
+    it(`partida completa en ${map} (semilla ${seed}, ${levels.join(' contra ')}) sin estados inválidos`, () => {
+      const r = playGame(seed, [...levels], map)
       expect(r.problems).toEqual([])
       expect(r.state.winner).toBeTruthy()
     }, 60_000)

@@ -130,7 +130,7 @@ function UnitLabel({ unit, side, active }: { unit: Unit; side: string; active: b
     }}>
       <UnitToken unit={unit} color={side} size={26} />
       <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <span>{unit.shortName ?? unit.name}</span>
+        <span>{unit.shortName ?? unit.name}{unit.carrying ? <span title="Lleva una caja de suministros" style={{ color: C.amber }}> ▣</span> : null}</span>
         <span style={{ width: 54, height: 3, background: '#2a3350', borderRadius: 2, overflow: 'hidden' }}>
           <span style={{ display: 'block', height: '100%', width: `${ratio * 100}%`, background: hp }} />
         </span>

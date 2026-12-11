@@ -3,14 +3,24 @@
 // Deck Building"). Código puro compartido por servidor (validación) y cliente
 // (pantalla de selección).
 
-export interface SquadCard { cardId: string; name: string; traits: string[]; signature?: string }
-export interface DeckCard { id: string; name: string; faction: string; signature?: string }
+export interface SquadCard { cardId: string; name: string; traits: string[]; signature?: string; reinforcement?: boolean; form?: string }
+export interface DeckCard { id: string; name: string; faction: string; signature?: string; scenario?: string }
 
 export const DECK_SIZE = 9
 export const DEFAULT_SQUAD_SIZE = 3
 
 export function isMassProduced(card: SquadCard): boolean {
   return card.traits.includes('Mass Produced')
+}
+
+// Motivo por el que una unidad no se puede elegir para la escuadra (o null):
+// los Carriers solo van en escenarios con Carrier (aún no hay ninguno en el juego),
+// los Reinforcement entran con su carta y Zeong Head es una forma de Zeong.
+export function squadRestriction(card: SquadCard): string | null {
+  if (card.traits.includes('Carrier')) return 'Los Carriers solo se usan en escenarios con Carrier'
+  if (card.reinforcement || card.traits.includes('Reinforcement')) return 'Los Reinforcement entran en juego con su carta de Tactics'
+  if (card.form) return 'Esta unidad es una forma de otra (Transform)'
+  return null
 }
 
 // Escuadra: el tamaño lo marca el escenario (3 o 5). No se puede repetir el
@@ -23,6 +33,8 @@ export function validateSquad(unitCardIds: string[], catalog: SquadCard[], squad
   for (const id of unitCardIds) {
     const card = catalog.find(c => c.cardId === id)
     if (!card) return `Unidad desconocida: ${id}`
+    const why = squadRestriction(card)
+    if (why) return `${card.name}: ${why}`
     if (seen.has(id) && !isMassProduced(card)) {
       return `No puedes repetir ${card.name}: solo las unidades Mass Produced admiten copias`
     }
@@ -33,6 +45,7 @@ export function validateSquad(unitCardIds: string[], catalog: SquadCard[], squad
 
 // Motivo por el que una carta no puede ir en el mazo de esta escuadra (o null).
 export function cardRestriction(card: DeckCard, squad: SquadCard[]): string | null {
+  if (card.scenario) return `Necesita un escenario con ${card.scenario}`
   if (card.faction && !squad.some(u => u.traits.includes(card.faction))) {
     return `Requiere una unidad con el rasgo ${card.faction}`
   }

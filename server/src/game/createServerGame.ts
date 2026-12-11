@@ -1,6 +1,6 @@
 // Construye el GameState inicial a partir del mapa, la escuadra y el mazo de
 // cada jugador (Core Rulebook v1.2, "Setup").
-import type { GameState, BoardMap, TerrainType, PlayerId, HexCoord, Unit, RemoteWeapon } from '../types'
+import type { GameState, BoardMap, TerrainType, PlayerId, HexCoord, Unit, RemoteWeapon, ScenarioRules, FieldToken } from '../types'
 import { createEmptyTimeline, placeInitialToken, reorderSlotForTie } from './timeline'
 import { offsetToAxial, hexKey, getNeighbors } from './hexGrid'
 import { loadUnitCatalog, loadTacticsCatalog, buildUnit, type UnitCardJSON } from './catalog'
@@ -19,6 +19,10 @@ interface Scenario {
     garrisons: ScenarioGarrison[]
     upgrades: ScenarioUpgrade[]
     deployZones: { player1: ScenarioZone[]; player2: ScenarioZone[] }
+    /** Reglas propias del escenario (Azure Fang: cajas de suministros) */
+    rules?: ScenarioRules
+    /** Operation Gravedigger: Puntos de Interacción con Fusion Charges */
+    interactionPoints?: ScenarioZone[]
 }
 interface MapJSON { cols: number; rows: number; grid: MapCell[][]; scenario?: Scenario }
 
@@ -120,6 +124,13 @@ export function createServerGame(
         })
     }
 
+    // Puntos de Interacción (Gravedigger): fichas en el tablero
+    const tokens: Record<string, FieldToken> = {}
+    ;(scenario?.interactionPoints ?? []).forEach((p, i) => {
+        const key = hexKey(offsetToAxial(p.col, p.row))
+        if (board[key]) tokens[`interaction_point_${i + 1}`] = { id: `interaction_point_${i + 1}`, kind: 'interaction_point', owner: null, sourceUnitId: null, position: board[key].coord }
+    })
+
     // ─── BASES ────────────────────────────────────────────────────────────────
     const zones = {
         player1: scenario?.deployZones?.player1 ?? [],
@@ -210,5 +221,7 @@ export function createServerGame(
         winner: null,
         pendingResponse: null,
         pendingAttack: null,
+        ...(Object.keys(tokens).length ? { tokens } : {}),
+        ...(scenario?.rules ? { scenarioRules: scenario.rules } : {}),
     }
 }

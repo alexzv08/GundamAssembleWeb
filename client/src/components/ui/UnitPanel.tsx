@@ -34,6 +34,8 @@ interface UnitPanelProps {
     onCancel?: () => void
     onToggleAutoResponses?: (enabled: boolean) => void
     onClose?: () => void
+    /** Acciones del Deluxe Set 01 (soltar caja, Fusion Charges, ataques adicionales de otras unidades) */
+    extraActions?: { label: string; title?: string; onClick: () => void }[]
 }
 
 const UPGRADE_LABEL: Record<string, string> = {
@@ -44,7 +46,7 @@ const STATUS_LABEL: Record<string, string> = { disarm: 'Disarm', fracture: 'Frac
 export function UnitPanel({
     unit, isActive, isMyUnit, ally, isMyTurn, advanced, usedCommands, freeDashes, freeAttacks, hasUsedPrimary,
     selectedWeaponIndex, currentTlRound, canRescue = false, mustLeaveBase = false, mode, compact = false,
-    onMove, onDash, onAttack, onUseAbility, onEnergize, onRescue, onEndTurn, onCancel, onToggleAutoResponses, onClose,
+    onMove, onDash, onAttack, onUseAbility, onEnergize, onRescue, onEndTurn, onCancel, onToggleAutoResponses, onClose, extraActions = [],
 }: UnitPanelProps) {
     const side = (ally ?? isMyUnit) ? C.ally : C.enemy
     const hpPercent = unit.currentHp / unit.maxHp
@@ -87,7 +89,10 @@ export function UnitPanel({
                     </div>
                     {unit.signature && !compact && <div style={{ color: C.textSoft, fontSize: 11, fontStyle: 'italic' }}>{unit.signature}</div>}
                     {!compact && <div style={{ color: C.textDim, fontSize: 11 }}>{unit.traits.join(' · ')}</div>}
-                    {!unit.position && <div style={{ color: C.amber, fontSize: 11, marginTop: 2 }}>En la Reserva: se despliega en su próxima activación</div>}
+                    {!unit.position && <div style={{ color: C.amber, fontSize: 11, marginTop: 2 }}>{unit.removed ? 'Fuera de la partida' : 'En la Reserva: se despliega en su próxima activación'}</div>}
+                    {unit.carrying && <div style={{ color: C.amber, fontSize: 11, marginTop: 2 }}>Lleva una caja de suministros</div>}
+                    {(unit.supply?.space_mine ?? 0) > 0 && <div style={{ color: C.textSoft, fontSize: 11, marginTop: 2 }}>Space Mines en reserva: {unit.supply!.space_mine}</div>}
+                    {(unit.supply?.fusion_charge ?? 0) > 0 && <div style={{ color: C.textSoft, fontSize: 11, marginTop: 2 }}>Fusion Charges: {unit.supply!.fusion_charge}</div>}
                 </div>
                 <div style={{ textAlign: 'right', fontFamily: FONT.mono, fontSize: 11, display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-end' }}>
                     {onClose && <button onClick={onClose} aria-label="Cerrar panel" style={{ ...button('subtle'), padding: '0 6px', fontSize: 11 }}>✕</button>}
@@ -162,6 +167,12 @@ export function UnitPanel({
                                         </span>
                                     </button>
                                 ))}
+                            </div>
+                        )}
+
+                        {extraActions.length > 0 && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                                {extraActions.map(a => <button key={a.label} onClick={a.onClick} title={a.title} style={actionBtn(false, true)}>{a.label}</button>)}
                             </div>
                         )}
 

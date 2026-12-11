@@ -19,7 +19,8 @@ import { cloneState, pushLog, withForcedChoices, NeedForcedChoice } from './dama
 import { rollD10, type Rng } from './combat'
 import { NeedDice, manualDice } from './dice'
 import { forfeit } from './victory'
-import { otherPlayer, damagedAllies, responseMatches, responseAbilityOptionsFor } from './queries'
+import { otherPlayer, damagedAllies, responseMatches, responseAbilityOptionsFor, canPlayResponseCard } from './queries'
+import { openAdvanceResponseWindow } from './actions'
 import type { PendingResponse } from '../types'
 
 export interface ProcessResult {
@@ -157,6 +158,24 @@ function openDamageWindow(s: GameState): void {
     s.pendingDamaged = []
 }
 
+// Colony Suppression: "After an enemy unit is dealt non-combat [Damage]". Una ventana por
+// acción para el jugador cuyos enemigos han recibido ese daño (primero el jugador activo).
+function openNoncombatWindow(s: GameState): void {
+    const ids = s.pendingNoncombat ?? []
+    s.pendingNoncombat = []
+    if (!ids.length || s.pendingResponse || s.pendingAttack || s.pendingForcedMove || s.phase === 'finished') return
+    for (const player of [s.activePlayerId, otherPlayer(s.activePlayerId)]) {
+        const victims = ids.filter(id => s.units[id]?.position && s.units[id].playerId !== player)
+        if (!victims.length) continue
+        const window: PendingResponse = { trigger: 'after_noncombat_damage', forPlayerId: player, damagedUnitIds: victims }
+        const candidate = { ...s, pendingResponse: window }
+        if (s.players[player].tactics.hand.some(c => canPlayResponseCard(candidate, player, c))) {
+            s.pendingResponse = window
+            return
+        }
+    }
+}
+
 function run(state: GameState, action: GameAction, playerId: PlayerId, rng: Rng): ProcessResult {
     const isResponse = action.type === 'PLAY_RESPONSE' || action.type === 'PASS_RESPONSE' ||
         action.type === 'USE_RESPONSE_ABILITY' || action.type === 'SET_AUTO_RESPONSES' || action.type === 'FOLLOW_UP'
@@ -165,8 +184,15 @@ function run(state: GameState, action: GameAction, playerId: PlayerId, rng: Rng)
     const result = applyAction(state, action, playerId, rng)
     if (!result.success || !result.newState) return no(result.error ?? 'Acción no válida')
     let s = result.newState
+    // "After an enemy ends its movement…" para movimientos que no son de la unidad activa
+    // (Federation Icon, movimientos pendientes); los de la unidad activa la abren en actions.ts
+    if (s.pendingEnemyMove && !s.pendingResponse && !s.pendingAttack && !s.pendingForcedMove && !s.pendingFollowUp) {
+        openAdvanceResponseWindow(s, s.pendingEnemyMove, s.activePlayerId)
+    }
+    s.pendingEnemyMove = null
     openMoveWindow(s)
     openDamageWindow(s)
+    openNoncombatWindow(s)
 
     // Si la unidad activa es derrotada durante su activación, esta termina ya
     // (una vez resueltas las ventanas de respuesta pendientes).

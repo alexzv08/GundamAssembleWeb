@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest'
 import type { GameState, Unit } from '../../types'
 import { hexKey, getNeighbors, gridDistance } from '../hexGrid'
 import { getUnitRound } from '../timeline'
+import { beginActivation } from '../activation'
 import {
   cat, card, game, makeUnit, dice, run, reject, passAll, hp, damageTaken, statuses, upgrades, weaponIndex, abilityIndex,
 } from './helpers'
@@ -13,6 +14,7 @@ const P = { q: 4, r: 4 }
 const E1 = { q: 5, r: 4 }     // adyacente a P
 const E2 = { q: 6, r: 4 }     // a 2 de P
 const E3 = { q: 7, r: 4 }     // a 3 de P
+const FAR9 = { q: 9, r: 9 }
 
 const dummy = (id: string, pos: { q: number; r: number } | null, over: Partial<Unit> = {}) =>
   makeUnit(id, 'player2', pos, { maxHp: 20, currentHp: 20, ...over })
@@ -26,6 +28,12 @@ function attack(s: GameState, unitId: string, weaponName: string, targetId: stri
   const rng = dice(...rolls)
   s = run(s, { type: 'ATTACK', unitId, weaponIndex: weaponIndex(s.units[unitId], weaponName), targetId }, s.activePlayerId, rng)
   return passAll(s, rng)
+}
+
+// Juega una carta de Tactics del catálogo con la unidad activa
+function play(s: GameState, unitId: string, cardId: string, extra: { targetId?: string; targetHex?: { q: number; r: number }; choice?: string; choices?: string[] } = {}): GameState {
+  s.players[s.activePlayerId].tactics.hand = [card(cardId)]
+  return passAll(run(s, { type: 'PLAY_CARD', unitId, cardId, ...extra }))
 }
 
 function ability(s: GameState, unitId: string, name: string, extra: { targetId?: string; targetHex?: { q: number; r: number }; choice?: string; choices?: string[] } = {}, rolls: number[] = []) {
@@ -551,5 +559,307 @@ describe('PA01-U03 Guntank', () => {
     const one = game([g(), dummy('e', E2)])
     one.players.player1.tactics.deck = [card('ST01-T07')]
     expect(attack(one, id, 'Quadruple Bop Missile', 'e', [5, 1, 1, 1, 1]).players.player1.tactics.hand).toHaveLength(0)
+  })
+})
+
+// ─── DELUXE SET 01 ────────────────────────────────────────────────────────────
+
+describe('DX01-U01 Gundam', () => {
+  const id = 'DX01-U01_player1_1'
+  const g = (over: Partial<Unit> = {}) => cat('DX01-U01', 'player1', P, over)
+  it('Beam Rifle: el crítico aplica Fracture tras el daño', () => {
+    expect(statuses(attack(game([g(), dummy('e', E3)]), id, 'Beam Rifle', 'e', [9, 1, 1, 1]), 'e')).toEqual(['fracture'])
+  })
+  it('Hyper Bazooka: [Strength +3] contra enemigos de 9 VP o más; crítico +1 por crítico', () => {
+    expect(attack(game([g(), dummy('e', E3, { vp: 8 })]), id, 'Hyper Bazooka', 'e', []).lastAttack!.rolls).toHaveLength(7)
+    const big = attack(game([g(), dummy('e', E3, { vp: 9 })]), id, 'Hyper Bazooka', 'e', [9, 9, 1, 1, 1, 1, 1, 1, 1, 1])
+    expect(big.lastAttack!.rolls).toHaveLength(10)
+    expect(damageTaken(big, 'e')).toBe(4)
+  })
+  it('Newtype Reflexes: tras tirar, pone 2 dados elegidos a crítico', () => {
+    let s = game([g({ energy: 1 }), dummy('e', E3)])
+    const rng = dice(1, 5, 1, 1)
+    s = run(s, { type: 'ATTACK', unitId: id, weaponIndex: 0, targetId: 'e' }, 'player1', rng)
+    expect(s.pendingResponse).toMatchObject({ trigger: 'after_attack_roll' })
+    s = run(s, { type: 'USE_RESPONSE_ABILITY', unitId: id, abilityIndex: abilityIndex(s.units[id], 'Newtype Reflexes'), choice: '0,3' }, 'player1', rng)
+    s = passAll(s, rng)
+    expect(s.lastAttack!.rolls).toEqual([10, 5, 1, 10])
+    expect(statuses(s, 'e')).toEqual(['fracture'])
+  })
+  it('Federation Icon: otro aliado Earth Federation a 4 hexes o menos Moves 2', () => {
+    const ally = cat('DX01-U04', 'player1', { q: 4, r: 7 })
+    const s = game([g(), ally, cat('DX01-U07', 'player1', { q: 1, r: 4 }), dummy('e', FAR9)])
+    const after = ability(s, id, 'Federation Icon', { targetId: ally.id, targetHex: { q: 6, r: 7 } })
+    expect(after.units[ally.id].position).toEqual({ q: 6, r: 7 })
+    expect(after.hasUsedPrimaryAction).toBe(false)
+    reject(s, { type: 'USE_ABILITY', unitId: id, abilityIndex: 1, targetId: 'DX01-U07_player1_1', targetHex: { q: 1, r: 6 } })   // Zaku I no es EF
+    const far = game([g(), cat('DX01-U04', 'player1', { q: 9, r: 4 }), dummy('e', FAR9)])
+    reject(far, { type: 'USE_ABILITY', unitId: id, abilityIndex: 1, targetId: 'DX01-U04_player1_1', targetHex: { q: 9, r: 6 } })
+  })
+})
+
+describe('DX01-U02 Guncannon', () => {
+  const id = 'DX01-U02_player1_1'
+  const g = (over: Partial<Unit> = {}) => cat('DX01-U02', 'player1', P, over)
+  it('240mm Low-Recoil Cannon: un solo objetivo a 3; el crítico aplica Disarm', () => {
+    const s = attack(game([g(), dummy('e', E3), dummy('f', { q: 7, r: 5 })]), id, '240mm Low-Recoil Cannon', 'e', [9, 1, 1])
+    expect(s.lastAttack!.targets.map(t => t.id)).toEqual(['e'])
+    expect(statuses(s, 'e')).toEqual(['disarm'])
+  })
+  it('Beam Rifle: Push 2 al objetivo tras tirar; el crítico da 1 Energy', () => {
+    const s = attack(game([g(), dummy('e', E1)]), id, 'Beam Rifle', 'e', [9, 1, 1, 1])
+    expect(gridDistance(s.units.e.position!, P)).toBe(3)
+    expect(s.units[id].energy).toBe(1)
+  })
+  it('Cowardly Shot: tras el daño, Slow al objetivo', () => {
+    let s = game([g({ energy: 1 }), dummy('e', E3)])
+    const rng = dice(5)
+    s = run(s, { type: 'ATTACK', unitId: id, weaponIndex: 0, targetId: 'e' }, 'player1', rng)
+    s = run(s, { type: 'USE_RESPONSE_ABILITY', unitId: id, abilityIndex: abilityIndex(s.units[id], 'Cowardly Shot') }, 'player1', rng)
+    expect(statuses(passAll(s, rng), 'e')).toEqual(['slow'])
+  })
+  it('Reactive Fire: si un enemigo acaba su movimiento a su lado, le hace 2 de daño', () => {
+    const mover = cat('ST01-U04', 'player2', { q: 8, r: 4 })
+    let s = game([mover, g()])
+    s = run(s, { type: 'ADVANCE', unitId: mover.id, to: E1 }, 'player2')
+    expect(s.pendingResponse).toMatchObject({ trigger: 'after_enemy_advance', forPlayerId: 'player1' })
+    s = run(s, { type: 'USE_RESPONSE_ABILITY', unitId: id, abilityIndex: abilityIndex(s.units[id], 'Reactive Fire') }, 'player1')
+    expect(damageTaken(s, mover.id)).toBe(2)
+  })
+  it('Reactive Fire: no se ofrece si el enemigo acaba lejos', () => {
+    const mover = cat('ST01-U04', 'player2', { q: 9, r: 4 })
+    expect(run(game([mover, g()]), { type: 'ADVANCE', unitId: mover.id, to: E3 }, 'player2').pendingResponse).toBeNull()
+  })
+})
+
+describe('DX01-U03 Guntank', () => {
+  const id = 'DX01-U03_player1_1'
+  const g = (over: Partial<Unit> = {}) => cat('DX01-U03', 'player1', P, over)
+  it('Quadruple Bop Missile: plantilla de 7 hexes; crítico [Damage +1]', () => {
+    const s = attack(game([g(), dummy('e', E1), dummy('f', E2)]), id, 'Quadruple Bop Missile', 'f', [9, 1, 1])
+    expect(s.lastAttack!.targets.map(t => t.id).sort()).toEqual(['e', 'f'])
+    expect(damageTaken(s, 'f')).toBe(2)
+  })
+  it('Long Range Assault: el 120mm gana [Range +3] e ignora la LoS esta activación', () => {
+    const s = game([g({ energy: 1 }), dummy('e', { q: 9, r: 4 })])
+    s.board['6,4'].terrain = 'elevation_3'
+    s.board['6,4'].elevation = 3
+    reject(s, { type: 'ATTACK', unitId: id, weaponIndex: 1, targetId: 'e' })
+    const after = ability(s, id, 'Long Range Assault')
+    run(after, { type: 'ATTACK', unitId: id, weaponIndex: 1, targetId: 'e' })
+  })
+  it('Entrenched: junto a un Objetivo gana [Strength +2] y los enemigos no la mueven', () => {
+    const s = game([g(), dummy('e', E1)])
+    expect(attack(s, id, 'Quadruple Bop Missile', 'e', []).lastAttack!.rolls).toHaveLength(3)
+    s.board['4,5'].objectiveToken = { id: 'o', vpValue: 5, controlledBy: null }
+    expect(attack(s, id, 'Quadruple Bop Missile', 'e', []).lastAttack!.rolls).toHaveLength(5)
+    // Un enemigo intenta empujarla con el crítico de la Knuckle Shield
+    const zaku = cat('DX01-U07', 'player2', E1)
+    const pushed = game([zaku, g()])
+    pushed.board['4,5'].objectiveToken = { id: 'o', vpValue: 5, controlledBy: null }
+    const after = attack(pushed, zaku.id, 'Knuckle Shield', id, [9, 1, 1])
+    expect(after.units[id].position).toEqual(P)
+  })
+  it('Fueled: al desplegarse gana 1 Energy', () => {
+    const s = game([g({ position: null }), dummy('e', FAR9)])
+    s.players.player1.deployHex = { q: 0, r: 7 }
+    const after = beginActivation(s)
+    expect(after.units[id].position).toEqual({ q: 0, r: 7 })
+    expect(after.units[id].energy).toBe(1)
+  })
+})
+
+describe('DX01-U04 GM', () => {
+  const id = 'DX01-U04_player1_1'
+  const g = (over: Partial<Unit> = {}) => cat('DX01-U04', 'player1', P, over)
+  it('Beam Spray Gun: [Accuracy +1] (un 3 impacta); crítico Push 1', () => {
+    const s = attack(game([g(), dummy('e', E2)]), id, 'Beam Spray Gun', 'e', [3, 9])
+    expect(damageTaken(s, 'e')).toBe(2)
+    expect(gridDistance(s.units.e.position!, P)).toBe(3)
+  })
+  it('Beam Saber: el crítico destruye 1 Upgrade del objetivo', () => {
+    const s = attack(game([g(), dummy('e', E1, { upgrades: [strengthUp(), speedUp()] })]), id, 'Beam Saber', 'e', [9, 1, 1, 1, 1, 1])
+    expect(upgrades(s, 'e')).toBe(1)
+  })
+  it('Guard: si hizo Challenge en este ataque, gana 1 Shield tras la tirada', () => {
+    const enemy = cat('ST01-U01', 'player2', P)
+    const rng = dice(1, 1, 1)
+    let g2 = game([enemy, makeUnit('d', 'player1', E2, { maxHp: 20, currentHp: 20 }), g({ position: E3, energy: 1 })])
+    g2 = run(g2, { type: 'ATTACK', unitId: enemy.id, weaponIndex: 0, targetId: 'd' }, 'player2', rng)
+    g2 = run(g2, { type: 'USE_RESPONSE_ABILITY', unitId: id, abilityIndex: abilityIndex(g2.units[id], 'Challenge') }, 'player1', rng)
+    while (g2.pendingResponse && g2.pendingResponse.trigger !== 'after_attack_roll') g2 = run(g2, { type: 'PASS_RESPONSE' }, g2.pendingResponse.forPlayerId, rng)
+    expect(g2.pendingResponse).toMatchObject({ trigger: 'after_attack_roll', forPlayerId: 'player1' })
+    g2 = run(g2, { type: 'USE_RESPONSE_ABILITY', unitId: id, abilityIndex: abilityIndex(g2.units[id], 'Guard') }, 'player1', rng)
+    expect(upgrades(passAll(g2, rng), id, 'shield')).toBe(1)
+  })
+  it('Basic Model: al caer avanza 1 en el Timeline en vez de 2', () => {
+    const enemy = cat('ST01-U01', 'player2', E1)
+    const s = game([enemy, g({ currentHp: 1 }), cat('ST01-U02', 'player1', { q: 1, r: 1 }, { currentHp: 1 })])
+    const before = getUnitRound(s.timeline, id)!
+    const after = attack(s, enemy.id, 'Beam Saber', id, [5])
+    expect(after.units[id].position).toBeNull()
+    expect(getUnitRound(after.timeline, id)).toBe(before + 1)
+  })
+})
+
+describe('DX01-U05 Ball', () => {
+  const id = 'DX01-U05_player1_1'
+  const b = (over: Partial<Unit> = {}) => cat('DX01-U05', 'player1', P, over)
+  it('180mm Cannon: el crítico da 1 Energy', () => {
+    expect(attack(game([b(), dummy('e', E3)]), id, '180mm Cannon', 'e', [9, 1, 1]).units[id].energy).toBe(1)
+  })
+  it('Emergency Repairs: otro aliado a [Range 3] repara 1 por cada Garrison rescatada', () => {
+    const ally = cat('DX01-U04', 'player1', E2, { currentHp: 4 })
+    const s = game([b({ energy: 1 }), ally, dummy('e', FAR9)])
+    reject(s, { type: 'USE_ABILITY', unitId: id, abilityIndex: 0, targetId: ally.id })   // sin Garrisons rescatadas
+    s.players.player1.garrisonsRescued = 3
+    expect(ability(s, id, 'Emergency Repairs', { targetId: ally.id }).units[ally.id].currentHp).toBe(7)
+  })
+  it('Attitude Control Vernier: tras rescatar una Garrison, Move 2', () => {
+    let s = game([b(), dummy('e', FAR9)])
+    s.board['4,5'].garrisonToken = { id: 'g', owner: 'player1', hp: 1 }
+    s = run(s, { type: 'RESCUE', unitId: id, garrisonId: 'g' })
+    expect(s.pendingFollowUp).toMatchObject({ unitId: id, move: 2 })
+    s = run(s, { type: 'FOLLOW_UP', to: E2, targetId: null })
+    expect(s.units[id].position).toEqual(E2)
+  })
+})
+
+describe('DX01-U07 Zaku I', () => {
+  const id = 'DX01-U07_player1_1'
+  const z = (over: Partial<Unit> = {}) => cat('DX01-U07', 'player1', P, over)
+  it('Knuckle Shield: el crítico empuja 2; Zaku Bazooka: crítico [Damage +1]', () => {
+    expect(gridDistance(attack(game([z(), dummy('e', E1)]), id, 'Knuckle Shield', 'e', [9, 1, 1]).units.e.position!, P)).toBe(3)
+    expect(damageTaken(attack(game([z(), dummy('e', E3)]), id, 'Zaku Bazooka', 'e', [9, 1, 1, 1, 1]), 'e')).toBe(2)
+  })
+  it('Push Through: Move 1 y Push 2 a un enemigo adyacente', () => {
+    const s = ability(game([z({ energy: 1 }), dummy('e', E2)]), id, 'Push Through', { targetHex: E1, targetId: 'e' })
+    expect(s.units[id].position).toEqual(E1)
+    expect(gridDistance(s.units.e.position!, E1)).toBe(3)
+  })
+})
+
+describe('DX01-U08 Rick Dom', () => {
+  const id = 'DX01-U08_player1_1'
+  const d = (over: Partial<Unit> = {}) => cat('DX01-U08', 'player1', P, over)
+  it('Heat Saber: el crítico aplica Slow; Giant Bazooka destruye 1 Upgrade tras tirar', () => {
+    expect(statuses(attack(game([d(), dummy('e', E1)]), id, 'Heat Saber', 'e', [9, 1, 1, 1]), 'e')).toEqual(['slow'])
+    expect(upgrades(attack(game([d(), dummy('e', E3, { upgrades: [shield(), shield()] })]), id, 'Giant Bazooka', 'e', []), 'e')).toBe(1)
+  })
+  it('Tri-Star Assault: si un enemigo a [Range 4] atacó a otro aliado, le hace 3 de daño', () => {
+    const enemy = cat('ST01-U01', 'player2', P)
+    let s = game([enemy, makeUnit('a', 'player1', E2, { maxHp: 20, currentHp: 20 }), d({ position: { q: 4, r: 7 }, energy: 1 })])
+    const rng = dice(5, 5, 5)
+    s = run(s, { type: 'ATTACK', unitId: enemy.id, weaponIndex: 0, targetId: 'a' }, 'player2', rng)
+    while (s.pendingResponse && s.pendingResponse.trigger !== 'after_combat_damage') s = run(s, { type: 'PASS_RESPONSE' }, s.pendingResponse.forPlayerId, rng)
+    expect(s.pendingResponse).toMatchObject({ trigger: 'after_combat_damage', forPlayerId: 'player1' })
+    s = run(s, { type: 'USE_RESPONSE_ABILITY', unitId: id, abilityIndex: abilityIndex(s.units[id], 'Tri-Star Assault') }, 'player1', rng)
+    expect(damageTaken(passAll(s, rng), enemy.id)).toBe(3)
+  })
+})
+
+describe('DX01-U09 Zeong y Zeong Head', () => {
+  const id = 'DX01-U09_player1_1'
+  const z = (over: Partial<Unit> = {}) => cat('DX01-U09', 'player1', P, over)
+  it('Waist Mega Particle Cannon: el crítico aplica Slow', () => {
+    expect(statuses(attack(game([z(), dummy('e', E2)]), id, 'Waist Mega Particle Cannon', 'e', [9, 1, 1, 1]), 'e')).toEqual(['slow'])
+  })
+  it('Arm Mega Particle Cannon: gastar 1 Energy da [Strength +2]; no más de 1', () => {
+    const s = game([z({ energy: 2 }), dummy('e', E2)])
+    reject(s, { type: 'ATTACK', unitId: id, weaponIndex: 1, targetId: 'e', spendEnergy: 2 })
+    const after = passAll(run(s, { type: 'ATTACK', unitId: id, weaponIndex: 1, targetId: 'e', spendEnergy: 1 }))
+    expect(after.lastAttack!.rolls).toHaveLength(8)
+    expect(after.units[id].energy).toBe(1)
+  })
+  it('Emergency Escape: en vez de caer se transforma en Zeong Head sin daño', () => {
+    const enemy = cat('ST01-U01', 'player2', E1)
+    const s = attack(game([enemy, z({ currentHp: 2, energy: 1 })]), enemy.id, 'Beam Saber', id, [5, 5, 5])
+    expect(s.units[id]).toMatchObject({ name: 'Zeong Head', currentHp: 3, maxHp: 3, energy: 0, position: P })
+    expect(s.players.player2.vp).toBe(0)
+    // sin Energy, cae
+    expect(attack(game([enemy, z({ currentHp: 2 })]), enemy.id, 'Beam Saber', id, [5, 5, 5]).units[id].position).toBeNull()
+  })
+  it('Vengeful Echo: al caer Zeong Head, el rival gana 9 VP y vuelve a la Reserva como Zeong', () => {
+    const enemy = cat('ST01-U01', 'player2', E1)
+    const head = cat('DX01-U09A', 'player1', P, { id })
+    const s = attack(game([enemy, head]), enemy.id, 'Beam Saber', id, [5, 5, 5])
+    expect(s.players.player2.vp).toBe(9)
+    expect(s.units[id]).toMatchObject({ name: 'Zeong', position: null, currentHp: 13, maxHp: 13 })
+  })
+  it('Judgement of Zeon: +1 al daño no de combate de aliados Zeon a 4 hexes (no al de combate)', () => {
+    const zaku = cat('DX01-U07', 'player1', P)
+    const near = game([zaku, z({ position: { q: 4, r: 7 } }), dummy('e', E2)])
+    expect(damageTaken(play(near, zaku.id, 'DX01-T21', { targetId: 'e' }), 'e')).toBe(2)
+    const far = game([zaku, z({ position: { q: 9, r: 9 } }), dummy('e', E2)])
+    expect(damageTaken(play(far, zaku.id, 'DX01-T21', { targetId: 'e' }), 'e')).toBe(1)
+    expect(damageTaken(attack(game([zaku, z({ position: { q: 4, r: 6 } }), dummy('e', E1)]), zaku.id, 'Knuckle Shield', 'e', [5, 1, 1]), 'e')).toBe(1)
+  })
+})
+
+describe('DX01-U10 Zaku Minelayer y Space Mines', () => {
+  const id = 'DX01-U10_player1_1'
+  const m = (over: Partial<Unit> = {}) => cat('DX01-U10', 'player1', P, over)
+  it('Heat Hawk: crítico Disarm; Machine Gun: crítico Push 2', () => {
+    expect(statuses(attack(game([m(), dummy('e', E1)]), id, 'Heat Hawk', 'e', [9, 1, 1]), 'e')).toEqual(['disarm'])
+    expect(gridDistance(attack(game([m(), dummy('e', E1)]), id, 'Machine Gun', 'e', [9, 1, 1, 1, 1]).units.e.position!, P)).toBe(3)
+  })
+  it('Mine Cluster: despliega hasta 2 Space Mines en hexes vacíos a [Range 3]', () => {
+    const s = game([m({ energy: 3 }), dummy('e', FAR9)])
+    expect(s.units[id].supply).toEqual({ space_mine: 6 })
+    reject(s, { type: 'USE_ABILITY', unitId: id, abilityIndex: 0, choices: ['5,4', '6,4', '7,4'] })
+    reject(s, { type: 'USE_ABILITY', unitId: id, abilityIndex: 0, choices: ['8,4'] })
+    const after = ability(s, id, 'Mine Cluster', { choices: ['6,4', '6,5'] })
+    expect(Object.values(after.tokens!).map(t => [t.kind, hexKey(t.position)])).toEqual([['space_mine', '6,4'], ['space_mine', '6,5']])
+    expect(after.units[id].supply!.space_mine).toBe(4)
+  })
+  it('Space Mine: detona cuando un enemigo acaba su movimiento al lado (2 de daño) y vuelve a la reserva', () => {
+    const enemy = cat('ST01-U04', 'player2', { q: 9, r: 4 })
+    let s = game([enemy, m({ position: { q: 0, r: 0 }, supply: { space_mine: 5 } })])
+    s.tokens = { space_mine_1: { id: 'space_mine_1', kind: 'space_mine', owner: 'player1', sourceUnitId: id, position: { q: 6, r: 4 } } }
+    s = run(s, { type: 'ADVANCE', unitId: enemy.id, to: E3 }, 'player2')
+    expect(damageTaken(s, enemy.id)).toBe(2)
+    expect(s.tokens).toEqual({})
+    expect(s.units[id].supply!.space_mine).toBe(6)
+  })
+  it('Space Mine: las unidades aliadas no la detonan', () => {
+    let s = game([m({ supply: { space_mine: 5 } }), dummy('e', FAR9)])
+    s.tokens = { space_mine_1: { id: 'space_mine_1', kind: 'space_mine', owner: 'player1', sourceUnitId: id, position: { q: 7, r: 4 } } }
+    s = run(s, { type: 'ADVANCE', unitId: id, to: E2 })
+    expect(Object.keys(s.tokens!)).toEqual(['space_mine_1'])
+  })
+  it('Mine Pack Thrusters: Move 1 hacia una Space Mine y recoge las que tiene al lado', () => {
+    let s = game([m({ supply: { space_mine: 4 } }), dummy('e', FAR9)])
+    s.tokens = {
+      a: { id: 'a', kind: 'space_mine', owner: 'player1', sourceUnitId: id, position: E2 },
+      b: { id: 'b', kind: 'space_mine', owner: 'player1', sourceUnitId: id, position: { q: 1, r: 1 } },
+    }
+    s = ability(s, id, 'Mine Pack Thrusters', { targetHex: E1 })
+    expect(s.units[id].position).toEqual(E1)
+    expect(Object.keys(s.tokens!)).toEqual(['b'])
+    expect(s.units[id].supply!.space_mine).toBe(5)
+  })
+})
+
+describe('DX01-U11 Oggo', () => {
+  const id = 'DX01-U11_player1_1'
+  const o = (over: Partial<Unit> = {}) => cat('DX01-U11', 'player1', P, over)
+  it('120mm Machine Gun: el crítico aplica Disarm', () => {
+    expect(statuses(attack(game([o(), dummy('e', E3)]), id, '120mm Machine Gun', 'e', [9, 1, 1]), 'e')).toEqual(['disarm'])
+  })
+  it('Saturated Fire: el 120mm ataca a un enemigo más a [Range 3] esta activación', () => {
+    let s = game([o({ energy: 1 }), dummy('e', E3), dummy('f', { q: 4, r: 7 })])
+    reject(s, { type: 'ATTACK', unitId: id, weaponIndex: 0, targetId: 'e', extraTargetIds: ['f'] })
+    s = ability(s, id, 'Saturated Fire')
+    s = passAll(run(s, { type: 'ATTACK', unitId: id, weaponIndex: 0, targetId: 'e', extraTargetIds: ['f'] }, 'player1', dice(5, 5, 1)))
+    expect([damageTaken(s, 'e'), damageTaken(s, 'f')]).toEqual([2, 2])
+  })
+  it('Artillery Support: 1 de daño a cada enemigo a [Range 3] atacado por otro aliado', () => {
+    const zaku = cat('DX01-U07', 'player1', P)
+    let s = game([zaku, o({ position: { q: 4, r: 6 } }), dummy('e', E1)])
+    const rng = dice(1, 1, 1)
+    s = run(s, { type: 'ATTACK', unitId: zaku.id, weaponIndex: 0, targetId: 'e' }, 'player1', rng)
+    expect(s.pendingResponse).toMatchObject({ trigger: 'after_combat_damage', forPlayerId: 'player1' })
+    s = run(s, { type: 'USE_RESPONSE_ABILITY', unitId: id, abilityIndex: abilityIndex(s.units[id], 'Artillery Support') }, 'player1', rng)
+    expect(damageTaken(passAll(s, rng), 'e')).toBe(1)
   })
 })

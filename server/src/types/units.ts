@@ -57,6 +57,12 @@ export type WeaponEffectType =
     | 'capture_objective_near_target'  // Claiming Vengeance
     | 'strength_per_rws_adjacent'  // Beam Rifle de Aerial: [Strength +1] por cada RWS aliada adyacente al objetivo
     | 'damage_adjacent_to_rws'     // Beam Saber de Darilbalde: daño a cada enemigo adyacente a su Iśvara
+    // ── Deluxe Set 01 ──
+    | 'strength_vs_vp'             // Hyper Bazooka: [Strength +N] contra enemigos de threshold VP o más
+    | 'strength_vs_carrier'        // Twin Mega Particle Gun: [Strength +N] contra Carriers
+    | 'accuracy_bonus'             // [Accuracy +N] del arma
+    | 'energy_for_strength'        // Arm Mega Particle Cannon: gastar hasta max Energy por [Strength +amount] cada una
+    | 'allies_converge'            // Three-Pronged Assault: los aliados a [Range max] se acercan amount y pueden atacar
 
 export interface WeaponEffect {
     trigger: WeaponEffectTrigger
@@ -65,6 +71,7 @@ export interface WeaponEffect {
     amount?: number
     max?: number
     upgradeType?: 'shield' | 'attack' | 'movement' | 'energy' | 'any'
+    threshold?: number
 }
 
 // ─── ABILITY EFFECTS ──────────────────────────────────────────────────────────
@@ -112,6 +119,29 @@ export type AbilityEffectType =
     // ── Setup (al empezar la partida; ninguna unidad publicada las usa aún) ──
     | 'setup_upgrade'              // empieza con `amount` Upgrades de `upgradeType`
     | 'setup_energy'               // empieza con `amount` Energy
+    // ── Deluxe Set 01 ──
+    | 'set_crits'                  // Newtype Reflexes: N dados de su ataque pasan a crítico
+    | 'move_ally'                  // Federation Icon: otro aliado (con rasgo) a N hexes se mueve
+    | 'slow_on_attack'             // Cowardly Shot: tras el daño, Slow al objetivo
+    | 'damage_enemy_moved_adjacent' // Reactive Fire: daño al enemigo que acaba su movimiento adyacente
+    | 'weapon_buff'                // Long Range Assault: un arma gana alcance e ignora la LoS esta activación
+    | 'entrenched'                 // Entrenched: junto a un Objetivo, +Strength y no la mueven los enemigos
+    | 'gain_after_deploy'          // Fueled: al desplegarse gana Energy
+    | 'guard'                      // Guard: si hizo Challenge en este ataque, gana un Shield
+    | 'basic_model'                // Basic Model: 1 menos de penalización de Timeline al caer
+    | 'repair_ally_per_rescue'     // Emergency Repairs
+    | 'move_after_rescue'          // Attitude Control Vernier
+    | 'repair_ally'                // Battlefield Assistance
+    | 'move_then_push'             // Push Through: Move N y Push N (push) a un enemigo adyacente
+    | 'tri_star'                   // Tri-Star Assault: daño al enemigo que atacó a otro aliado
+    | 'transform_on_defeat'        // Emergency Escape: en vez de caer se transforma
+    | 'transform_after_defeat'     // Vengeful Echo: al caer vuelve a la Reserva como su otra forma
+    | 'noncombat_damage_bonus'     // Judgement of Zeon: +N al daño no de combate de aliados con el rasgo trait a range hexes
+    | 'deploy_mines'               // Mine Cluster: despliega hasta N Space Mines a [Range R]
+    | 'mine_thrusters'             // Mine Pack Thrusters: Move 1 hacia o desde una Space Mine y recoge las adyacentes
+    | 'extra_target'               // Saturated Fire (Oggo): el arma ataca a N enemigos más a [Range R]
+    | 'artillery_support'          // Artillery Support: daño a los enemigos atacados por otro aliado
+    | 'ally_deals_damage'          // Call to Arms
     | 'setup_timeline'             // su ficha empieza `amount` rondas antes (negativo) o después
 
 export interface AbilityEffect {
@@ -133,6 +163,10 @@ export interface AbilityEffect {
     rws?: RwsKind
     // Escalones de Fight to the End: [{ damage: 6, strength: 1 }, { damage: 12, strength: 1 }]
     steps?: { damage: number; strength: number }[]
+    trait?: string                // rasgo que deben tener los aliados afectados
+    push?: number                 // Push Through: hexes que empuja
+    ignoreLos?: boolean           // Long Range Assault
+    into?: string                 // Transform: cardId de la otra forma
 }
 
 // ─── WEAPON ───────────────────────────────────────────────────────────────────
@@ -154,6 +188,8 @@ export interface Weapon {
     area?: 'cone' | 'flower' | 'pattern'
     /** Celdas de la plantilla `pattern` como [a, b] = a·dir(f) + b·dir(f+1) desde la unidad */
     areaCells?: [number, number][]
+    /** Ignora la línea de visión por un efecto de la activación (Long Range Assault, Through the Debris) */
+    ignoreLos?: boolean
 }
 
 // ─── ABILITY ──────────────────────────────────────────────────────────────────
@@ -177,6 +213,7 @@ export interface Unit {
     name: string
     shortName?: string           // nombre corto para la Timeline y el tablero
     signature?: string           // título de firma (p.ej. "Legendary Hero")
+    model?: string               // modelo (RX-78-2…), para cartas como Three Man Team
     unitType: string
     traits: string[]
 
@@ -201,6 +238,14 @@ export interface Unit {
     /** Reservado para los Carriers del Q&A (naves que transportan unidades). Aún no hay
      *  ninguno publicado en la lista oficial, así que no tiene reglas: solo los datos. */
     carrier?: { capacity: number }
+    /** Reinforcement (Ball / Oggo): al caer sale de la partida con su ficha del Timeline */
+    reinforcement?: boolean
+    /** Componentes en la reserva de la unidad (Space Mines del Zaku Minelayer, Fusion Charges recogidas) */
+    supply?: { space_mine?: number; fusion_charge?: number }
+    /** Fuera de la partida (Reinforcement derrotado): ni en el tablero ni en la Reserva */
+    removed?: boolean
+    /** Azure Fang: id del Objetivo (caja de suministros) que lleva */
+    carrying?: string
 }
 
 export interface StatusEffect {

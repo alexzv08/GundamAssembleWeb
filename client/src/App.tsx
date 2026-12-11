@@ -61,7 +61,19 @@ const socket: Socket = io(import.meta.env.VITE_SERVER_URL as string, {
 
 const EMPTY_SET: Set<string> = new Set()
 
-type SelectionMode = 'none' | 'moving' | 'attacking' | 'dashing' | 'using_ability' | 'ability_hex' | 'playing_card' | 'card_hex' | 'ally_target' | 'bit_assault'
+type SelectionMode = 'none' | 'moving' | 'attacking' | 'dashing' | 'using_ability' | 'ability_hex' | 'playing_card' | 'card_hex' | 'ally_target' | 'bit_assault' | 'step_pick'
+
+// Selección en varios pasos (habilidades y cartas del Deluxe Set 01): cada paso resalta los
+// hexes válidos; un paso opcional se puede saltar (queda '' en su lugar).
+interface PickStep { prompt: string; hexes: Set<string>; tone?: 'move' | 'target'; optional?: boolean }
+interface StepPick { next: (picks: string[]) => PickStep | null; picks: string[]; step: PickStep; done: (picks: string[]) => void }
+
+// Hex vacío para una ficha (Space Mine, Fusion Charge): sin unidad, Garrison, RWS, ficha ni Impassable
+function emptyForToken(gs: GameState, key: string): boolean {
+  const h = gs.board[key]
+  if (!h || h.occupiedBy || h.garrisonToken || h.terrain === 'impassable' || rwsAt(gs, key)) return false
+  return !Object.values(gs.tokens ?? {}).some(t => hexKey(t.position) === key)
+}
 type AppScreen = 'auth' | 'lobby' | 'waiting' | 'squad_selection' | 'setup' | 'playing'
 
 export default function App() {
@@ -116,6 +128,7 @@ export default function App() {
   const [mobileSheet, setMobileSheet] = useState<'info' | 'unit' | 'hidden' | null>(null)
   const allyPickRef = useRef<((allyId: string) => void) | null>(null)
   const [bitAssault, setBitAssault] = useState<{ unitId: string; cardId: string; queue: string[]; picks: string[] } | null>(null)
+  const [stepPick, setStepPick] = useState<StepPick | null>(null)
   const [tokenTooltip, setTokenTooltip] = useState<string | null>(null)
   const [logHoveredHexes, setLogHoveredHexes] = useState<Set<string>>(new Set())
   // Consejero (solo contra la máquina): jugadas propuestas y la que se está mirando
@@ -181,7 +194,70 @@ export default function App() {
     setPendingAbilityIndex(null)
     setPendingCardId(null)
     setAimLock(null)
+    setStepPick(null)
   }, [])
+
+  // ─── SELECCIÓN EN VARIOS PASOS ─────────────────────────────────────────────
+  const showStep = useCallback((step: PickStep) => {
+    setSelectionMode('step_pick')
+    setReachableHexes(step.tone === 'target' ? new Set() : step.hexes)
+    setAttackableHexes(step.tone === 'target' ? step.hexes : new Set())
+    setMessage(step.prompt + (step.optional ? ' (o «Saltar»)' : ''))
+  }, [])
+  const startSteps = useCallback((next: StepPick['next'], done: StepPick['done']) => {
+    const step = next([])
+    if (!step) { done([]); return }
+    if (step.hexes.size === 0) { setMessage(`${step.prompt}: no hay opciones válidas`); return }
+    setStepPick({ next, picks: [], step, done })
+    showStep(step)
+  }, [showStep])
+  // key = hex elegido; '' = saltar este paso
+  const advanceStep = useCallback((key: string) => {
+    if (!stepPick) return
+    const picks = [...stepPick.picks, key]
+    let step = stepPick.next(picks)
+    // Pasos sin opciones: si son opcionales se saltan solos
+    while (step && step.hexes.size === 0 && step.optional) { picks.push(''); step = stepPick.next(picks) }
+    if (!step) {
+      const done = stepPick.done
+      setStepPick(null)
+      setSelectionMode('none')
+      setReachableHexes(new Set())
+      setAttackableHexes(new Set())
+      done(picks)
+      return
+    }
+    setStepPick({ ...stepPick, picks, step })
+    showStep(step)
+  }, [stepPick, showStep])
+
+  // Envía un ATTACK con las opciones de DX01: gastar Energy (Arm Mega Particle Cannon)
+  // y enemigos adicionales (Saturated Fire del Oggo)
+  const emitAttack = useCallback((action: { type: 'ATTACK'; unitId: string; weaponIndex: number; targetId: string; aim?: AreaAim }) => {
+    if (!gameState || !myPlayerId) return
+    const unit = gameState.units[action.unitId]
+    const weapon = unit?.weapons[action.weaponIndex]
+    const go = (extra: object) => socket.emit('GAME_ACTION', { action: { ...action, ...extra } })
+    if (!unit || !weapon) { go({}); return }
+    const withExtraTargets = (extra: object) => {
+      const et = gameState.activation?.unitId === unit.id ? gameState.activation.extraTargets?.[weapon.name] : undefined
+      const cands = et && unit.position ? Object.values(gameState.units)
+        .filter(u => u.playerId !== myPlayerId && u.position && u.id !== action.targetId && withinRange(gameState, myPlayerId, unit.position!, u.position, et.range))
+        .map(u => hexKey(u.position!)) : []
+      if (!et || cands.length === 0) { go(extra); return }
+      startSteps(picks => picks.length < et.count
+        ? { prompt: `${weapon.name}: elige el enemigo adicional`, hexes: new Set(cands.filter(k => !picks.includes(k))), tone: 'target', optional: true }
+        : null,
+      picks => go({ ...extra, extraTargetIds: picks.filter(Boolean).map(k => gameState.board[k].occupiedBy!) }))
+    }
+    if (weapon.effectData?.type === 'energy_for_strength' && unit.energy > 0) {
+      setChoice({ kind: 'single', title: `${weapon.name}: ¿gastas 1 Energy para ganar [Strength +${weapon.effectData.amount ?? 2}] en este ataque?`,
+        options: [{ value: '1', label: 'Sí, gastar 1 Energy' }, { value: '0', label: 'No' }],
+        onPick: v => { setChoice(null); withExtraTargets(v === '1' ? { spendEnergy: 1 } : {}) } })
+      return
+    }
+    withExtraTargets({})
+  }, [gameState, myPlayerId, startSteps])
 
   // ─── AUTH ─────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -597,11 +673,16 @@ export default function App() {
       const targetId = unitTarget ?? (rws && rws.owner !== myPlayerId ? rws.id : garrison?.id)
       if (!targetId) return
       const weaponIndex = selectedWeaponIndex ?? 0
+      if (selectionMode !== 'playing_card' && unitTarget) {
+        const attackerId = selectedUnitId
+        clearSelection()
+        emitAttack({ type: 'ATTACK', unitId: attackerId, weaponIndex, targetId, aim: currentAim ?? undefined })
+        return
+      }
       const action = selectionMode === 'playing_card'
         ? { type: 'PLAY_CARD', unitId: selectedUnitId, cardId: pendingCardId, targetId, aim: currentAim }
-        : unitTarget ? { type: 'ATTACK', unitId: selectedUnitId, weaponIndex, targetId, aim: currentAim }
-          : rws && rws.owner !== myPlayerId ? { type: 'ATTACK_RWS', unitId: selectedUnitId, weaponIndex, rwsId: rws.id }
-            : { type: 'ATTACK_GARRISON', unitId: selectedUnitId, weaponIndex, garrisonId: garrison!.id }
+        : rws && rws.owner !== myPlayerId ? { type: 'ATTACK_RWS', unitId: selectedUnitId, weaponIndex, rwsId: rws.id }
+          : { type: 'ATTACK_GARRISON', unitId: selectedUnitId, weaponIndex, garrisonId: garrison!.id }
       socket.emit('GAME_ACTION', { action })
       clearSelection()
       return
@@ -609,7 +690,7 @@ export default function App() {
     const next = aimToward(gameState, selectedUnitId, areaWeapon, key)
     setAimLock(next)
     if (next) setMessage('Plantilla colocada: toca dentro de ella para atacar')
-  }, [areaWeapon, gameState, selectedUnitId, myPlayerId, currentAim, aimInfo, selectedWeaponIndex, selectionMode, pendingCardId, clearSelection, isMobile, aimLock])
+  }, [areaWeapon, gameState, selectedUnitId, myPlayerId, currentAim, aimInfo, selectedWeaponIndex, selectionMode, pendingCardId, clearSelection, isMobile, aimLock, emitAttack])
 
   // Previsión del ataque (también con la plantilla colocada)
   const previewSig = areaWeapon ? (aimInfo?.primary ? `area:${aimKey(currentAim)}:${aimInfo.primary}` : null) : hoverKey
@@ -643,6 +724,11 @@ export default function App() {
       return
     }
 
+    // Selección por pasos: pulsar una unidad elige su hex
+    if (stepPick) {
+      if (unit.position && stepPick.step.hexes.has(hexKey(unit.position))) advanceStep(hexKey(unit.position))
+      return
+    }
     setPanelUnitId(unitId)
     // Iron-Blooded Tenacity (paso 2): pulsar al enemigo lo ataca
     const fu = myFollowUp(gameState, myPlayerId)
@@ -677,8 +763,9 @@ export default function App() {
     }
 
     if (selectionMode === 'attacking' && selectedUnitId && unit.playerId !== myPlayerId) {
-      socket.emit('GAME_ACTION', { action: { type: 'ATTACK', unitId: selectedUnitId, weaponIndex: selectedWeaponIndex ?? 0, targetId: unitId } })
+      const action = { type: 'ATTACK' as const, unitId: selectedUnitId, weaponIndex: selectedWeaponIndex ?? 0, targetId: unitId }
       clearSelection()
+      emitAttack(action)
       return
     }
 
@@ -716,7 +803,7 @@ export default function App() {
     setAttackableHexes(new Set())
     setSelectedWeaponIndex(null)
     setMessage(`${unit.name} seleccionado`)
-  }, [gameState, myPlayerId, selectionMode, selectedUnitId, selectedWeaponIndex, pendingAbilityIndex, pendingCardId, calcReachable, clearSelection, followTo, areaWeapon, areaClick, sbxEdit, sbxMoving])
+  }, [gameState, myPlayerId, selectionMode, selectedUnitId, selectedWeaponIndex, pendingAbilityIndex, pendingCardId, calcReachable, clearSelection, followTo, areaWeapon, areaClick, sbxEdit, sbxMoving, stepPick, advanceStep, emitAttack])
 
   const handleHexClick = useCallback((key: string) => {
     // Sandbox en modo edición: seleccionar el hex o colocar lo que se está moviendo
@@ -754,6 +841,10 @@ export default function App() {
     if (forced && forced.forPlayerId === myPlayerId) {
       const to = [...forced.request.options, ...(forced.request.collisions ?? [])].find(o => `${o.q},${o.r}` === key)
       if (to) socket.emit('GAME_ACTION', { action: { type: 'CHOOSE_FORCED_MOVE', to } })
+      return
+    }
+    if (stepPick) {
+      if (stepPick.step.hexes.has(key)) advanceStep(key)
       return
     }
     if (!gameState || !selectedUnitId) return
@@ -855,15 +946,17 @@ export default function App() {
       setReachableHexes(new Set())
       setSelectionMode('none')
     }
-  }, [gameState, selectedUnitId, selectionMode, reachableHexes, attackableHexes, myPlayerId, selectedWeaponIndex, pendingAbilityIndex, pendingCardId, bitAssault, clearSelection, followTo, areaWeapon, areaClick, sbxEdit, sbxMoving, sandboxEdit])
+  }, [gameState, selectedUnitId, selectionMode, reachableHexes, attackableHexes, myPlayerId, selectedWeaponIndex, pendingAbilityIndex, pendingCardId, bitAssault, clearSelection, followTo, areaWeapon, areaClick, sbxEdit, sbxMoving, sandboxEdit, stepPick, advanceStep])
 
-  const handleAttackMode = useCallback((weaponIndex: number) => {
-    if (!gameState || !selectedUnitId) return
-    const attackable = calcAttackable(selectedUnitId, gameState, weaponIndex)
+  const handleAttackMode = useCallback((weaponIndex: number, attackerId?: string) => {
+    const uid = attackerId ?? selectedUnitId
+    if (!gameState || !uid) return
+    if (attackerId) setSelectedUnitId(attackerId)
+    const attackable = calcAttackable(uid, gameState, weaponIndex)
     if (attackable.size === 0) {
       // Decir el motivo de cada enemigo cercano (alcance, línea de visión, Engagement…)
-      const w = gameState.units[selectedUnitId]?.weapons[weaponIndex]
-      const why = w ? attackBlockers(gameState, selectedUnitId, w) : []
+      const w = gameState.units[uid]?.weapons[weaponIndex]
+      const why = w ? attackBlockers(gameState, uid, w) : []
       const text = why.length ? `${w?.name}: no puedes atacar a nadie — ${why.join(' · ')}` : 'No hay enemigos en el tablero'
       setMessage(text)
       addToast(text, C.warn, 7000)
@@ -874,8 +967,8 @@ export default function App() {
     setAttackableHexes(attackable)
     setReachableHexes(new Set())
     setAimLock(null)
-    const weapon = gameState.units[selectedUnitId]?.weapons[weaponIndex]
-    const engaged = engagementNote(gameState, selectedUnitId)
+    const weapon = gameState.units[uid]?.weapons[weaponIndex]
+    const engaged = engagementNote(gameState, uid)
     setMessage((weapon?.area
       ? `${weapon.name} — ${weapon.area !== 'flower' ? 'orienta la plantilla con el ratón (o gírala)' : 'centra la plantilla en un hex a alcance'} y haz clic para atacar`
       : `${weapon?.name} — Selecciona un enemigo (rango ${weapon?.range})`) + (engaged ? ` · ${engaged}` : ''))
@@ -974,6 +1067,55 @@ export default function App() {
       setMessage(`${ability.name} — elige un hex vacío`)
       return
     }
+    // ── Deluxe Set 01 ──
+    const allyHexes = (filter: (u: Unit) => boolean) => new Set(Object.values(gameState.units)
+      .filter(u => u.playerId === myPlayerId && u.id !== unit.id && u.position && filter(u)).map(u => hexKey(u.position!)))
+    const enemyHexesNear = (from: { q: number; r: number }, range: number) => new Set(Object.values(gameState.units)
+      .filter(u => u.playerId !== myPlayerId && u.position && withinRange(gameState, myPlayerId, from, u.position, range)).map(u => hexKey(u.position!)))
+    const occ = (k: string) => gameState.board[k].occupiedBy!
+    const here = unit.position ? hexKey(unit.position) : ''
+    if (data?.type === 'move_ally' && unit.position) {
+      // Federation Icon: otro aliado (Earth Federation) a 4 hexes o menos Moves 2
+      startSteps(p => p.length === 0
+        ? { prompt: `${ability.name} — elige el aliado que se mueve`, tone: 'target', hexes: allyHexes(u => (!data.trait || u.traits.includes(data.trait)) && gridDistance(unit.position!, u.position!) <= (data.range ?? 4)) }
+        : p.length === 1 ? { prompt: `${ability.name} — elige el hex de destino`, hexes: new Set(reachableFor(gameState, occ(p[0]), { kind: 'move', base: data.amount ?? 2 }).keys()) } : null,
+      p => emitAbility({ targetId: occ(p[0]), targetHex: keyToHex(p[1]) }))
+      return
+    }
+    if ((data?.type === 'repair_ally' || data?.type === 'repair_ally_per_rescue' || data?.type === 'ally_deals_damage') && unit.position) {
+      // Battlefield Assistance / Emergency Repairs / Call to Arms: otro aliado y, en Call to Arms, un enemigo a [Range 2] de él
+      const range = data.range ?? 3
+      const near = (u: Unit) => data.type === 'repair_ally_per_rescue' ? withinRange(gameState, myPlayerId, unit.position!, u.position!, range) : gridDistance(unit.position!, u.position!) <= range
+      startSteps(p => p.length === 0 ? { prompt: `${ability.name} — elige el aliado`, tone: 'target', hexes: allyHexes(near) }
+        : p.length === 1 && data.type === 'ally_deals_damage' ? { prompt: `${ability.name} — elige el enemigo a [Range 2] de ese aliado`, tone: 'target', hexes: enemyHexesNear(keyToHex(p[0]), 2) } : null,
+      p => emitAbility({ targetId: occ(p[0]), ...(p[1] ? { choice: occ(p[1]) } : {}) }))
+      return
+    }
+    if (data?.type === 'move_then_push' && unit.position) {
+      // Push Through: Move 1 (su propio hex = no moverse) y Push 2 a un enemigo adyacente
+      startSteps(p => p.length === 0
+        ? { prompt: `${ability.name} — elige adónde se mueve (su hex para no moverse)`, hexes: new Set([here, ...reachableFor(gameState, unit.id, { kind: 'move', base: data.amount ?? 1 }).keys()]) }
+        : p.length === 1 ? { prompt: `${ability.name} — elige el enemigo adyacente`, tone: 'target', hexes: new Set(getNeighbors(keyToHex(p[0])).map(hexKey).filter(k => { const o = gameState.board[k]?.occupiedBy; return o && gameState.units[o].playerId !== myPlayerId })) } : null,
+      p => emitAbility({ ...(p[0] !== here ? { targetHex: keyToHex(p[0]) } : {}), targetId: occ(p[1]) }))
+      return
+    }
+    if (data?.type === 'deploy_mines' && unit.position) {
+      // Mine Cluster: hasta 2 Space Mines en hexes vacíos a [Range 3]
+      const max = Math.min(data.amount ?? 2, unit.supply?.space_mine ?? 0)
+      if (max === 0) { setMessage(`${ability.name}: no le quedan Space Mines`); return }
+      const cands = Object.keys(gameState.board).filter(k => emptyForToken(gameState, k) && withinRange(gameState, myPlayerId, unit.position!, gameState.board[k].coord, data.range ?? 3))
+      startSteps(p => p.length < max && !p.includes('')
+        ? { prompt: `${ability.name} — elige un hex vacío (${p.length + 1} de ${max})`, hexes: new Set(cands.filter(k => !p.includes(k))), optional: p.length > 0 } : null,
+      p => emitAbility({ choices: p.filter(Boolean) }))
+      return
+    }
+    if (data?.type === 'mine_thrusters' && unit.position) {
+      // Mine Pack Thrusters: Move 1 (su hex = no moverse); recoge las Space Mines que tenga al lado
+      startSteps(p => p.length === 0
+        ? { prompt: `${ability.name} — elige adónde se mueve (su hex para no moverse)`, hexes: new Set([here, ...reachableFor(gameState, unit.id, { kind: 'move', base: data.amount ?? 1 }).keys()]) } : null,
+      p => emitAbility(p[0] !== here ? { targetHex: keyToHex(p[0]) } : {}))
+      return
+    }
     // Habilidades "Move N": elegir el hex de destino
     if (data && (data.type === 'move' || data.type === 'self_damage_move')) {
       const amount = data.type === 'move' ? (data.amount ?? 2) : (data.range ?? 2)
@@ -989,7 +1131,7 @@ export default function App() {
 
     socket.emit('GAME_ACTION', { action: { type: 'USE_ABILITY', unitId: selectedUnitId, abilityIndex } })
     setMessage(`${ability.name} usada`)
-  }, [gameState, selectedUnitId, myPlayerId, calcReachable, clearSelection])
+  }, [gameState, selectedUnitId, myPlayerId, calcReachable, clearSelection, startSteps])
 
   const handlePlayCard = useCallback((cardId: string) => {
     if (!gameState || !myPlayerId) return
@@ -1077,10 +1219,67 @@ export default function App() {
     const e = card.effectData
     if (!e) { setMessage(`"${card.name}" no está implementada aún`); return }
 
+    // ── Deluxe Set 01: elecciones por pasos ──
+    const occ = (k: string) => gameState.board[k].occupiedBy!
+    const mine = (u: Unit) => u.playerId === myPlayerId && !!u.position
+    const enemyKeysNear = (from: { q: number; r: number }, range: number, units = false) => Object.keys(gameState.board).filter(k => {
+      const t = targetAt(gameState, k, myPlayerId)
+      return t && (!units || t.kind === 'unit') && t.kind !== 'rws' && withinRange(gameState, myPlayerId, from, gameState.board[k].coord, range)
+    })
+    if (e.type === 'faction_move' || e.type === 'faction_damage') {
+      // Federation Advance (cada unidad EF Moves 1) / Zeonic Devotion (cada unidad Zeon hace 1 de daño a [Range 2])
+      const team = Object.values(gameState.units).filter(u => mine(u) && (!e.trait || u.traits.includes(e.trait)))
+      if (team.length === 0) { setMessage(`${card.name}: no tienes unidades ${e.trait} en el tablero`); return }
+      setSelectedUnitId(unitId)
+      startSteps(p => {
+        const u = team[p.length]
+        if (!u) return null
+        return e.type === 'faction_move'
+          ? { prompt: `${card.name} — ¿adónde se mueve ${u.name}?`, optional: true, hexes: new Set(reachableFor(gameState, u.id, { kind: 'move', base: e.amount ?? 1, ignoreEngagement: true, ignoreTerrain: true }).keys()) }
+          : { prompt: `${card.name} — ¿a quién dispara ${u.name}?`, optional: true, tone: 'target', hexes: new Set(enemyKeysNear(u.position!, e.range ?? 2)) }
+      }, p => emitCard({ choices: team.map((u, i) => p[i] ? `${u.id}${e.type === 'faction_move' ? '=' : '>'}${p[i]}` : '').filter(Boolean) }))
+      return
+    }
+    if (e.type === 'garrison_move_rescue' || e.type === 'garrison_move_damage') {
+      // White Base Support / Guerrilla Tactics: una Garrison aliada Moves 2 (y rescate o 2 de daño)
+      const garrisons = Object.keys(gameState.board).filter(k => gameState.board[k].garrisonToken?.owner === myPlayerId)
+      const free = (k: string) => { const h = gameState.board[k]; return !!h && !h.occupiedBy && !h.garrisonToken && h.terrain !== 'impassable' }
+      setSelectedUnitId(unitId)
+      startSteps(p => p.length === 0 ? { prompt: `${card.name} — elige la Garrison aliada`, hexes: new Set(garrisons) }
+        : p.length === 1 ? { prompt: `${card.name} — ¿adónde se mueve? (su hex para no moverla)`, hexes: new Set([p[0], ...Object.keys(gameState.board).filter(k => free(k) && gridDistance(keyToHex(k), keyToHex(p[0])) <= (e.amount ?? 2))]) }
+          : p.length === 2 && e.type === 'garrison_move_damage' ? { prompt: `${card.name} — elige el enemigo adyacente`, tone: 'target', hexes: new Set(getNeighbors(keyToHex(p[1])).map(hexKey).filter(k => targetAt(gameState, k, myPlayerId))) } : null,
+      p => emitCard({ targetId: gameState.board[p[0]].garrisonToken!.id, targetHex: keyToHex(p[1]), ...(p[2] ? { choice: p[2] } : {}) }))
+      return
+    }
+    if (e.type === 'damage_near_objective') {
+      // Kycilia's Final Stand: hasta 2 enemigos a [Range 3] de un Objetivo que controlas
+      const objs = Object.values(gameState.board).filter(h => h.objectiveToken?.controlledBy === myPlayerId)
+      const cands = Object.values(gameState.units).filter(u => u.playerId !== myPlayerId && u.position && objs.some(h => withinRange(gameState, myPlayerId, h.coord, u.position!, e.range ?? 3))).map(u => hexKey(u.position!))
+      setSelectedUnitId(unitId)
+      startSteps(p => p.length < (e.max ?? 2) && !p.includes('')
+        ? { prompt: `${card.name} — elige un enemigo (${p.length + 1} de ${e.max ?? 2})`, tone: 'target', optional: p.length > 0, hexes: new Set(cands.filter(k => !p.includes(k))) } : null,
+      p => emitCard({ choices: p.filter(Boolean).map(occ) }))
+      return
+    }
+    if (e.type === 'mine_cascade') {
+      // Minefield Cascade: hasta 2 Space Mines Move 1 y luego se detonan las que quieras
+      const mines = Object.values(gameState.tokens ?? {}).filter(t => t.kind === 'space_mine' && t.owner === myPlayerId)
+      if (mines.length === 0) { setMessage(`${card.name}: no tienes Space Mines en el tablero`); return }
+      setChoice({ kind: 'rows', title: `${card.name}: mueve hasta 2 Space Mines 1 hex`, options: [],
+        rows: mines.map(m => ({ id: m.id, label: `Mina en ${hexKey(m.position)}`, options: [{ value: '', label: 'No se mueve' },
+          ...getNeighbors(m.position).map(hexKey).filter(k => emptyForToken(gameState, k)).map(k => ({ value: k, label: `A ${k}` }))] })),
+        onConfirm: moves => setChoice({ kind: 'rows', title: `${card.name}: ¿qué Space Mines detonan?`,
+          rows: mines.map(m => ({ id: m.id, label: `Mina ${moves[mines.indexOf(m)] ? `(ahora en ${moves[mines.indexOf(m)]})` : `en ${hexKey(m.position)}`}` })),
+          options: [{ value: '', label: 'No' }, { value: 'x', label: 'Detonar' }], initial: mines.map(() => 'x'),
+          onConfirm: blasts => { setChoice(null); emitCard({ choices: [...mines.map((m, i) => moves[i] ? `${m.id}=${moves[i]}` : ''), ...mines.map((m, i) => blasts[i] ? `!${m.id}` : '')].filter(Boolean) }) } }) })
+      return
+    }
+
     // Cartas que necesitan un enemigo
     const enemyTarget: Record<string, number> = {
       destroy_upgrade_and_slow: e.range ?? 3, destroy_upgrade_and_fracture: e.range ?? 3, move_and_push: 3,
       status_adjacent: 1, push_adjacent: 1, damage_per_own_upgrade: e.range ?? 2, steal_upgrade: e.range ?? 3,
+      slow_and_energize: e.range ?? 2, damage_enemy: e.range ?? 3,
     }
     if (e.type in enemyTarget && unit.position) {
       const range = enemyTarget[e.type]
@@ -1110,7 +1309,7 @@ export default function App() {
 
     socket.emit('GAME_ACTION', { action: { type: 'PLAY_CARD', unitId, cardId } })
     setMessage(`Carta jugada: ${card.name}`)
-  }, [gameState, selectedUnitId, myPlayerId, calcReachable, clearSelection])
+  }, [gameState, selectedUnitId, myPlayerId, calcReachable, clearSelection, startSteps])
 
   const handlePassResponse = useCallback(() => {
     socket.emit('GAME_ACTION', { action: { type: 'PASS_RESPONSE' } })
@@ -1135,6 +1334,46 @@ export default function App() {
       }
     }
   }, [selectedUnitId, gameState, myPlayerId])
+
+  // Armas de esta unidad con un ataque adicional de una carta (Three Man Team, Dig In…)
+  // una vez gastada la acción primaria
+  const extraWeaponIndexes = (gs: GameState, u: Unit): number[] => {
+    if (gs.activeUnitId !== u.id || !gs.hasUsedPrimaryAction) return []
+    const extras = (gs.activation?.extraAttacks ?? []).filter(x => x.unitId === u.id)
+    return u.weapons.map((w, i) => ({ w, i })).filter(({ w }) => extras.some(x => (!x.weapon || x.weapon === w.name) && (x.maxWeaponTl === undefined || w.tlCost <= x.maxWeaponTl))).map(x => x.i)
+  }
+
+  // Acciones del Deluxe Set 01 para la unidad activa: soltar la caja (Azure Fang), colocar
+  // Fusion Charges (Gravedigger) y ataques adicionales de otras unidades aliadas
+  const extraActions = (u: Unit): { label: string; title?: string; onClick: () => void }[] => {
+    if (!gameState || !myPlayerId || u.playerId !== myPlayerId) return []
+    const out: { label: string; title?: string; onClick: () => void }[] = []
+    if (u.carrying) out.push({ label: 'Soltar caja', title: 'Deja la caja de suministros en este hex', onClick: () => socket.emit('GAME_ACTION', { action: { type: 'DROP_CRATE', unitId: u.id } }) })
+    const charges = u.supply?.fusion_charge ?? 0
+    if (charges > 0 && u.position && !(gameState.activation?.usedCommands ?? []).includes(-1)) {
+      out.push({ label: `Colocar Fusion Charges (${charges})`, title: 'Command: hasta 2 en hexes vacíos a [Range 3]', onClick: () => {
+        const cands = Object.keys(gameState.board).filter(k => emptyForToken(gameState, k) && withinRange(gameState, myPlayerId, u.position!, gameState.board[k].coord, 3))
+        const max = Math.min(2, charges)
+        startSteps(p => p.length < max && !p.includes('')
+          ? { prompt: `Fusion Charge ${p.length + 1} de ${max}: elige un hex vacío`, hexes: new Set(cands.filter(k => !p.includes(k))), optional: p.length > 0 } : null,
+        p => socket.emit('GAME_ACTION', { action: { type: 'PLACE_CHARGES', unitId: u.id, hexes: p.filter(Boolean).map(keyToHex) } }))
+      } })
+    }
+    const others = [...new Set((gameState.activation?.extraAttacks ?? []).map(x => x.unitId))].filter(id => id !== u.id)
+    for (const id of others) {
+      const other = gameState.units[id]
+      if (!other?.position) continue
+      const entries = (gameState.activation?.extraAttacks ?? []).filter(x => x.unitId === id)
+      const weapons = other.weapons.map((w, i) => ({ w, i })).filter(({ w }) => entries.some(x => (!x.weapon || x.weapon === w.name) && (x.maxWeaponTl === undefined || w.tlCost <= x.maxWeaponTl)))
+      if (weapons.length === 0) continue
+      out.push({ label: `Ataque adicional: ${other.shortName ?? other.name}`, title: entries[0].source, onClick: () => {
+        if (weapons.length === 1) { handleAttackMode(weapons[0].i, id); return }
+        setChoice({ kind: 'single', title: `${other.name}: ¿con qué arma ataca?`, options: weapons.map(({ w, i }) => ({ value: String(i), label: `${w.name} (R${w.range} S${w.strength})` })),
+          onPick: v => { setChoice(null); handleAttackMode(Number(v), id) } })
+      } })
+    }
+    return out
+  }
 
   // ─── PREVIEW MODE (dev only) ─────────────────────────────────────────────
   // Acceso: localhost:5173?preview  (solo funciona en desarrollo, nunca en prod)
@@ -1332,9 +1571,16 @@ export default function App() {
               if (o.choose === 'die') {
                 const pa = gameState.pendingAttack
                 const rolls = pa?.rolls ?? []
-                setChoice({ kind: 'single', title: `${a.name}: elige el dado que pasa a crítico`,
-                  options: rolls.map((r, i) => ({ value: String(i), label: `Dado ${i + 1}: ${r}` })).filter((_, i) => rolls[i] < (pa?.critThreshold ?? 9)),
-                  onPick: v => { setChoice(null); send({ choice: v }) } })
+                const free = rolls.map((r, i) => ({ r, i })).filter(x => x.r < (pa?.critThreshold ?? 9))
+                const n = Math.min(o.count ?? 1, free.length)
+                // Uno a uno (Newtype Reflexes elige 2)
+                const pickDie = (chosen: number[]) => {
+                  if (chosen.length >= n) { setChoice(null); send({ choice: chosen.join(',') }); return }
+                  setChoice({ kind: 'single', title: n > 1 ? `${a.name}: elige el dado ${chosen.length + 1} de ${n} que pasa a crítico` : `${a.name}: elige el dado que pasa a crítico`,
+                    options: free.filter(x => !chosen.includes(x.i)).map(x => ({ value: String(x.i), label: `Dado ${x.i + 1}: ${x.r}` })),
+                    onPick: v => pickDie([...chosen, Number(v)]) })
+                }
+                pickDie([])
                 return
               }
               // Char Kick: a qué enemigo adyacente
@@ -1369,7 +1615,8 @@ export default function App() {
       advanced={gameState.activation?.advanced ?? false}
       usedCommands={gameState.activation?.usedCommands ?? []}
       freeDashes={gameState.activation?.freeDashes ?? 0}
-      freeAttacks={gameState.activation?.freeAttacks ?? []}
+      freeAttacks={[...(gameState.activation?.freeAttacks ?? []), ...extraWeaponIndexes(gameState, panelUnit)]}
+      extraActions={gameState.activeUnitId === panelUnit.id ? extraActions(panelUnit) : []}
       hasUsedPrimary={gameState.hasUsedPrimaryAction}
       selectedWeaponIndex={selectedWeaponIndex}
       currentTlRound={getUnitRound(gameState.timeline, panelUnit.id)}
@@ -1405,6 +1652,7 @@ export default function App() {
       onRescue={handleRescue}
       onEndTurn={handleEndTurn}
       onCancel={() => {
+        setStepPick(null)
         setSelectionMode('none')
         setReachableHexes(new Set())
         setAttackableHexes(new Set())
@@ -1568,6 +1816,16 @@ export default function App() {
         )}
 
         {choice && <ChoiceModal request={choice} onCancel={() => { setChoice(null); clearSelection() }} />}
+
+        {stepPick && (
+          <div style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', zIndex: 30, maxWidth: 'calc(100% - 32px)',
+            display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '8px 12px', borderRadius: 10,
+            background: C.panel, border: `1px solid ${C.amber}`, boxShadow: '0 8px 24px rgba(0,0,0,0.45)' }}>
+            <span style={{ fontSize: 13 }}>{stepPick.step.prompt}</span>
+            {stepPick.step.optional && <button onClick={() => advanceStep('')} style={button('subtle')}>Saltar</button>}
+            <button onClick={() => clearSelection()} style={button('ghost')}>Cancelar</button>
+          </div>
+        )}
 
         {gameState.sandbox && !replay && (
           <div style={isMobile

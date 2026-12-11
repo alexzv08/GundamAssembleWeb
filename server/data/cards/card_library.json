@@ -691,6 +691,561 @@
       }
     },
     {
+      "cardId": "DX01-T01",
+      "set": "DX01",
+      "name": "Last Shooting",
+      "type": "response",
+      "faction": "",
+      "signature": "Committed to the End",
+      "effect": "When Gundam would be defeated by an attacker, before returning it to your Reserve, make this attack.",
+      "source": "oficial",
+      "effectData": {
+        "type": "last_shooting",
+        "trigger": "on_defeat"
+      },
+      "weapon": {
+        "name": "Last Shooting (Beam Rifle)",
+        "tlCost": 0,
+        "range": 4,
+        "strength": 5,
+        "effect": "When Gundam would be defeated by an attacker, before returning it to your Reserve, make this attack.",
+        "critEffect": "[Damage +5].",
+        "critData": {
+          "trigger": "after_attack_roll",
+          "type": "bonus_damage",
+          "amount": 5
+        }
+      }
+    },
+    {
+      "cardId": "DX01-T02",
+      "set": "DX01",
+      "name": "Cowardly Reflex",
+      "type": "response",
+      "faction": "",
+      "signature": "Bastion of Fire",
+      "effect": "After an enemy ends its movement within [Range 3] of Guncannon: Guncannon Moves 3.",
+      "source": "oficial",
+      "effectData": {
+        "type": "move_after_enemy_move",
+        "trigger": "after_enemy_advance",
+        "range": 3,
+        "amount": 3
+      }
+    },
+    {
+      "cardId": "DX01-T03",
+      "set": "DX01",
+      "name": "Dig In",
+      "type": "command",
+      "faction": "",
+      "signature": "Long-Range Support",
+      "effect": "Guntank captures an Objective it is on or adjacent to. Then, it makes an additional Quadruple Bop Missile attack at [Timeline 1].",
+      "source": "oficial",
+      "effectData": {
+        "type": "capture_and_attack",
+        "weapon": "Quadruple Bop Missile",
+        "amount": 1
+      }
+    },
+    {
+      "cardId": "DX01-T04",
+      "set": "DX01",
+      "name": "Bold Stand",
+      "type": "response",
+      "faction": "",
+      "signature": "Federation Backbone",
+      "effect": "[Before Attack Roll] GM may use Challenge on units within [Range 4] this attack. GM is dealt [Damage -2] this attack.",
+      "source": "oficial",
+      "effectData": {
+        "type": "grant_challenge",
+        "range2": 4,
+        "amount": 2,
+        "self": true,
+        "side": "defender",
+        "trigger": "before_attack_roll"
+      }
+    },
+    {
+      "cardId": "DX01-T05",
+      "set": "DX01",
+      "name": "Ball Reinforcements",
+      "type": "command",
+      "faction": "",
+      "signature": "Tactical Pod",
+      "effect": "Add a Ball Reinforcement to your Reserve and place its [Timeline] token at the end of the next round. After it is defeated, remove both the unit and its [Timeline] token from the game.",
+      "source": "oficial",
+      "effectData": {
+        "type": "reinforcement",
+        "unit": "DX01-U05A"
+      }
+    },
+    {
+      "cardId": "DX01-T06",
+      "set": "DX01",
+      "name": "Federation Advance",
+      "type": "command",
+      "faction": "Earth Federation",
+      "effect": "Each allied Earth Federation unit Moves 1, ignoring Engagement and terrain penalties. Your active unit's next attack this activation gains [Strength +2].",
+      "source": "oficial",
+      "effectData": {
+        "type": "faction_move",
+        "trait": "Earth Federation",
+        "amount": 1,
+        "strength": 2
+      }
+    },
+    {
+      "cardId": "DX01-T07",
+      "set": "DX01",
+      "name": "Pin Down",
+      "type": "command",
+      "faction": "Earth Federation",
+      "effect": "Your active unit applies [Slow] to an enemy unit within [Range 2]. Then, your active unit and each other allied unit within [Range 2] of that unit gains [Energy 1].",
+      "source": "oficial",
+      "effectData": {
+        "type": "slow_and_energize",
+        "range": 2,
+        "amount": 1
+      }
+    },
+    {
+      "cardId": "DX01-T08",
+      "set": "DX01",
+      "name": "Three Man Team",
+      "type": "command",
+      "faction": "Earth Federation",
+      "effect": "Your allied (RX-78-2) Gundam, (RX-77-2) Guncannon, and (RX-75) Guntank may each make an additional [Timeline 2] attack at [Timeline 1].",
+      "source": "oficial",
+      "effectData": {
+        "type": "team_attacks",
+        "models": [
+          "RX-78-2",
+          "RX-77-2",
+          "RX-75"
+        ],
+        "threshold": 2,
+        "amount": 1
+      }
+    },
+    {
+      "cardId": "DX01-T09",
+      "set": "DX01",
+      "name": "White Base Support",
+      "type": "command",
+      "faction": "Earth Federation",
+      "effect": "An allied Garrison Moves 2. Then, if it is adjacent to an allied unit, that unit Rescues it. If you've Rescued 3 or more Garrisons, draw 1 card.",
+      "source": "oficial",
+      "effectData": {
+        "type": "garrison_move_rescue",
+        "amount": 2,
+        "threshold": 3
+      }
+    },
+    {
+      "cardId": "DX01-T10",
+      "set": "DX01",
+      "name": "Federation Fire",
+      "type": "response",
+      "faction": "Earth Federation",
+      "effect": "[Before Attack Roll] The attacking Earth Federation unit gains [Strength +4] this attack.",
+      "source": "oficial",
+      "effectData": {
+        "type": "attack_bonus",
+        "strength": 4,
+        "requiresActiveTrait": "Earth Federation",
+        "side": "attacker",
+        "trigger": "before_attack_roll"
+      }
+    },
+    {
+      "cardId": "DX01-T11",
+      "set": "DX01",
+      "name": "Federation Shield",
+      "type": "response",
+      "faction": "Earth Federation",
+      "effect": "[After Attack Roll] An allied Earth Federation defender is dealt [Damage -2] this attack and gains 1 [Shield] Upgrade.",
+      "source": "oficial",
+      "effectData": {
+        "type": "reduce_damage",
+        "amount": 2,
+        "gainShield": true,
+        "requiresActiveTrait": "Earth Federation",
+        "side": "defender",
+        "trigger": "after_attack_roll"
+      }
+    },
+    {
+      "cardId": "DX01-T12",
+      "set": "DX01",
+      "name": "Formation Defense",
+      "type": "response",
+      "faction": "Earth Federation",
+      "effect": "[After Attack Roll] Each defender is dealt [Damage -3] this attack.",
+      "source": "oficial",
+      "effectData": {
+        "type": "reduce_damage",
+        "amount": 3,
+        "allDefenders": true,
+        "side": "defender",
+        "trigger": "after_attack_roll"
+      }
+    },
+    {
+      "cardId": "DX01-T13",
+      "set": "DX01",
+      "name": "Contest Ground",
+      "type": "command",
+      "faction": "",
+      "effect": "Your active unit contests an Objective it is on or adjacent to.",
+      "source": "oficial",
+      "effectData": {
+        "type": "contest_objective"
+      }
+    },
+    {
+      "cardId": "DX01-T14",
+      "set": "DX01",
+      "name": "Patch System",
+      "type": "command",
+      "faction": "",
+      "effect": "Your active unit Repairs [Damage 2] and removes all status effects.",
+      "source": "oficial",
+      "effectData": {
+        "type": "repair",
+        "amount": 2,
+        "clearStatus": true
+      }
+    },
+    {
+      "cardId": "DX01-T15",
+      "set": "DX01",
+      "name": "Defensive Matrix",
+      "type": "response",
+      "faction": "",
+      "effect": "[After Attack Roll] If this attack is [Timeline 3] or less, it deals [Damage -4].",
+      "source": "oficial",
+      "effectData": {
+        "type": "reduce_damage",
+        "amount": 4,
+        "allDefenders": true,
+        "maxAttackTl": 3,
+        "side": "defender",
+        "trigger": "after_attack_roll"
+      }
+    },
+    {
+      "cardId": "DX01-T16",
+      "set": "DX01",
+      "name": "Veteran Swing",
+      "type": "response",
+      "faction": "",
+      "signature": "Early Prototype",
+      "effect": "[After Attack Roll] If Zaku I is attacking, set 1 die to a [Crit]. Increase collision [Damage] dealt by it this activation by 1.",
+      "source": "oficial",
+      "effectData": {
+        "type": "set_crit",
+        "amount": 1,
+        "collisionBonus": 1,
+        "side": "attacker",
+        "trigger": "after_attack_roll"
+      }
+    },
+    {
+      "cardId": "DX01-T17",
+      "set": "DX01",
+      "name": "Three-Pronged Assault",
+      "type": "attack",
+      "faction": "",
+      "signature": "Charging Bulwark",
+      "effect": "[After Combat Damage] Each other allied unit within [Range 3] of this unit Moves 2 towards the target, then may make an attack against the target. [Critical] [Damage +2].",
+      "source": "oficial",
+      "weapon": {
+        "name": "Three-Pronged Assault (Bazooka)",
+        "tlCost": 2,
+        "range": 3,
+        "strength": 5,
+        "effect": "[After Combat Damage] Each other allied unit within [Range 3] of this unit Moves 2 towards the target, then may make an attack against the target.",
+        "critEffect": "[Damage +2].",
+        "effectData": {
+          "trigger": "after_combat_damage",
+          "type": "allies_converge",
+          "amount": 2,
+          "max": 3
+        },
+        "critData": {
+          "trigger": "after_attack_roll",
+          "type": "bonus_damage",
+          "amount": 2
+        }
+      }
+    },
+    {
+      "cardId": "DX01-T18",
+      "set": "DX01",
+      "name": "Dominion of Zeong",
+      "type": "command",
+      "faction": "",
+      "signature": "Zeon's Final Weapon",
+      "effect": "Zeong deals [Damage 1] to each enemy within [Range 3].",
+      "source": "oficial",
+      "effectData": {
+        "type": "aoe_damage",
+        "range": 3,
+        "amount": 1
+      }
+    },
+    {
+      "cardId": "DX01-T19",
+      "set": "DX01",
+      "name": "Minefield Cascade",
+      "type": "command",
+      "faction": "",
+      "signature": "Minefield Architect",
+      "effect": "Up to two allied Space Mines Move 1 ignoring terrain penalties. Then, Detonate any number of allied Space Mines.",
+      "source": "oficial",
+      "effectData": {
+        "type": "mine_cascade",
+        "amount": 2
+      }
+    },
+    {
+      "cardId": "DX01-T20",
+      "set": "DX01",
+      "name": "Oggo Reinforcements",
+      "type": "command",
+      "faction": "",
+      "signature": "Last Reserves",
+      "effect": "Add an Oggo Reinforcement to your Reserve and place its [Timeline] token at the end of the next round. After it is defeated, remove both the unit and its [Timeline] token from the game.",
+      "source": "oficial",
+      "effectData": {
+        "type": "reinforcement",
+        "unit": "DX01-U11A"
+      }
+    },
+    {
+      "cardId": "DX01-T21",
+      "set": "DX01",
+      "name": "Clean Shot",
+      "type": "command",
+      "faction": "Zeon",
+      "effect": "Your active unit deals [Damage 1] to an enemy unit within [Range 3]. If this defeats it, draw 1 card.",
+      "source": "oficial",
+      "effectData": {
+        "type": "damage_enemy",
+        "range": 3,
+        "amount": 1,
+        "drawIfDefeats": 1
+      }
+    },
+    {
+      "cardId": "DX01-T22",
+      "set": "DX01",
+      "name": "Guerrilla Tactics",
+      "type": "command",
+      "faction": "Zeon",
+      "effect": "An allied Garrison Moves 2. Then, it deals [Damage 2] to an adjacent enemy.",
+      "source": "oficial",
+      "effectData": {
+        "type": "garrison_move_damage",
+        "amount": 2,
+        "damage": 2
+      }
+    },
+    {
+      "cardId": "DX01-T23",
+      "set": "DX01",
+      "name": "Through the Debris",
+      "type": "command",
+      "faction": "Zeon",
+      "effect": "Your active Zeon unit's next attack this activation gains [Strength +2] and ignores Line of Sight.",
+      "source": "oficial",
+      "effectData": {
+        "type": "next_attack_buff",
+        "strength": 2,
+        "ignoreLos": true,
+        "requiresActiveTrait": "Zeon"
+      }
+    },
+    {
+      "cardId": "DX01-T24",
+      "set": "DX01",
+      "name": "Zeonic Devotion",
+      "type": "command",
+      "faction": "Zeon",
+      "effect": "Each allied Zeon unit deals [Damage 1] to an enemy within [Range 2].",
+      "source": "oficial",
+      "effectData": {
+        "type": "faction_damage",
+        "trait": "Zeon",
+        "range": 2,
+        "amount": 1
+      }
+    },
+    {
+      "cardId": "DX01-T25",
+      "set": "DX01",
+      "name": "Colony Suppression",
+      "type": "response",
+      "faction": "Zeon",
+      "effect": "After an enemy unit is dealt non-combat [Damage]: [Fracture] and [Slow] it.",
+      "source": "oficial",
+      "effectData": {
+        "type": "status_after_noncombat",
+        "trigger": "after_noncombat_damage"
+      }
+    },
+    {
+      "cardId": "DX01-T26",
+      "set": "DX01",
+      "name": "Zaku Ambush Tactics",
+      "type": "response",
+      "faction": "Zeon",
+      "effect": "After an enemy ends its movement within [Range 3] of an allied Zeon unit: That allied unit makes an attack against that enemy.",
+      "source": "oficial",
+      "effectData": {
+        "type": "ambush",
+        "range": 3,
+        "requiresActiveTrait": "Zeon",
+        "trigger": "after_enemy_advance"
+      }
+    },
+    {
+      "cardId": "DX01-T27",
+      "set": "DX01",
+      "name": "Zeon Fortification",
+      "type": "response",
+      "faction": "Zeon",
+      "effect": "[After Attack Roll] A defender is dealt [Damage -2] this attack. Then, if it survives this attack, it deals [Damage 2] to the attacker.",
+      "source": "oficial",
+      "effectData": {
+        "type": "reduce_damage",
+        "amount": 2,
+        "retaliate": 2,
+        "side": "defender",
+        "trigger": "after_attack_roll"
+      }
+    },
+    {
+      "cardId": "DX01-T28",
+      "set": "DX01",
+      "name": "Focus",
+      "type": "command",
+      "faction": "",
+      "effect": "Your active unit gains [Energy 1].",
+      "source": "oficial",
+      "effectData": {
+        "type": "gain_upgrade",
+        "upgradeType": "energy",
+        "amount": 1
+      }
+    },
+    {
+      "cardId": "DX01-T29",
+      "set": "DX01",
+      "name": "Shoulder Bash",
+      "type": "command",
+      "faction": "",
+      "effect": "Your active unit Pushes 2 an adjacent enemy.",
+      "source": "oficial",
+      "effectData": {
+        "type": "push_adjacent",
+        "amount": 2
+      }
+    },
+    {
+      "cardId": "DX01-T30",
+      "set": "DX01",
+      "name": "Underdog Strike",
+      "type": "response",
+      "faction": "",
+      "effect": "[Before Attack Roll] The attacker gains [Strength +4] this attack if it is worth fewer VP than any defenders.",
+      "source": "oficial",
+      "effectData": {
+        "type": "attack_bonus",
+        "strength": 4,
+        "ifFewerVp": true,
+        "side": "attacker",
+        "trigger": "before_attack_roll"
+      }
+    },
+    {
+      "cardId": "DX01-T31",
+      "set": "DX01",
+      "name": "Hyperspeed",
+      "type": "command",
+      "faction": "Earth Federation",
+      "signature": "Committed to the End",
+      "effect": "Gundam's Hyper Bazooka costs [Timeline -3] this activation (min. 1).",
+      "source": "oficial",
+      "effectData": {
+        "type": "weapon_tl_discount",
+        "weapon": "Hyper Bazooka",
+        "amount": 3
+      }
+    },
+    {
+      "cardId": "DX01-T32",
+      "set": "DX01",
+      "name": "Amuro's Guidance",
+      "type": "command",
+      "faction": "Earth Federation",
+      "effect": "Two allied Evacuation Launches Move 2. Then, draw 1 card.",
+      "source": "oficial",
+      "scenario": "Evacuation Launches"
+    },
+    {
+      "cardId": "DX01-T33",
+      "set": "DX01",
+      "name": "N Field Assault",
+      "type": "command",
+      "faction": "Earth Federation",
+      "effect": "Your active unit gains 1 Upgrade of your choice. If you control the Vantage Point, that unit gains 1 Upgrade of each type instead.",
+      "source": "oficial",
+      "effectData": {
+        "type": "gain_upgrade_choice"
+      }
+    },
+    {
+      "cardId": "DX01-T34",
+      "set": "DX01",
+      "name": "Casval's Vengeance",
+      "type": "command",
+      "faction": "Zeon",
+      "signature": "Zeon's Final Weapon",
+      "effect": "Zeong Moves 2. If Zeong is adjacent to Kycilia's Command Post and it is Phase 2, remove Kycilia's Command Post from the battlefield and gain 10 VP.",
+      "source": "oficial",
+      "effectData": {
+        "type": "move",
+        "amount": 2
+      }
+    },
+    {
+      "cardId": "DX01-T35",
+      "set": "DX01",
+      "name": "Kycilia's Final Stand",
+      "type": "command",
+      "faction": "Zeon",
+      "effect": "Deal [Damage 1] to up to two enemy units within [Range 3] of an Objective you control. If Kycilia's Command Post is still on the battlefield, draw 1 card.",
+      "source": "oficial",
+      "effectData": {
+        "type": "damage_near_objective",
+        "range": 3,
+        "amount": 1,
+        "max": 2
+      }
+    },
+    {
+      "cardId": "DX01-T36",
+      "set": "DX01",
+      "name": "N Field Defense",
+      "type": "response",
+      "faction": "Zeon",
+      "effect": "When an allied unit redeploys: It redeploys on or adjacent to the Vantage Point.",
+      "source": "oficial",
+      "scenario": "Vantage Point"
+    },
+    {
       "uid": 1771805650409,
       "name": "Last Shot Counts",
       "type": "command",

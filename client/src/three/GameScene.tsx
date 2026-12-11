@@ -7,6 +7,7 @@ import type { GameState } from '../types/gameState'
 import { GameBoard } from './GameBoard'
 import { UnitMesh } from './UnitMesh'
 import { RwsMesh } from './RwsMesh'
+import { FieldTokenMesh } from './FieldTokenMesh'
 import { AttackTracer } from './AttackTracer'
 import { TerrainProps } from './TerrainProps'
 import { SkyDome } from './SkyDome'
@@ -99,6 +100,17 @@ export function GameScene({
             elevation={gameState.board[hexKey(rws.position)]?.elevation ?? 0}
             isMine={rws.owner === (myPlayerId ?? 'player1')}
             onClick={() => onHexClick(hexKey(rws.position!))}
+            onHover={onTokenHover}
+          />
+        ))}
+
+        {Object.values(gameState.tokens ?? {}).map(t => (
+          <FieldTokenMesh
+            key={t.id}
+            token={t}
+            elevation={gameState.board[hexKey(t.position)]?.elevation ?? 0}
+            myPlayerId={myPlayerId ?? null}
+            onClick={() => onHexClick(hexKey(t.position))}
             onHover={onTokenHover}
           />
         ))}

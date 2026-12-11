@@ -4,11 +4,11 @@ import { CardArt } from '../components/ui/TacticsHand'
 import { unitCardArt } from '../cardArt'
 import type { UnitCardData, TacticsCardData } from '../api/gameData'
 import type { TacticsCard } from '../types/tactics'
-import { DEFAULT_SQUAD_SIZE, requiredDeckSize, cardRestriction, validateSquad, type DeckCard } from '../game/deckRules'
+import { DEFAULT_SQUAD_SIZE, requiredDeckSize, cardRestriction, validateSquad, squadRestriction, type DeckCard } from '../game/deckRules'
 import { C, FONT, eyebrow, button, chip, ABILITY_TYPE } from '../theme'
 import { useIsMobile } from '../game/useIsMobile'
 
-const toDeckCard = (c: TacticsCardData): DeckCard => ({ id: c.cardId, name: c.name, faction: c.faction, signature: c.signature })
+const toDeckCard = (c: TacticsCardData): DeckCard => ({ id: c.cardId, name: c.name, faction: c.faction, signature: c.signature, scenario: c.scenario })
 const toTactics = (c: TacticsCardData): TacticsCard => ({
   id: c.cardId, name: c.name, type: (c.type === 'attack' || c.type === 'response' ? c.type : 'command'),
   faction: c.faction, signature: c.signature, effect: c.effect, effectData: null,
@@ -61,7 +61,8 @@ export function SquadSelectionScreen({
   const deckCards = availableTacticsCards.map(toDeckCard)
   const deckSize = requiredDeckSize(selectedSquad, availableUnitCards, deckCards)
   const canConfirm = selectedDeck.length === deckSize && !squadSubmitted
-  const visibleUnits = availableUnitCards.filter(c => showDemo || !isDemoUnit(c) || selectedSquad.includes(c.cardId))
+  // Carriers, Reinforcement y Zeong Head no se eligen (squadRestriction)
+  const visibleUnits = availableUnitCards.filter(c => !squadRestriction(c) && (showDemo || !isDemoUnit(c) || selectedSquad.includes(c.cardId)))
   const sets = ['Todas', ...new Set(visibleUnits.map(c => c.set))]
   const units = visibleUnits.filter(c => setFilter === 'Todas' || c.set === setFilter)
   const detail = availableUnitCards.find(c => c.cardId === (focusUnit ?? selectedSquad[selectedSquad.length - 1])) ?? availableUnitCards[0]

@@ -6,6 +6,8 @@ import { previewAttack } from './combat'
 import { keyToHex, gridDistance, hexKey } from './hexGrid'
 import { planActivation } from './planner'
 import { loadUnitCatalog, loadTacticsCatalog, validateSquad, eligibleCards, requiredDeckSize } from './catalog'
+import { presetSquads, randomPreset } from './squads'
+import { bestCommand, bestExtraAttack, bestResponse, bestForcedMove, bestFollowUp } from './tactician'
 
 function shuffleWith<T>(xs: T[], rand: () => number): T[] {
     const a = [...xs]
@@ -32,6 +34,14 @@ export function randomDeck(squad: string[], rand: () => number = Math.random): s
     const official = all.filter(c => c.source !== 'demo')
     const size = requiredDeckSize(squad, units, tactics)
     return [...shuffleWith(official, rand), ...shuffleWith(all.filter(c => c.source === 'demo'), rand)].slice(0, size).map(c => c.id)
+}
+
+// Escuadra y mazo del bot: con escuadras de 3, una de las predefinidas (squads.ts);
+// con otros tamaños, al azar.
+export function botSquad(size = 3, rand: () => number = Math.random): { units: string[]; cards: string[] } {
+    if (size === 3 && presetSquads().length) { const p = randomPreset(rand); return { units: [...p.units], cards: [...p.cards] } }
+    const units = randomSquad(size, rand)
+    return { units, cards: randomDeck(units, rand) }
 }
 
 // Acción segura si el motor rechaza la elegida.
@@ -214,11 +224,18 @@ function smartAction(s: GameState, player: PlayerId, rand: () => number, level: 
 // Bot: en "fácil" ataca si puede o avanza hacia el enemigo más cercano (casi al
 // azar); en "normal" y "difícil" usa la IA por puntuación de arriba.
 // Respeta "no terminar sobre la Base".
-export function chooseBotAction(s: GameState, player: PlayerId, rand: () => number = Math.random, level: BotLevel = 'facil', strategy: BotStrategy = 'equilibrada'): GameAction {
+// opts.tactician = false: sin el táctico (para compararlo en los duelos)
+export function chooseBotAction(s: GameState, player: PlayerId, rand: () => number = Math.random, level: BotLevel = 'facil', strategy: BotStrategy = 'equilibrada', opts: { tactician?: boolean } = {}): GameAction {
     const pickOne = <T>(xs: T[]): T => xs[Math.floor(rand() * xs.length)]
     const shuffle = <T>(xs: T[]): T[] => shuffleWith(xs, rand)
-    // Push / Pull: casi siempre el máximo, a veces para antes
+    // Difícil y experto: el táctico simula con el motor las decisiones que no son el
+    // movimiento y el ataque de la unidad activa (tactician.ts)
+    const smart = (level === 'dificil' || level === 'experto') && opts.tactician !== false
     const pf = s.pendingForcedMove
+    if (pf && smart && pf.forPlayerId === player) return bestForcedMove(s, player)
+    if (smart && followUpReady(s) && s.pendingFollowUp!.playerId === player) return bestFollowUp(s, player)
+    if (smart && s.pendingResponse?.forPlayerId === player) return bestResponse(s, player, level === 'experto' ? 6 : 3)
+    // Push / Pull: casi siempre el máximo, a veces para antes
     if (pf) {
         if (pf.forPlayerId !== player) return { type: 'PASS_RESPONSE' }
         // Chocar (2 de daño) contra terreno o enemigos, nunca contra lo propio
@@ -260,9 +277,17 @@ export function chooseBotAction(s: GameState, player: PlayerId, rand: () => numb
         if (exits.length) { const [q, r] = pickOne(exits).split(',').map(Number); return { type: 'ADVANCE', unitId: id, to: { q, r } } }
     }
 
+    if (smart && unit.position) {
+        // Ataques adicionales de otras unidades, y Commands / cartas Command que merezcan la pena
+        const extra = bestExtraAttack(s, player)
+        if (extra) return extra.action
+        const cmd = bestCommand(s, player, level === 'experto' ? { samples: 3, deep: 5 } : { samples: 2, deep: 2 })
+        if (cmd) return cmd.action
+    }
+
     if (level !== 'facil') {
         // Cartas de apoyo antes de actuar (misma lógica que abajo, más a menudo)
-        if (!act.cardPlayed && rand() < 0.5) {
+        if (!smart && !act.cardPlayed && rand() < 0.5) {
             const hand = s.players[player].tactics.hand.filter(c => !c.signature || c.signature === unit.signature)
             const simple = new Set(['gain_upgrade', 'repair', 'activation_move_buff', 'heal_per_upgrade', 'energy_if_rescued', 'strength_if_garrisons_defeated'])
             const cmdCard = hand.find(c => c.type === 'command' && c.effectData && simple.has(c.effectData.type) && conditionMet(s, player, c))
@@ -273,8 +298,8 @@ export function chooseBotAction(s: GameState, player: PlayerId, rand: () => numb
             const plan = planActivation(s, player)[0]
             if (plan) return plan.steps[0]
         }
-        const smart = smartAction(s, player, rand, level === 'experto' ? 'dificil' : level, PROFILES[strategy])
-        if (smart) return smart
+        const smartMove = smartAction(s, player, rand, level === 'experto' ? 'dificil' : level, PROFILES[strategy])
+        if (smartMove) return smartMove
         if (s.hasUsedPrimaryAction && !act.freeAttacks.length) return { type: 'END_ACTIVATION', unitId: id }
     }
 

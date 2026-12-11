@@ -14,8 +14,8 @@ const WEB_ERRATA: Record<string, string> = {
     'PA01-U02': 'Challenge',
 }
 
-// Unidades y cartas que la web ya tiene pero el juego todavía no (fase 4)
-const PENDING_SETS = ['DX01']
+// Unidades y cartas que la web ya tiene pero el juego todavía no
+const PENDING_SETS: string[] = []
 
 describe('Unidades contra la web oficial', () => {
     const lib = loadUnitCatalog()
@@ -33,7 +33,8 @@ describe('Unidades contra la web oficial', () => {
             expect(u, 'falta en unit_library.json').toBeDefined()
             if (!u) return
             expect(norm(o.name).startsWith(norm(u.name))).toBe(true)
-            expect({ hp: u.hp, vp: u.vp, tl: u.tl }).toEqual({ hp: o.hp, vp: o.vp, tl: o.tl })
+            // Zeong Head no tiene TL ("-"): usa la ficha de Zeong
+            expect({ hp: u.hp, vp: u.vp, tl: Number.isNaN(o.tl) ? NaN : u.tl }).toEqual({ hp: o.hp, vp: o.vp, tl: o.tl })
             expect(u.signature).toBe(o.signature)
             expect(u.traits).toEqual(o.traits)
             expect(u.weapons.map(w => ({ name: w.name, effect: norm(w.effect), crit: norm(w.crit), area: !!w.area })))
@@ -45,7 +46,8 @@ describe('Unidades contra la web oficial', () => {
     }
 
     it('las unidades oficiales del juego están todas en la web', () => {
-        const ids = new Set(units.map(u => u.cardId))
+        // Los Reinforcement están en "otras cartas"
+        const ids = new Set([...units.map(u => u.cardId), 'DX01-U05A', 'DX01-U11A'])
         expect(lib.filter(c => !c.cardId.startsWith('DM') && !ids.has(c.cardId)).map(c => c.cardId)).toEqual([])
     })
 })
@@ -69,7 +71,7 @@ describe('Cartas de Tactics contra la web oficial', () => {
             expect(c.type).toBe(o.type.toLowerCase())
             expect(c.signature ?? '').toBe(o.signature)
             expect(c.faction ? [c.faction] : []).toEqual(o.traits)
-            if (c.type === 'attack') {
+            if (c.weapon) {
                 // La web da el nombre del arma y su efecto; el juego guarda el arma aparte
                 const [weaponName, ...rest] = o.effect.split('\n')
                 expect(c.weapon?.name).toBe(`${o.name} (${weaponName})`)

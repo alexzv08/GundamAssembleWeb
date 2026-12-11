@@ -91,8 +91,12 @@ server/src/
     createServerGame.ts   — GameState inicial (tablero, unidades en Reserva, Timeline, iniciativa, mazos)
     bot.ts                — IA del rival automático con niveles facil/normal/dificil/experto y estrategias (salas contra la máquina y self-play)
     planner.ts            — bot experto y consejero: planifica la activación completa y la puntúa en VP (planActivation, suggestPlays)
+    tactician.ts          — táctico del bot (difícil y experto): Commands, cartas, Response, Push/Pull y movimientos pendientes simulados con el motor (evaluate, simulate, bestCommand…)
+    upgradeValue.ts       — cuánto le sirve a cada unidad cada Upgrade (upgradeWorth, upgradeProfile) y repartos de Material Transfer (upgradeSplits)
+    squads.ts             — escuadras predefinidas (data/squads) para el bot, el self-play y las simulaciones
     replay.ts             — repeticiones: estado inicial + acciones + dados (recordedAction) y reconstrucción (replayFrames)
     sandbox.ts            — sandbox de pruebas: partida al instante (createSandboxGame), editor (applySandboxEdit) y escenarios JSON
+    tokens.ts             — fichas del tablero (Space Mines, Fusion Charges, Puntos de Interacción), cajas de Azure Fang y fin de movimiento (unitEndedMovement)
     maps.ts               — lista de mapas y validación de ids (sin rutas)
     invariants.ts         — invariantes del estado (checkInvariants), usadas por el self-play y los tests
     __tests__/            — tests del motor (helpers, engine, units, cards, officialData, invariants)
@@ -101,12 +105,15 @@ server/src/
   socket/gameEvents.ts    — eventos Socket.IO; GAME_ACTION → recordedAction (processAction + registro); reloj de turno; PREVIEW_ATTACK; SUGGEST_PLAYS; REMATCH, SPECTATE, REPLAY_*; CREATE_MESA, MESA_RIVAL, MESA_UNDO
   routes/                 — /api/maps, /api/units, /api/cards, /api/auth
 server/data/
-  units/unit_library.json — 15 unidades oficiales + 6 de la demo (formato v2)
-  cards/card_library.json — 45 cartas de Tactics oficiales + 17 de la demo
-  maps/                   — mapas
+  units/unit_library.json — 28 unidades oficiales + 2 Reinforcement + 6 de la demo (formato v2)
+  cards/card_library.json — 81 cartas de Tactics oficiales + 17 de la demo
+  maps/                   — escenarios oficiales: DemoMap (Sleeping Leviathan), AzureFang, OperationLockdown, OperationGravedigger
+  squads/alphaside.json   — 94 escuadras predefinidas de la comunidad (unidades + mazo)
 server/scripts/
   self-play.ts            — partidas bot contra bot (npm run selfplay)
-  bot-match.ts            — enfrenta dos niveles de bot y da el % de victorias (npm run duelo)
+  bot-match.ts            — enfrenta dos niveles de bot y da el % de victorias (npm run duelo; --ua/--ub 0 sin valorar Upgrades por unidad, --con ids solo escuadras con esas unidades o cartas)
+  progress.ts             — barra de progreso de las simulaciones (duelo, self-play)
+  upgrade-profile.ts      — tabla de lo que gana cada unidad con cada Upgrade
   tournament.ts           — torneo de estrategias por escuadra (npm run torneo / torneo:informe)
   socket-smoke.ts         — prueba de la capa Socket.IO sin Supabase (npm run smoke)
   seed-catalog.ts         — vuelca el catálogo a Supabase
@@ -535,3 +542,40 @@ Offset **odd-r** (pointy-top): `q` = columna, `r` = fila; las filas impares se d
   - `invariants.test.ts`: partidas completas bot contra bot comprobando tras cada acción `checkInvariants` (nuevo `invariants.ts`: ocupación, HP, Energy, estados, RWS, fichas del Timeline, cartas conservadas, unidad activa). El self-play usa las mismas invariantes.
 - Comprobado: self-play 200/200 (fácil), 100/100 (difícil contra normal) y 30/30 (experto contra fácil); smoke completo.
 - Archivos: `server/src/game/{catalog,combat,invariants}.ts`, `server/data/units/unit_library.json`, `server/src/game/__tests__/*`, `server/scripts/{self-play,socket-smoke}.ts`, `GAMEPLAN.md`, `CLAUDE.md`.
+
+### 2026-12-10 — Deluxe Set 01 y tres escenarios nuevos (fase 4)
+- **Datos**: 13 unidades, 2 Reinforcement (Ball, Oggo) y 36 cartas del Deluxe Set 01 con los textos de la web oficial y los números leídos de las imágenes de las cartas (fixture de cartas impresas ampliado). Carriers, Reinforcement y Zeong Head no se pueden elegir en la escuadra (`squadRestriction`); Amuro's Guidance y N Field Defense necesitan elementos de escenarios que no están en el juego (`TacticsCard.scenario`).
+- **Motor**:
+  - Daño con origen (`DamageOpts.source`): Judgement of Zeon (+1 al daño no de combate) y Colony Suppression (ventana `after_noncombat_damage`).
+  - `tokens.ts`: Space Mines, Fusion Charges y Puntos de Interacción (`GameState.tokens`); `unitEndedMovement` recoge Upgrades, cajas y Fusion Charges y detona las fichas enemigas.
+  - Transform (Emergency Escape / Vengeful Echo, `transformUnit`), Reinforcements (`Unit.reinforcement`, `removed`), Basic Model, Entrenched, Fueled.
+  - Ataques adicionales de otras unidades (`activation.extraAttacks`): Three Man Team, Three-Pronged Assault, Dig In.
+  - Ventana "After an enemy ends its movement" genérica (Reactive Fire, Cowardly Reflex, Zaku Ambush Tactics), también tras movimientos de habilidades.
+  - Nuevas opciones de ATTACK: `spendEnergy` (Arm Mega Particle Cannon) y `extraTargetIds` (Saturated Fire); Long Range Assault y Through the Debris (`effectiveWeapon`); Hyperspeed (`tlDiscount`).
+  - Corregido "Move N towards the target": ahora elige el hex alcanzable más cercano (antes no se movía si había una unidad en medio).
+- **Escenarios**: `AzureFang` (cajas de suministros: `scenarioRules.supplyCrates`, `DROP_CRATE`), `OperationLockdown` y `OperationGravedigger` (Puntos de Interacción y `PLACE_CHARGES`), transcritos de los PDF oficiales con una rejilla superpuesta y comprobados sobre el plano. El self-play rota por todos los mapas.
+- **Cliente**: arte de las cartas DX01 y retratos; fichas en el tablero (`FieldTokenMesh`); selección por pasos para las habilidades y cartas con varias elecciones; botones Soltar caja, Colocar Fusion Charges y ataques adicionales de otras unidades; Newtype Reflexes elige 2 dados; pregunta de Energy del Arm Mega Particle Cannon y objetivo extra del Oggo.
+- **Tests**: 541 (DX01 en `units.test.ts` y `cards.test.ts`, `scenarios.test.ts` nuevo, invariantes en los 4 mapas); self-play 200/200 (fácil), 100/100 (difícil contra normal), 24/24 (experto); smoke completo; build del cliente.
+- Pendiente: Carriers (sin escenario que los use), editar fichas desde el sandbox, que el bot use bien las cartas y habilidades nuevas (fase 5).
+- Archivos: `server/data/{units,cards,maps}/*`, `server/src/game/{tokens,damage,combat,effects,actions,engine,activation,queries,victory,catalog,deckRules,timeline,createServerGame}.ts`, `server/src/types/*` (+ copias), tests, `server/scripts/self-play.ts`, `client/public/cards/**`, `client/src/{App.tsx,cardArt.ts}`, `client/src/three/{FieldTokenMesh,GameScene,UnitMesh}.tsx`, `client/src/components/ui/{UnitPanel,TacticsHand}.tsx`, `client/src/screens/SquadSelectionScreen.tsx`, `client/src/api/gameData.ts`, `GAMEPLAN.md`, `CLAUDE.md`.
+
+### 2026-12-10 — IA con contexto que usa Commands y cartas (fase 5)
+- **Táctico** (`tactician.ts`, niveles difícil y experto): en vez de reglas por carta, simula cada opción con el motor real (`processAction` sobre una copia sin registro; lo que queda pendiente se resuelve solo) y elige la que deja mejor el estado (`evaluate`: VP, daño según el valor de cada unidad, estados, Upgrades, Energy, Objetivos y cajas según las fases que quedan, Timeline, cartas en mano, fichas). Las opciones con dados se promedian con varias tiradas, las mismas para todas las opciones.
+  - **Commands y cartas Command** (`bestCommand`): genera candidatos con sus objetivos (enemigos, aliados, hexes, elecciones) y suma lo que mejora el resto de la activación (`planActivation`) y el valor de los ataques adicionales que conceden; una carta cuesta la carta.
+  - **Response** (habilidades y cartas, `bestResponse`), **Push/Pull** (`bestForcedMove`: también chocar o parar), **movimientos pendientes** (`bestFollowUp`), **ataques adicionales** de otras unidades (`bestExtraAttack`) y Fusion Charges. Respeta las Response desactivadas por el jugador.
+- **Planificador**: cajas de Azure Fang (recogerlas; el Dash las suelta), Space Mines y Fusion Charges enemigas, Puntos de Interacción.
+- **Consejero**: sugiere primero el Command o la carta rentable (`commandSuggestion`).
+- **Escuadras predefinidas** (`data/squads/alphaside.json`, 94 de la comunidad ALPHASIDE, todas legales; `squads.ts`): las usan el bot de la máquina, el self-play (`--random` para escuadras al azar) y `npm run duelo` (`--ta 0` / `--tb 0` desactivan el táctico).
+- **Resultado**: experto con táctico contra experto sin él, 68,8 % ± 7,2 en 160 partidas (61,6 VP de media contra 49); 0 acciones rechazadas. Self-play difícil contra experto 24/24.
+- **Tests**: 558 (`ai.test.ts` nuevo: evaluación, Full Power antes de atacar, no curar sin daño, rematar con Clean Shot, Quick Block, choques al empujar, Iron-Blooded Tenacity, Three Man Team, cajas, minas, consejero; 2 tests antiguos del bot adaptados); smoke completo.
+- Archivos: `server/src/game/{tactician,squads,planner,bot}.ts`, `server/src/rooms/roomManager.ts`, `server/src/socket/gameEvents.ts`, `server/data/squads/alphaside.json`, `server/scripts/{self-play,bot-match}.ts`, tests, `GAMEPLAN.md`, `CLAUDE.md`.
+
+### 2026-12-11 — El bot valora los Upgrades según la unidad: Material Transfer y Federation Advance
+- **Tabla de Upgrades** (`upgradeValue.ts`): cuánto le sirve a cada unidad cada Upgrade, medido con las reglas del motor (`getAttackModifiers`, `isHit`) sobre la carta sin posición: daño esperado del mejor arma (Strength, [Strength +1] por Speed del Delta Plus, umbrales de 2 Upgrades, [Damage +1] por Upgrade en los críticos del Unicorn y del Torohachi), Advance, Hover de Jet Through, Shields y Psycho-Frame. Se guarda en caché por carta y Upgrades. `npx tsx scripts/upgrade-profile.ts` imprime la tabla.
+- **Evaluación**: cada Upgrade vale según la unidad que lo lleva (antes 0,7 fijo); el planificador valora recoger un Upgrade según lo que le sirve a esa unidad.
+- **Material Transfer**: el táctico prueba todos los repartos distintos con cada aliado a alcance (`upgradeSplits`, con las Shields que se reactivan al cambiar de unidad). El planificador acerca al Torohachi al aliado que más ganaría (solo cuenta acercarse si ya puede usarlo, para no valorarlo dos veces).
+- **Federation Advance**: cada aliado del rasgo se mueve 1 solo si mejora de posición (Objetivos, enemigos a tiro, peligro de los enemigos que activan antes); la unidad activa prueba cada hex. El sitio donde acaba cualquier aliado movido por una carta o habilidad (también Federation Icon) se valora con `positionScorer`, sacado de `planActivation` para reutilizarlo.
+- **Duelos**: barra de progreso en `npm run duelo`, el self-play y el torneo (`scripts/progress.ts`); `--ua 0` / `--ub 0` desactivan lo nuevo en un bando (`setUpgradeAffinity`) y `--con ids` usa solo escuadras predefinidas con esas unidades o cartas.
+- **Resultado**: experto nuevo contra el anterior, 56,9 % ± 7,7 en 160 partidas con escuadras que llevan Torohachi, Delta Plus, Unicorn o Federation Advance (58,0 VP de media contra 54,2) y 53,8 % ± 7,7 con todas las escuadras; 0 rechazos. Self-play experto contra difícil 16/16; smoke completo.
+- **Tests**: 565 (7 nuevos en `ai.test.ts`: tabla, evaluación, Material Transfer, no repartir si ya está bien, acercar al Torohachi, Federation Advance, no exponer a un aliado tocado).
+- Archivos: `server/src/game/{upgradeValue,tactician,planner}.ts`, `server/scripts/{progress,upgrade-profile,bot-match,self-play,tournament}.ts`, `server/src/game/__tests__/ai.test.ts`, `GAMEPLAN.md`, `CLAUDE.md`.

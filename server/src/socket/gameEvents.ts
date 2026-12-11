@@ -8,6 +8,7 @@ import { reorderSlotTokens } from '../game/timeline'
 import type { GameAction, GameState, TurnClock, AttackPreview, AreaAim, PlaySuggestion } from '../types'
 import { previewAttack } from '../game/combat'
 import { suggestPlays, toSuggestion } from '../game/planner'
+import { commandSuggestion } from '../game/tactician'
 import { cloneState, pushLog } from '../game/damage'
 import { forfeit } from '../game/victory'
 import { recordedAction, recordForfeit, replayFrames, REPLAY_OPTS, type Replay } from '../game/replay'
@@ -434,7 +435,9 @@ export function registerGameEvents(io: Server, socket: Socket, roomManager: Room
         // En el modo mesa y el sandbox también para el rival: lo que más daño puede hacerte
         const side = room!.mesa || room!.sandbox ? s.activePlayerId : playerId
         if (s.activePlayerId !== side || s.pendingAttack || s.pendingResponse || s.pendingForcedMove || s.pendingFollowUp || s.pendingDice) return ack({ plays: [], error: 'Ahora no es tu activación' })
-        ack({ plays: suggestPlays(s, side, 3).map(p => toSuggestion(s, p)) })
+        // Primero un Command o una carta si el táctico la ve rentable; luego los planes de movimiento y ataque
+        const cmd = commandSuggestion(s, side)
+        ack({ plays: [...(cmd ? [cmd] : []), ...suggestPlays(s, side, 3).map(p => toSuggestion(s, p))].slice(0, 3) })
     })
 
     // ── Chat de la sala ────────────────────────────────────────────────────────

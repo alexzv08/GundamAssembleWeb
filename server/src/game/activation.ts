@@ -5,8 +5,9 @@ import type { GameState, ActivationState, PlayerId } from '../types'
 import { hexKey } from './hexGrid'
 import { reachableFor } from './queries'
 import { advanceToken, getNextActivation, getCurrentRound, reorderSlotForTie } from './timeline'
-import { reactivateShields, pushLog, drawTactics } from './damage'
-import { collectTokens, applySetupAbilities } from './effects'
+import { reactivateShields, pushLog, drawTactics, collectAt } from './damage'
+import { applySetupAbilities, gainUpgrade } from './effects'
+import { pickCrate } from './tokens'
 import { scoreObjectives, decideWinner } from './victory'
 
 export function newActivation(unitId: string): ActivationState {
@@ -38,7 +39,10 @@ function deploy(state: GameState, unitId: string): boolean {
     if (!hex.occupiedBy) {
         hex.occupiedBy = unitId
         pushLog(state, unit.playerId, `${unit.name} se despliega`, 'move', [key])
-        collectTokens(state, unitId)
+        // Desplegarse no es un movimiento: recoge lo del hex, pero no detona Space Mines
+        collectAt(state, unitId)
+        pickCrate(state, unitId)
+        afterDeploy(state, unitId)
         return true
     }
     if (reachableFor(state, unitId, { kind: 'advance' }).size === 0) {
@@ -47,7 +51,19 @@ function deploy(state: GameState, unitId: string): boolean {
     }
     state.activation!.mustAdvance = true
     pushLog(state, unit.playerId, `${unit.name} se despliega en la Base ocupada y debe hacer Advance`, 'move', [key])
+    afterDeploy(state, unitId)
     return true
+}
+
+// Fueled (Guntank DX01): "After this unit deploys: It gains [Energy 1]."
+function afterDeploy(state: GameState, unitId: string): void {
+    const unit = state.units[unitId]
+    for (const a of unit.abilities) {
+        const d = a.abilityData
+        if (d?.type !== 'gain_after_deploy') continue
+        gainUpgrade(state, unitId, d.upgradeType ?? 'energy', d.amount ?? 1)
+        pushLog(state, unit.playerId, `${unit.name}: ${a.name}`, 'ability')
+    }
 }
 
 export function beginActivation(state: GameState): GameState {

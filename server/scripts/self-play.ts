@@ -9,6 +9,7 @@
  *   cd server
  *   npx tsx scripts/self-play.ts [--games 50] [--seed 42] [--verbose]
  */
+import { progressBar } from './progress'
 import { createServerGame } from '../src/game/createServerGame'
 import { startRecording, recordedAction, replayFrames } from '../src/game/replay'
 import { chooseBotAction, actingPlayer, botFallback, BOT_LEVELS, type BotLevel } from '../src/game/bot'
@@ -18,12 +19,15 @@ import { reachableFor, attackableHexes, attackableHexesWith, targetAt, canPlayRe
 import { hexKey, keyToHex, gridDistance } from '../src/game/hexGrid'
 import { loadUnitCatalog, loadTacticsCatalog, validateSquad, eligibleCards, requiredDeckSize } from '../src/game/catalog'
 import { checkInvariants, cardTotals } from '../src/game/invariants'
+import { listMaps } from '../src/game/maps'
+import { randomPreset } from '../src/game/squads'
 import type { GameState, GameAction, PlayerId } from '../src/types'
 
 const args = process.argv.slice(2)
 const arg = (name: string, def: number) => { const i = args.indexOf(name); return i >= 0 ? Number(args[i + 1]) : def }
 const NUM_GAMES = arg('--games', 100)
 const VERBOSE = args.includes('--verbose')
+const RANDOM_SQUADS = args.includes('--random')
 let seed = arg('--seed', Date.now() % 100000)
 const MAX_ACTIONS = 3000
 // Como en una partida real: el bot elige cada hex de los Push / Pull
@@ -63,9 +67,15 @@ function randomDeck(squad: string[]): string[] {
 
 interface Result { ok: boolean; actions: number; winner?: PlayerId; vp?: [number, number]; error?: string }
 
-function runGame(): Result {
-    const sq1 = randomSquad(), sq2 = randomSquad()
-    let s = createServerGame('BotA', 'BotB', sq1, sq2, randomDeck(sq1), randomDeck(sq2), { rng: d10, random: rand })
+// Cada partida en uno de los mapas oficiales (--map <id> para fijar uno)
+const MAP_ARG = (() => { const i = args.indexOf('--map'); return i >= 0 ? args[i + 1] : null })()
+const MAPS = MAP_ARG ? [MAP_ARG] : listMaps().filter(m => m.squadSize === 3).map(m => m.id)
+
+function runGame(mapId: string): Result {
+    // Escuadras predefinidas (data/squads); con --random, escuadras y mazos al azar
+    const pick = () => { if (RANDOM_SQUADS) { const u = randomSquad(); return { units: u, cards: randomDeck(u) } } const p = randomPreset(rand); return { units: p.units, cards: p.cards } }
+    const a = pick(), b = pick()
+    let s = createServerGame('BotA', 'BotB', a.units, b.units, a.cards, b.cards, { rng: d10, random: rand, mapId })
     s = startGame(s)
     const rec = startRecording(s)
     const totals = cardTotals(s)
@@ -120,10 +130,12 @@ const startSeed = seed
 let ok = 0
 const wins = { player1: 0, player2: 0 }
 let totalActions = 0
+const bar = progressBar(NUM_GAMES, 'Self-play')
 for (let g = 0; g < NUM_GAMES; g++) {
-    const r = runGame()
+    const r = runGame(MAPS[g % MAPS.length])
     if (r.ok) { ok++; wins[r.winner!]++; totalActions += r.actions }
-    else console.log(`Partida ${g + 1}: ERROR tras ${r.actions} acciones — ${r.error}`)
+    else console.log(`Partida ${g + 1} (${MAPS[g % MAPS.length]}): ERROR tras ${r.actions} acciones — ${r.error}`)
+    bar.update(g + 1, `${ok} completas`)
 }
 console.log(`\nNiveles: P1 ${LEVELS.player1} · P2 ${LEVELS.player2}`)
 console.log(`Semilla ${startSeed}: ${ok}/${NUM_GAMES} partidas completas, media ${Math.round(totalActions / Math.max(ok, 1))} acciones`)

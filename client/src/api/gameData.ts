@@ -40,6 +40,8 @@ export interface UnitCardData {
     vp: number
     tl: number
     provisionalStats?: boolean
+    reinforcement?: boolean      // DX01: entra con su carta, no se elige
+    form?: string                // otra forma (Zeong Head), no se elige
     weapons: WeaponData[]
     abilities: AbilityData[]
 }
@@ -54,6 +56,7 @@ export interface TacticsCardData {
     effectData?: unknown
     weapon?: { tlCost: number; range: number; strength: number }
     source?: string
+    scenario?: string            // necesita un elemento de un escenario concreto
 }
 
 // ─── FETCHERS ─────────────────────────────────────────────────────────────────

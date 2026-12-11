@@ -3,12 +3,15 @@
 import type { AreaAim } from '../types'
 import type { GameState, PlayerId, HexCoord, AbilityEffect } from '../types'
 import { rollMany, type Rng } from './dice'
-import type { CardEffect, PendingResponse } from '../types/tactics'
+import type { CardEffect, PendingResponse, TacticsCard } from '../types/tactics'
 import { hexKey, keyToHex, getNeighbors, gridDistance, checkLineOfSight, findPath } from './hexGrid'
-import { upgradeCount, enemyHexes, moveOptionsFor, rwsDeployHexes, alliedRws, rwsAdjacentTo, isEmptyHex, targetAt, withinRange } from './queries'
-import { damageUnit, damageAt, destroyGarrison, forceMove, pushLog, drawTactics, collectAt } from './damage'
-import { advanceToken, retreatToken } from './timeline'
-import { captureObjective } from './victory'
+import { upgradeCount, enemyHexes, moveOptionsFor, rwsDeployHexes, alliedRws, rwsAdjacentTo, isEmptyHex, targetAt, withinRange, isEntrenched, enemyMoveResponders, noncombatVictims } from './queries'
+import { damageUnit, damageAt, destroyGarrison, forceMove, pushLog, drawTactics } from './damage'
+import { unitEndedMovement } from './tokens'
+import { advanceToken, retreatToken, placeInitialToken, getCurrentRound } from './timeline'
+import { captureObjective, contestObjectives } from './victory'
+import { placeToken, emptyForToken, detonate } from './tokens'
+import { loadUnitCatalog, buildUnit } from './catalog'
 
 export interface EffectResult {
     success: boolean
@@ -34,7 +37,8 @@ export function getAttackModifiers(
     const act = state.activation?.unitId === unitId ? state.activation : null
 
     const mods: AttackModifiers = {
-        strengthBonus: upgradeCount(unit, 'attack') + (act?.strengthBonus ?? 0) + (act?.weaponStrengthBonus[weaponName] ?? 0),
+        strengthBonus: upgradeCount(unit, 'attack') + (act?.strengthBonus ?? 0) + (act?.weaponStrengthBonus[weaponName] ?? 0) +
+            (isEntrenched(state, unitId) ? unit.abilities.find(a => a.abilityData?.type === 'entrenched')?.abilityData?.strength ?? 2 : 0),
         accuracyBonus: act?.accuracyBonus ?? 0,
         critThreshold: 9,
         rerollMisses: 0,
@@ -147,6 +151,10 @@ export function triggerAfterRescue(state: GameState, unitId: string): void {
     for (const a of unit.abilities) {
         const d = a.abilityData
         if (!d) continue
+        if (d.type === 'move_after_rescue' && unit.position && !state.pendingFollowUp) {
+            // Attitude Control Vernier: "After this unit Rescues a Garrison: Move 2." (el jugador elige el hex)
+            state.pendingFollowUp = { unitId, playerId: unit.playerId, move: d.amount ?? 2, weaponName: '', source: a.name }
+        }
         if (d.type === 'gain_after_rescue') {
             gainUpgrade(state, unitId, d.upgradeType ?? 'energy', d.amount ?? 1)
             pushLog(state, unit.playerId, `${a.name}: ${unit.name} gana ${d.upgradeType ?? 'energy'}`, 'ability')
@@ -231,17 +239,18 @@ export function moveUnitTo(state: GameState, unitId: string, to: HexCoord, path:
     triggerAfterMove(state, unitId, before)
 }
 
-// Recoger Upgrades / Energy al terminar un movimiento (o desplegar) en su hex.
+// Al terminar un movimiento: recoger Upgrades / Energy, cajas, Puntos de Interacción y
+// detonar Space Mines y Fusion Charges (tokens.ts).
 export function collectTokens(state: GameState, unitId: string): void {
-    collectAt(state, unitId)
+    unitEndedMovement(state, unitId)
 }
 
-export function abilityMove(state: GameState, unitId: string, amount: number, to: HexCoord | undefined, ignoreEngagement = false): EffectResult {
+export function abilityMove(state: GameState, unitId: string, amount: number, to: HexCoord | undefined, ignoreEngagement = false, ignoreTerrain = false): EffectResult {
     const unit = state.units[unitId]
     if (!unit.position) return fail('La unidad no está en el tablero')
     if (!to) return fail('Elige el hex de destino')
     const path = findPath(unit.position, to, state.board,
-        moveOptionsFor(state, unitId, { kind: 'move', base: amount, ignoreEngagement }))
+        moveOptionsFor(state, unitId, { kind: 'move', base: amount, ignoreEngagement, ignoreTerrain }))
     if (!path) return fail('Destino no alcanzable')
     moveUnitTo(state, unitId, to, path)
     return ok
@@ -312,8 +321,8 @@ export function applyCommandAbility(
             if (!unit.position) return fail('La unidad no está en el tablero')
             const err = enemyTarget(1, true)
             if (err) return err
-            forceMove(state, hexKey(unit.position), targetId!, d.amount ?? 2, 'push', playerId)
-            damageUnit(state, targetId!, 1)
+            forceMove(state, hexKey(unit.position), targetId!, d.amount ?? 2, 'push', playerId, unitId)
+            damageUnit(state, targetId!, 1, { source: unitId })
             return ok
         }
 
@@ -371,7 +380,7 @@ export function applyCommandAbility(
             if (crits > 0) {
                 for (const enemy of Object.values(state.units)) {
                     if (enemy.playerId !== playerId && enemy.position && gridDistance(unit.position, enemy.position) <= (d.range ?? 4)) {
-                        damageUnit(state, enemy.id, crits)
+                        damageUnit(state, enemy.id, crits, { source: unitId })
                     }
                 }
             }
@@ -417,6 +426,105 @@ export function applyCommandAbility(
             const key = hexKey(targetHex)
             if (!rwsDeployHexes(state, unitId, d.range ?? 3).includes(key)) return fail('Ese hex no está vacío o está fuera de alcance')
             placeRws(state, rws.id, targetHex, targetId)
+            return ok
+        }
+
+        // ── Deluxe Set 01 ──
+        case 'move_ally': {
+            // Federation Icon: "Another allied Earth Federation unit within 4 hexes Moves 2."
+            const ally = targetId ? state.units[targetId] : null
+            if (!unit.position || !ally?.position || ally.playerId !== playerId || ally.id === unitId) return fail('Elige otra unidad aliada')
+            if (d.trait && !ally.traits.includes(d.trait)) return fail(`Debe ser una unidad ${d.trait}`)
+            if (gridDistance(unit.position, ally.position) > (d.range ?? 4)) return fail(`Debe estar a ${d.range ?? 4} hexes o menos`)
+            return abilityMove(state, ally.id, d.amount ?? 2, targetHex)
+        }
+
+        case 'weapon_buff':
+            // Long Range Assault: el arma gana alcance e ignora la LoS esta activación
+            if (!unit.weapons.some(w => w.name === d.weapon)) return fail(`La unidad no tiene ${d.weapon}`)
+            act.weaponBuffs = { ...act.weaponBuffs, [d.weapon!]: { range: d.range ?? 0, ignoreLos: !!d.ignoreLos } }
+            return ok
+
+        case 'extra_target':
+            // Saturated Fire (Oggo): el arma ataca a un enemigo más a [Range 3] esta activación
+            if (!unit.weapons.some(w => w.name === d.weapon)) return fail(`La unidad no tiene ${d.weapon}`)
+            act.extraTargets = { ...act.extraTargets, [d.weapon!]: { count: d.amount ?? 1, range: d.range ?? 3 } }
+            return ok
+
+        case 'repair_ally_per_rescue':
+        case 'repair_ally': {
+            // Emergency Repairs ([Range 3], 1 por Garrison rescatada) y Battlefield Assistance (4 hexes, 2)
+            const ally = targetId ? state.units[targetId] : null
+            if (!unit.position || !ally?.position || ally.playerId !== playerId || ally.id === unitId) return fail('Elige otra unidad aliada')
+            const range = d.range ?? 3
+            const near = d.type === 'repair_ally' ? gridDistance(unit.position, ally.position) <= range : withinRange(state, playerId, unit.position, ally.position, range)
+            if (!near) return fail(d.type === 'repair_ally' ? `Debe estar a ${range} hexes o menos` : `Fuera de alcance o sin línea de visión (${range})`)
+            const amount = (d.amount ?? 1) * (d.type === 'repair_ally_per_rescue' ? state.players[playerId].garrisonsRescued : 1)
+            if (amount <= 0) return fail('Aún no has rescatado ninguna Garrison')
+            ally.currentHp = Math.min(ally.maxHp, ally.currentHp + amount)
+            return ok
+        }
+
+        case 'move_then_push': {
+            // Push Through: "Move 1. Push 2 an adjacent enemy unit."
+            if (targetHex) {
+                const res = abilityMove(state, unitId, d.amount ?? 1, targetHex)
+                if (!res.success) return res
+            }
+            const pos = state.units[unitId].position
+            const t = targetId ? state.units[targetId] : null
+            if (!pos || !t?.position || t.playerId === playerId || gridDistance(pos, t.position) !== 1) return fail('Elige un enemigo adyacente')
+            forceMove(state, hexKey(pos), t.id, d.push ?? 2, 'push', playerId, unitId)
+            return ok
+        }
+
+        case 'deploy_mines': {
+            // Mine Cluster: "Deploy up to 2 Space Mines on empty hexes within [Range 3]." (choices = hexes "q,r")
+            if (!unit.position) return fail('La unidad no está en el tablero')
+            const keys = [...new Set(pick.choices ?? [])]
+            const left = unit.supply?.space_mine ?? 0
+            if (keys.length === 0 || keys.length > (d.amount ?? 2)) return fail(`Elige entre 1 y ${d.amount ?? 2} hexes`)
+            if (keys.length > left) return fail('No quedan Space Mines en su reserva')
+            for (const k of keys) {
+                if (!state.board[k] || !emptyForToken(state, k)) return fail(`El hex ${k} no está vacío`)
+                if (!withinRange(state, playerId, unit.position, state.board[k].coord, d.range ?? 3)) return fail(`El hex ${k} está fuera de alcance o sin línea de visión`)
+            }
+            for (const k of keys) placeToken(state, 'space_mine', playerId, unitId, state.board[k].coord)
+            unit.supply = { ...unit.supply, space_mine: left - keys.length }
+            return ok
+        }
+
+        case 'mine_thrusters': {
+            // Mine Pack Thrusters: "Move 1 towards or away from an allied Space Mine within [Range 3].
+            // Add any number of allied Space Mines this unit is on or adjacent to to its supply."
+            if (!unit.position) return fail('La unidad no está en el tablero')
+            const from = unit.position
+            const mines = Object.values(state.tokens ?? {}).filter(t => t.kind === 'space_mine' && t.owner === playerId &&
+                withinRange(state, playerId, from, t.position, d.range ?? 3))
+            if (targetHex) {
+                if (mines.length === 0) return fail('No hay Space Mines aliadas a [Range 3]')
+                if (!mines.some(m => gridDistance(targetHex, m.position) !== gridDistance(from, m.position))) return fail('Debe acercarse o alejarse de una Space Mine')
+                const res = abilityMove(state, unitId, d.amount ?? 1, targetHex)
+                if (!res.success) return res
+            }
+            const pos = state.units[unitId].position!
+            const picked = Object.values(state.tokens ?? {}).filter(t => t.kind === 'space_mine' && t.owner === playerId && gridDistance(pos, t.position) <= 1)
+            const keep = new Set(pick.choices ?? picked.map(t => t.id))   // choices = minas que recoge (por defecto todas)
+            let n = 0
+            for (const t of picked) if (keep.has(t.id)) { delete state.tokens![t.id]; n++ }
+            if (!targetHex && n === 0) return fail('No hay Space Mines aliadas en su hex o al lado')
+            unit.supply = { ...unit.supply, space_mine: (unit.supply?.space_mine ?? 0) + n }
+            return ok
+        }
+
+        case 'ally_deals_damage': {
+            // Call to Arms: "Another allied unit within 4 hexes deals [Damage 2] to an enemy unit within [Range 2] of it."
+            const ally = targetId ? state.units[targetId] : null
+            const enemy = pick.choice ? state.units[pick.choice] : null
+            if (!unit.position || !ally?.position || ally.playerId !== playerId || ally.id === unitId) return fail('Elige otra unidad aliada')
+            if (gridDistance(unit.position, ally.position) > (d.range ?? 4)) return fail(`Debe estar a ${d.range ?? 4} hexes o menos`)
+            if (!enemy?.position || enemy.playerId === playerId || !withinRange(state, playerId, ally.position, enemy.position, 2)) return fail('Elige un enemigo a [Range 2] de ese aliado')
+            damageUnit(state, enemy.id, d.amount ?? 2, { source: ally.id })
             return ok
         }
 
@@ -469,13 +577,14 @@ export function applyCardEffect(
         case 'aoe_damage': {
             if (!unit.position) return fail('La unidad no está en el tablero')
             const range = effect.range ?? 3
+            // "deals [Damage N] to each enemy within [Range R]": unidades y Garrisons enemigas con línea de visión
             for (const enemy of Object.values(state.units)) {
                 if (enemy.playerId === playerId || !enemy.position) continue
-                if (gridDistance(unit.position, enemy.position) <= range) damageUnit(state, enemy.id, effect.amount ?? 2)
+                if (withinRange(state, playerId, unit.position, enemy.position, range)) damageUnit(state, enemy.id, effect.amount ?? 2, { source: unitId })
             }
             for (const [key, hex] of Object.entries(state.board)) {
                 if (hex.garrisonToken && hex.garrisonToken.owner !== playerId &&
-                    gridDistance(unit.position, hex.coord) <= range) destroyGarrison(state, key, playerId)
+                    withinRange(state, playerId, unit.position, hex.coord, range)) destroyGarrison(state, key, playerId)
             }
             return ok
         }
@@ -502,8 +611,8 @@ export function applyCardEffect(
                 gridDistance(pos, state.units[targetId].position!) === 1
                 ? targetId : firstAdjacentEnemyUnit(state, unitId)
             if (enemyId) {
-                forceMove(state, hexKey(pos), enemyId, 1, 'push', playerId)
-                damageUnit(state, enemyId, effect.amount ?? 1)
+                forceMove(state, hexKey(pos), enemyId, 1, 'push', playerId, unitId)
+                damageUnit(state, enemyId, effect.amount ?? 1, { source: unitId })
             }
             return ok
         }
@@ -516,6 +625,7 @@ export function applyCardEffect(
         case 'repair': {
             unit.currentHp = Math.min(unit.maxHp, unit.currentHp + (effect.amount ?? 0))
             if (effect.energyIfFull && unit.currentHp === unit.maxHp) unit.energy += effect.energyIfFull
+            if (effect.clearStatus) unit.statusEffects = []   // Patch System
             return ok
         }
 
@@ -534,7 +644,7 @@ export function applyCardEffect(
                 return fail('Elige un enemigo adyacente')
             }
             if (effect.type === 'status_adjacent') addStatus(state, t.id, effect.status ?? 'fracture')
-            else forceMove(state, hexKey(unit.position), t.id, effect.amount ?? 2, 'push', playerId)
+            else forceMove(state, hexKey(unit.position), t.id, effect.amount ?? 2, 'push', playerId, unitId)
             return ok
         }
 
@@ -554,7 +664,7 @@ export function applyCardEffect(
             if (gridDistance(unit.position, t.position) > 1 && !checkLineOfSight(unit.position, t.position, state.board, blockers).clear) {
                 return fail('Sin línea de visión')
             }
-            damageUnit(state, t.id, unit.upgrades.length)
+            damageUnit(state, t.id, unit.upgrades.length, { source: unitId })
             return ok
         }
 
@@ -666,7 +776,7 @@ export function applyCardEffect(
                     return fail(`${state.rws[r.id].name}: esa unidad no está adyacente`)
                 }
                 const id = chosen ?? near[0]
-                if (id) damageUnit(state, id, 1)
+                if (id) damageUnit(state, id, 1, { source: unitId })
             }
             return ok
         }
@@ -682,7 +792,7 @@ export function applyCardEffect(
                 const chosen = picks.get(r.id)
                 if (chosen !== undefined && chosen !== '' && !near.includes(chosen)) return fail(`${r.name}: ese hex no tiene un enemigo adyacente`)
                 const key = chosen !== undefined ? chosen : near.find(k => targetAt(state, k, playerId)?.kind === 'unit') ?? near[0]
-                if (key) damageAt(state, key, effect.amount ?? 1, playerId)
+                if (key) damageAt(state, key, effect.amount ?? 1, playerId, r.ownerUnitId)
             }
             return ok
         }
@@ -759,6 +869,188 @@ export function applyCardEffect(
             return ok
         }
 
+        // ── Deluxe Set 01 ──
+        case 'capture_and_attack': {
+            // Dig In: captura un Objetivo en su hex o al lado y ataca con el Quadruple Bop Missile a [Timeline 1]
+            if (!unit.position) return fail('La unidad no está en el tablero')
+            const entry = Object.entries(state.board).find(([, h]) => h.objectiveToken && gridDistance(unit.position!, h.coord) <= 1)
+            if (!entry) return fail('No hay ningún Objetivo en su hex ni al lado')
+            if (!unit.weapons.some(w => w.name === effect.weapon)) return fail(`La unidad no tiene ${effect.weapon}`)
+            captureObjective(state, entry[0], playerId)
+            if (state.activation) state.activation.extraAttacks = [...(state.activation.extraAttacks ?? []), { unitId, tl: effect.amount ?? 1, weapon: effect.weapon, source: 'Dig In' }]
+            return ok
+        }
+
+        case 'reinforcement': {
+            // Ball / Oggo Reinforcements: la unidad entra en la Reserva y su ficha al final de la ronda siguiente
+            const catalog = loadUnitCatalog()
+            const cardData = catalog.find(c => c.cardId === effect.unit)
+            if (!cardData) return fail('Unidad de refuerzo desconocida')
+            let n = 1
+            while (state.units[`${cardData.cardId}_${playerId}_${n}`]) n++
+            const fresh = buildUnit(cardData, playerId, n)
+            state.units[fresh.id] = fresh
+            state.players[playerId].squadUnitIds.push(fresh.id)
+            const round = Math.min(20, (getCurrentRound(state.timeline) ?? state.roundNumber) + 1)
+            state.timeline = placeInitialToken(state.timeline, { unitId: fresh.id, playerId }, round)
+            pushLog(state, playerId, `${fresh.name} (Reinforcement) entra en la Reserva`, 'card')
+            return ok
+        }
+
+        case 'faction_move': {
+            // Federation Advance: cada unidad aliada con el rasgo Moves 1 ignorando Engagement y terreno
+            // (choices = "unitId=q,r", las que no aparecen no se mueven); el siguiente ataque, [Strength +2]
+            const moves = (pick.choices ?? []).map(c => c.split('='))
+            if (new Set(moves.map(m => m[0])).size !== moves.length) return fail('Cada unidad se mueve una vez')
+            for (const [id, key] of moves) {
+                const u = state.units[id]
+                if (!u?.position || u.playerId !== playerId || (effect.trait && !u.traits.includes(effect.trait))) return fail(`Solo unidades ${effect.trait} aliadas`)
+                const to = state.board[key]?.coord
+                const res = abilityMove(state, id, effect.amount ?? 1, to, true, true)
+                if (!res.success) return res
+            }
+            if (state.activation) state.activation.nextAttackStrength = (state.activation.nextAttackStrength ?? 0) + (effect.strength ?? 2)
+            return ok
+        }
+
+        case 'slow_and_energize': {
+            // Pin Down: Slow a un enemigo a [Range 2]; la unidad activa y cada aliado a [Range 2] de ella ganan 1 Energy
+            const err = enemyInRange(effect.range ?? 2)
+            if (err) return err
+            addStatus(state, targetId!, 'slow')
+            for (const u of Object.values(state.units)) {
+                if (u.playerId !== playerId || !u.position) continue
+                if (u.id === unitId || withinRange(state, playerId, unit.position!, u.position, effect.range ?? 2)) u.energy += effect.amount ?? 1
+            }
+            return ok
+        }
+
+        case 'team_attacks': {
+            // Three Man Team: el (RX-78-2) Gundam, el (RX-77-2) Guncannon y el (RX-75) Guntank aliados
+            // pueden hacer un ataque adicional de [Timeline 2] a [Timeline 1]
+            const team = Object.values(state.units).filter(u => u.playerId === playerId && u.position && u.model && (effect.models ?? []).includes(u.model))
+            if (team.length === 0) return fail('No tienes ninguna de esas unidades en el tablero')
+            if (state.activation) {
+                state.activation.extraAttacks = [...(state.activation.extraAttacks ?? []),
+                    ...team.map(u => ({ unitId: u.id, tl: effect.amount ?? 1, maxWeaponTl: effect.threshold ?? 2, source: 'Three Man Team' }))]
+            }
+            return ok
+        }
+
+        case 'garrison_move_rescue':
+        case 'garrison_move_damage': {
+            // White Base Support / Guerrilla Tactics: una Garrison aliada Moves 2 (targetId = Garrison, targetHex = destino)
+            const from = Object.entries(state.board).find(([, h]) => h.garrisonToken?.id === targetId && h.garrisonToken?.owner === playerId)
+            if (!from) return fail('Elige una Garrison aliada')
+            let at = from[0]
+            if (targetHex && hexKey(targetHex) !== at) {
+                const blocked = new Set(Object.entries(state.board).filter(([k, h]) => k !== at && (h.occupiedBy || h.garrisonToken)).map(([k]) => k))
+                const path = findPath(from[1].coord, targetHex, state.board, { budget: effect.amount ?? 2, enemyHexes: new Set(), occupiedHexes: blocked, hover: false })
+                if (!path) return fail('La Garrison no puede llegar a ese hex')
+                state.board[hexKey(targetHex)].garrisonToken = from[1].garrisonToken
+                from[1].garrisonToken = null
+                at = hexKey(targetHex)
+            }
+            const coord = state.board[at].coord
+            if (effect.type === 'garrison_move_rescue') {
+                // "Then, if it is adjacent to an allied unit, that unit Rescues it." (choice = unidad que rescata)
+                const rescuers = Object.values(state.units).filter(u => u.playerId === playerId && u.position && gridDistance(u.position, coord) === 1)
+                const rescuer = rescuers.find(u => u.id === pick.choice) ?? rescuers[0]
+                if (rescuer) rescueGarrison(state, rescuer.id, at)
+                if (state.players[playerId].garrisonsRescued >= (effect.threshold ?? 3)) drawTactics(state, playerId, 1)
+            } else {
+                // "Then, it deals [Damage 2] to an adjacent enemy." (choice = hex del enemigo)
+                const near = getNeighbors(coord).map(hexKey).filter(k => targetAt(state, k, playerId))
+                const key = pick.choice && near.includes(pick.choice) ? pick.choice : near[0]
+                if (pick.choice && key !== pick.choice) return fail('Ese enemigo no está junto a la Garrison')
+                if (key) damageAt(state, key, effect.damage ?? 2, playerId)
+            }
+            return ok
+        }
+
+        case 'contest_objective': {
+            // Contest Ground: disputa ya un Objetivo en su hex o al lado (choice = hex del Objetivo)
+            if (!unit.position) return fail('La unidad no está en el tablero')
+            const keys = Object.entries(state.board).filter(([, h]) => h.objectiveToken && gridDistance(unit.position!, h.coord) <= 1).map(([k]) => k)
+            const key = pick.choice ?? keys[0]
+            if (!key || !keys.includes(key)) return fail('No hay ningún Objetivo en su hex ni al lado')
+            contestObjectives(state, unitId, key)
+            return ok
+        }
+
+        case 'mine_cascade': {
+            // Minefield Cascade: hasta dos Space Mines aliadas Move 1 ignorando el terreno ("mineId=q,r");
+            // después detona las que se quiera ("!mineId")
+            const mine = (id: string) => state.tokens?.[id]?.kind === 'space_mine' && state.tokens[id].owner === playerId ? state.tokens[id] : null
+            const moves = (pick.choices ?? []).filter(c => c.includes('=')).map(c => c.split('='))
+            const blasts = (pick.choices ?? []).filter(c => c.startsWith('!')).map(c => c.slice(1))
+            if (moves.length > (effect.amount ?? 2)) return fail(`Como mucho ${effect.amount ?? 2} Space Mines se mueven`)
+            for (const [id, key] of moves) {
+                const m = mine(id)
+                const to = state.board[key]
+                if (!m || !to || gridDistance(m.position, to.coord) !== 1 || !emptyForToken(state, key)) return fail('Cada Space Mine se mueve a un hex vacío adyacente')
+                m.position = to.coord
+            }
+            for (const id of blasts) {
+                if (!mine(id)) return fail('Esa Space Mine no es tuya')
+                detonate(state, id)
+            }
+            return ok
+        }
+
+        case 'damage_enemy': {
+            // Clean Shot: 1 de daño a un enemigo a [Range 3]; si lo derrota, roba 1 carta
+            const err = enemyInRange(effect.range ?? 3)
+            if (err) return err
+            const { defeated } = damageUnit(state, targetId!, effect.amount ?? 1, { source: unitId })
+            if (defeated && effect.drawIfDefeats) drawTactics(state, playerId, effect.drawIfDefeats)
+            return ok
+        }
+
+        case 'next_attack_buff':
+            // Through the Debris: el siguiente ataque de la unidad Zeon activa, [Strength +2] e ignora la LoS
+            if (effect.requiresActiveTrait && !unit.traits.includes(effect.requiresActiveTrait)) return fail(`La unidad activa debe tener el rasgo ${effect.requiresActiveTrait}`)
+            if (state.activation) {
+                state.activation.nextAttackStrength = (state.activation.nextAttackStrength ?? 0) + (effect.strength ?? 2)
+                if (effect.ignoreLos) state.activation.nextAttackIgnoreLos = true
+            }
+            return ok
+
+        case 'faction_damage': {
+            // Zeonic Devotion: cada unidad Zeon aliada hace 1 de daño a un enemigo a [Range 2] de ella
+            // (choices = "unitId>hex"; las que no aparecen no hacen nada)
+            const shots = (pick.choices ?? []).map(c => c.split('>'))
+            if (new Set(shots.map(s => s[0])).size !== shots.length) return fail('Cada unidad dispara una vez')
+            for (const [id, key] of shots) {
+                const u = state.units[id]
+                if (!u?.position || u.playerId !== playerId || (effect.trait && !u.traits.includes(effect.trait))) return fail(`Solo unidades ${effect.trait} aliadas`)
+                const hex = state.board[key]
+                if (!hex || !targetAt(state, key, playerId) || !withinRange(state, playerId, u.position, hex.coord, effect.range ?? 2)) return fail(`${u.name}: no hay un enemigo a [Range ${effect.range ?? 2}] en ese hex`)
+            }
+            for (const [id, key] of shots) damageAt(state, key, effect.amount ?? 1, playerId, id)
+            return ok
+        }
+
+        case 'weapon_tl_discount':
+            // Hyperspeed: el arma cuesta [Timeline -3] esta activación (mín. 1)
+            if (!unit.weapons.some(w => w.name === effect.weapon)) return fail(`La unidad no tiene ${effect.weapon}`)
+            if (state.activation) state.activation.tlDiscount = { ...state.activation.tlDiscount, [effect.weapon!]: effect.amount ?? 3 }
+            return ok
+
+        case 'damage_near_objective': {
+            // Kycilia's Final Stand: 1 de daño a hasta dos enemigos a [Range 3] de un Objetivo que controlas
+            const ids = [...new Set(pick.choices ?? (targetId ? [targetId] : []))]
+            if (ids.length === 0 || ids.length > (effect.max ?? 2)) return fail(`Elige entre 1 y ${effect.max ?? 2} enemigos`)
+            const mine = Object.values(state.board).filter(h => h.objectiveToken?.controlledBy === playerId)
+            for (const id of ids) {
+                const t = state.units[id]
+                if (!t?.position || t.playerId === playerId) return fail('Solo unidades enemigas')
+                if (!mine.some(h => withinRange(state, playerId, h.coord, t.position!, effect.range ?? 3))) return fail(`${t.name} no está a [Range ${effect.range ?? 3}] de un Objetivo que controles`)
+            }
+            for (const id of ids) damageUnit(state, id, effect.amount ?? 1)
+            return ok
+        }
+
         default:
             return fail('Efecto de carta no implementado')
     }
@@ -772,9 +1064,30 @@ function unitById(state: GameState, id: string) {
 
 export function applyResponseCardEffect(
     state: GameState, playerId: PlayerId, effect: CardEffect, context: PendingResponse,
-    rng: Rng,
+    rng: Rng, extra: { card?: TacticsCard; targetId?: string } = {},
 ): EffectResult {
     switch (effect.type) {
+        // ── Deluxe Set 01 ──
+        case 'move_after_enemy_move': {
+            // Cowardly Reflex: "Guncannon Moves 3" (el jugador elige el hex con FOLLOW_UP)
+            const ids = extra.card ? enemyMoveResponders(state, playerId, extra.card) : []
+            const id = ids.find(x => x === extra.targetId) ?? ids[0]
+            if (!id) return fail('Ninguna unidad puede usar esta carta')
+            if (state.pendingFollowUp) return fail('Ya hay un movimiento pendiente')
+            state.pendingFollowUp = { unitId: id, playerId, move: effect.amount ?? 3, weaponName: '', source: extra.card!.name }
+            return ok
+        }
+
+        case 'status_after_noncombat': {
+            // Colony Suppression: "After an enemy unit is dealt non-combat [Damage]: [Fracture] and [Slow] it."
+            const ids = noncombatVictims(state, playerId)
+            const id = ids.find(x => x === extra.targetId) ?? ids[0]
+            if (!id) return fail('Ninguna unidad enemiga ha recibido daño que no sea de combate')
+            addStatus(state, id, 'fracture')
+            addStatus(state, id, 'slow')
+            return ok
+        }
+
         case 'reduce_incoming_damage': {
             // El daño ya se aplicó: se devuelve parcialmente.
             const defender = context.defenderUnitId ? state.units[context.defenderUnitId] : null
@@ -809,7 +1122,7 @@ export function applyResponseCardEffect(
             const attacker = context.attackerUnitId ? state.units[context.attackerUnitId] : null
             if (!defender?.position) return fail('La unidad defensora no sobrevivió')
             if (!attacker?.position) return fail('El atacante ya no está en el tablero')
-            damageUnit(state, attacker.id, effect.amount ?? 2)
+            damageUnit(state, attacker.id, effect.amount ?? 2, { source: defender.id })
             return ok
         }
 
@@ -856,7 +1169,7 @@ export function placeRws(state: GameState, rwsId: string, to: HexCoord, targetId
         // "Deal [Damage 1] to an adjacent enemy unit": la elegida (targetId) o la primera
         const near = getNeighbors(to).map(hexKey).map(k => targetAt(state, k, rws.owner)).filter(t => t?.kind === 'unit').map(t => t!.id)
         const id = targetId && near.includes(targetId) ? targetId : near[0]
-        if (id) damageUnit(state, id, 1)
+        if (id) damageUnit(state, id, 1, { source: rws.ownerUnitId })
     }
 }
 

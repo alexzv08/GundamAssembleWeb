@@ -8,7 +8,7 @@ import { mapExists, randomMapId } from '../game/maps'
 import { forfeit } from '../game/victory'
 import type { GameStore, ReplayStore } from './gameStore'
 import { startRecording, recordForfeit, summarize, type ReplayRecord } from '../game/replay'
-import { randomSquad, randomDeck, BOT_LEVELS, type BotLevel } from '../game/bot'
+import { botSquad, BOT_LEVELS, type BotLevel } from '../game/bot'
 import { createSandboxGame } from '../game/sandbox'
 
 const RECONNECT_TIMEOUT_MS = 5 * 60 * 1000 // 5 minutos
@@ -84,9 +84,9 @@ export class RoomManager {
         room.status = 'squad_selection'
         room.vsBot = true
         room.botLevel = (BOT_LEVELS as string[]).includes(opts.botLevel ?? '') ? opts.botLevel as BotLevel : 'normal'
-        const squad = randomSquad(room.squadSize)
-        room.squadSelections.player2 = squad
-        room.deckSelections.player2 = randomDeck(squad)
+        const bot = botSquad(room.squadSize)
+        room.squadSelections.player2 = bot.units
+        room.deckSelections.player2 = bot.cards
         return room
     }
 
@@ -399,9 +399,9 @@ export class RoomManager {
             room.deckSelections = { player1: null, player2: null }
             room.setupConfirmed = { player1: false, player2: false }
             if (room.vsBot) {
-                const squad = randomSquad(room.squadSize)
-                room.squadSelections.player2 = squad
-                room.deckSelections.player2 = randomDeck(squad)
+                const bot = botSquad(room.squadSize)
+                room.squadSelections.player2 = bot.units
+                room.deckSelections.player2 = bot.cards
             }
         }
         return { room, ready, playerId }

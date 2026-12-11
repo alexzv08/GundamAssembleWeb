@@ -11,6 +11,7 @@ const TRIGGER_LABEL: Partial<Record<ResponseTrigger, string>> = {
     after_enemy_advance: 'un enemigo se ha movido',
     after_move: 'tu unidad se ha movido',
     after_damage: 'una unidad tuya ha recibido daño',
+    after_noncombat_damage: 'un enemigo ha recibido daño que no es de combate',
 }
 
 interface TacticsHandProps {

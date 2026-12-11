@@ -18,12 +18,14 @@ import type {
     GameState, AttackReport, Weapon, WeaponEffect, PlayerId, PendingAttack, PendingResponse, TacticsCard, ResponseTrigger, AttackPreview,
 } from '../types'
 import type { CardEffect } from '../types/tactics'
-import { hexKey, keyToHex, gridDistance, findPath } from './hexGrid'
+import { hexKey, keyToHex, gridDistance, getReachableHexes } from './hexGrid'
 import {
     terrainAccuracy, targetAt, enemiesAdjacentTo, upgradeCount, moveOptionsFor, attackTargets, otherPlayer, resolveAim,
     attackDefenders, canPlayResponseCard, checkAttackTargetWith, rwsAdjacentTo, alliedRws, challengeOptions, protectiveShooters, withinRange, type TargetRef,
+    enemyMoveResponders,
 } from './queries'
-import { damageUnit, destroyGarrison, destroyRws, damageAt, forceMove, pushLog, drawTactics, collectAt } from './damage'
+import { damageUnit, destroyGarrison, destroyRws, damageAt, forceMove, pushLog, drawTactics } from './damage'
+import { unitEndedMovement } from './tokens'
 import { getAttackModifiers, addStatus, destroyUpgrade, gainUpgrade, useResponseAbility, hasAbilityType } from './effects'
 import { responseAbilityOptionsFor } from './queries'
 import type { ResponseAbilityOption } from '../types'
@@ -64,10 +66,11 @@ export function previewAttack(state: GameState, attackerId: string, weapon: Weap
     if (effect?.type === 'strength_per_ally') dice += (effect.amount ?? 2) * nearbyAllyUnits(state, attackerId, effect.max ?? 3).length
     if (state.activation?.unitId === attackerId) dice += state.activation.nextAttackStrength ?? 0
     if (effect?.type === 'strength_per_rws_adjacent') dice += rwsAdjacentTo(state, targetKey, attacker.playerId).length * (effect.amount ?? 1)
+    dice += targetStrengthBonus(state, weapon, primary.kind === 'unit' ? primary.id : null)
     dice = Math.max(0, dice)
     const terrain = terrainAccuracy(state.board, attacker.position, keyToHex(targetKey))
     const corax = rwsAdjacentTo(state, targetKey, attacker.playerId, 'corax').length > 0 ? 1 : 0
-    const accuracy = mods.accuracyBonus + terrain + corax
+    const accuracy = mods.accuracyBonus + terrain + corax + weaponAccuracy(weapon)
     const crit = mods.critThreshold
     let hits = 0
     for (let r = 1; r <= 10; r++) if (isHit(r, accuracy, crit)) hits++
@@ -110,7 +113,23 @@ function accuracyFor(state: GameState, pa: PendingAttack, key: string): number {
     const terrain = attacker.position ? terrainAccuracy(state.board, attacker.position, keyToHex(key)) : 0
     // Corax "Hold In Position": aliados +1 Accuracy contra enemigos adyacentes a ella
     const corax = rwsAdjacentTo(state, key, attacker.playerId, 'corax').length > 0 ? 1 : 0
-    return mods.accuracyBonus + pa.bonusAccuracy + terrain + corax
+    return mods.accuracyBonus + pa.bonusAccuracy + terrain + corax + weaponAccuracy(pa.weapon)
+}
+
+// [Accuracy +N] del arma (Beam Spray Gun, Head Mega Particle Cannon)
+function weaponAccuracy(weapon: Weapon): number {
+    return weapon.effectData?.type === 'accuracy_bonus' ? weapon.effectData.amount ?? 1 : 0
+}
+
+// Strength del arma según el objetivo: Hyper Bazooka (enemigos de 9 VP o más) y
+// Twin Mega Particle Gun (Carriers)
+function targetStrengthBonus(state: GameState, weapon: Weapon, targetId: string | null): number {
+    const e = weapon.effectData
+    const t = targetId ? state.units[targetId] : null
+    if (!e || !t) return 0
+    if (e.type === 'strength_vs_vp' && t.vp >= (e.threshold ?? 9)) return e.amount ?? 3
+    if (e.type === 'strength_vs_carrier' && t.traits.includes('Carrier')) return e.amount ?? 3
+    return 0
 }
 
 export function primaryAccuracy(state: GameState): number {
@@ -122,7 +141,7 @@ export function primaryAccuracy(state: GameState): number {
 
 export function startAttack(
     state: GameState, attackerId: string, weapon: Weapon, primaryKey: string, rng: Rng,
-    opts: { isRepeat?: boolean; aim?: AreaAim } = {},
+    opts: { isRepeat?: boolean; aim?: AreaAim; bonusStrength?: number; extraKeys?: string[] } = {},
 ): void {
     const attacker = state.units[attackerId]
     const player = attacker.playerId
@@ -133,7 +152,7 @@ export function startAttack(
     const primary = targetAt(state, key, player)
     if (effect?.trigger === 'before_attack_roll' && primary?.kind === 'unit' && attacker.position &&
         (effect.type === 'pull' || effect.type === 'push')) {
-        forceMove(state, hexKey(attacker.position), primary.id, effect.amount ?? 1, effect.type, player)
+        forceMove(state, hexKey(attacker.position), primary.id, effect.amount ?? 1, effect.type, player, attackerId)
         const moved = state.units[primary.id]
         if (moved?.position) key = hexKey(moved.position)
     }
@@ -142,9 +161,9 @@ export function startAttack(
     const aim = weapon.area && attacker.position ? resolveAim(state, attacker.position, weapon, key, opts.aim) : undefined
     state.pendingAttack = {
         attackerId, weapon, primaryKey: key, aim,
-        targetKeys: attackTargets(state, attackerId, weapon, key, aim).map(t => t.key),
+        targetKeys: [...attackTargets(state, attackerId, weapon, key, aim).map(t => t.key), ...(opts.extraKeys ?? [])],
         stage: 'before_roll', isRepeat: !!opts.isRepeat,
-        bonusStrength: 0, bonusAccuracy: 0, bonusDamage: 0, reductions: {}, destroyTargetUpgrades: false,
+        bonusStrength: opts.bonusStrength ?? 0, bonusAccuracy: 0, bonusDamage: 0, reductions: {}, destroyTargetUpgrades: false,
         rolls: [], rerolled: [], disarmed: false, critThreshold: 9, queue: [], targetIds: [], damagedIds: [],
     }
     // Bonos "solo el siguiente ataque" de la activación (Systematic Elimination)
@@ -182,7 +201,7 @@ function rollDice(state: GameState, pa: PendingAttack, rng: Rng): void {
     const primary = targetAt(state, pa.primaryKey, attacker.playerId)
     const mods = getAttackModifiers(state, pa.attackerId, weapon.name, primary?.kind === 'unit' ? primary.id : null)
 
-    let strength = weapon.strength + mods.strengthBonus + pa.bonusStrength
+    let strength = weapon.strength + mods.strengthBonus + pa.bonusStrength + targetStrengthBonus(state, weapon, primary?.kind === 'unit' ? primary.id : null)
     if (effect?.type === 'strength_per_upgrade') strength += upgradeCount(attacker, (effect.upgradeType ?? 'any') as 'attack' | 'movement' | 'shield' | 'any')
     const nearbyAllies = (range: number) => nearbyAllyUnits(state, pa.attackerId, range).length
     if (effect?.type === 'strength_per_ally') strength += (effect.amount ?? 2) * nearbyAllies(effect.max ?? 3)
@@ -288,8 +307,12 @@ function finishAttack(state: GameState, rng: Rng): void {
         if (hits > 0 || critTriggered) damage += bonusDamage(state, pa.attackerId, weapon, critTriggered, crits, t) + pa.bonusDamage + actBonus
         // Las reducciones de daño se aplican antes que los Shields
         damage = Math.max(0, damage - (pa.reductions[t.id] ?? 0) - bits)
-        const { dealt, defeated } = damageUnit(state, t.id, damage, { combat: true })
+        const { dealt, defeated } = damageUnit(state, t.id, damage, { combat: true, beforeDefeat: () => lastShooting(state, t.id, pa.attackerId, rng) })
         report.targets.push({ id: t.id, kind: 'unit', hits, crits, damage: dealt, defeated })
+    }
+    // Zeon Fortification: "if it survives this attack, it deals [Damage 2] to the attacker"
+    for (const [id, n] of Object.entries(pa.retaliations ?? {})) {
+        if (state.units[id]?.position && attacker.position) damageUnit(state, pa.attackerId, n, { source: id })
     }
 
     // 9. After Combat Damage
@@ -307,6 +330,7 @@ function finishAttack(state: GameState, rng: Rng): void {
     // Efectos sobre la propia unidad ("Make an additional Dash", "Gain 1 Upgrade",
     // "This unit Moves 2"): una vez por ataque, aunque el objetivo caiga o no reciba daño
     if (effect?.trigger === 'after_combat_damage' && isSelfEffect(effect)) applyOnTarget(state, pa.attackerId, pa.attackerId, effect, weapon.name)
+    if (effect?.type === 'allies_converge' && primary) alliesConverge(state, pa.attackerId, primary, effect.amount ?? 2, effect.max ?? 3)
     if (critTriggered && crit && isCritEffect(crit, 'damage') && isSelfEffect(crit)) applyOnTarget(state, pa.attackerId, pa.attackerId, crit, weapon.name)
     // (Lockdown y Stunning Shot se usan en la ventana [After Combat Damage])
     // Crowd Control: si dañó a 2 o más enemigos, roba 1 carta.
@@ -339,6 +363,41 @@ function finishAttack(state: GameState, rng: Rng): void {
             damagedIds: report.targets.filter(t => t.kind === 'unit' && t.damage > 0).map(t => t.id),
         }
         if (!openAttackWindows(state, 'after_combat_damage')) state.pendingAttack = null
+    }
+}
+
+// Last Shooting: "When Gundam would be defeated by an attacker, before returning it to your
+// Reserve, make this attack." Se juega sola si la tiene en la mano y el atacante está a tiro.
+function lastShooting(state: GameState, defenderId: string, attackerId: string, rng: Rng): void {
+    const defender = state.units[defenderId]
+    const attacker = state.units[attackerId]
+    if (!defender?.position || !attacker?.position || defender.playerId === attacker.playerId) return
+    const tactics = state.players[defender.playerId].tactics
+    const card = tactics.hand.find(c => c.effectData?.type === 'last_shooting' && c.weapon && (!c.signature || c.signature === defender.signature))
+    const key = hexKey(attacker.position)
+    if (!card?.weapon || !checkAttackTargetWith(state, defenderId, card.weapon, key).ok) return
+    tactics.hand = tactics.hand.filter(c => c.id !== card.id)
+    tactics.discarded.push(card)
+    pushLog(state, defender.playerId, `${defender.name} responde con "${card.name}" antes de caer`, 'card', [key])
+    const outer = state.pendingAttack
+    const outerReport = state.lastAttack
+    startAttack(state, defenderId, card.weapon, key, rng, { isRepeat: true })
+    state.pendingAttack = outer
+    state.lastAttack = outerReport
+}
+
+// Three-Pronged Assault: "Each other allied unit within [Range 3] of this unit Moves 2 towards
+// the target, then may make an attack against the target." El ataque queda como ataque
+// adicional de esa unidad contra el objetivo (paga el TL de su arma).
+function alliesConverge(state: GameState, attackerId: string, target: TargetRef, steps: number, range: number): void {
+    const attacker = state.units[attackerId]
+    if (!attacker.position || target.kind !== 'unit' || !state.units[target.id]?.position) return
+    for (const u of nearbyAllyUnits(state, attackerId, range)) {
+        stepToward(state, u.id, hexKey(state.units[target.id].position!), steps)
+        if (state.activation) {
+            state.activation.extraAttacks = [...(state.activation.extraAttacks ?? []),
+                ...u.weapons.map(w => ({ unitId: u.id, tl: w.tlCost, weapon: w.name, targetId: target.id, source: 'Three-Pronged Assault' }))]
+        }
     }
 }
 
@@ -413,12 +472,12 @@ function applyOnTarget(state: GameState, attackerId: string, targetId: string, e
         case 'gain_upgrade':
             gainUpgrade(state, attackerId, e.upgradeType ?? 'attack', e.amount ?? 1); break
         case 'push': case 'pull':
-            if (attacker.position) forceMove(state, hexKey(attacker.position), targetId, e.amount ?? 1, e.type, attacker.playerId)
+            if (attacker.position) forceMove(state, hexKey(attacker.position), targetId, e.amount ?? 1, e.type, attacker.playerId, attackerId)
             break
         case 'damage_adjacent_to_rws': {
             // "Deal [Damage 2] to each enemy adjacent to this unit's Iśvara B Type"
             for (const r of alliedRws(state, attacker.playerId, 'isvara').filter(r => r.ownerUnitId === attackerId)) {
-                for (const t of enemiesAdjacentTo(state, hexKey(r.position!), attacker.playerId)) damageAt(state, t.key, e.amount ?? 2, attacker.playerId)
+                for (const t of enemiesAdjacentTo(state, hexKey(r.position!), attacker.playerId)) damageAt(state, t.key, e.amount ?? 2, attacker.playerId, attackerId)
             }
             break
         }
@@ -435,7 +494,7 @@ function applyOnTarget(state: GameState, attackerId: string, targetId: string, e
             const pos = state.units[targetId]?.position
             if (!pos) break
             for (const t of enemiesAdjacentTo(state, hexKey(pos), attacker.playerId)) {
-                if (t.kind === 'unit') damageUnit(state, t.id, e.amount ?? 1)
+                if (t.kind === 'unit') damageUnit(state, t.id, e.amount ?? 1, { source: attackerId })
             }
             break
         }
@@ -443,34 +502,35 @@ function applyOnTarget(state: GameState, attackerId: string, targetId: string, e
 }
 
 // "Move 1 towards the target ignoring terrain penalties."
+// "Moves N towards the target": de los hexes a los que puede llegar con N de movimiento
+// (sin Engagement ni penalizaciones de terreno), el más cercano al objetivo; si ninguno
+// lo acerca, no se mueve.
 function stepToward(state: GameState, unitId: string, targetKey: string, steps: number): void {
     const unit = state.units[unitId]
     if (!unit.position) return
     const target = keyToHex(targetKey)
-    const opts = moveOptionsFor(state, unitId, { kind: 'move', base: steps + 1, ignoreEngagement: true, ignoreTerrain: true })
-    opts.occupiedHexes.delete(targetKey)
-    // El camino acaba en el hex del objetivo (que es enemigo): solo sirve para saber por dónde acercarse
-    const enemies = new Set(opts.enemyHexes)
-    enemies.delete(targetKey)
-    const path = findPath(unit.position, target, state.board, { ...opts, enemyHexes: enemies, occupiedHexes: new Set() })
-    if (!path || path.length < 3) return   // ya adyacente
-    const dest = path[Math.min(steps, path.length - 2)]
-    const destKey = hexKey(dest)
-    if (opts.occupiedHexes.has(destKey)) return
+    const reach = getReachableHexes(unit.position, state.board, moveOptionsFor(state, unitId, { kind: 'move', base: steps, ignoreEngagement: true, ignoreTerrain: true }))
+    let best: string | null = null
+    let bestDist = gridDistance(unit.position, target)
+    for (const [k, cost] of reach) {
+        const d = gridDistance(state.board[k].coord, target)
+        if (d < bestDist || (d === bestDist && best !== null && cost < (reach.get(best) ?? Infinity))) { best = k; bestDist = d }
+    }
+    if (!best) return
     state.board[hexKey(unit.position)].occupiedBy = null
-    state.board[destKey].occupiedBy = unitId
-    unit.position = dest
-    collectAt(state, unitId)
+    state.board[best].occupiedBy = unitId
+    unit.position = state.board[best].coord
+    unitEndedMovement(state, unitId)
 }
 
 // ─── VENTANAS DE RESPONSE ─────────────────────────────────────────────────────
 
-const ATTACK_RESPONSE_TYPES = new Set<CardEffect['type']>(['attack_bonus', 'reduce_damage', 'set_crit', 'reroll_misses', 'counter_attack', 'self_and_targets_damage', 'gain_energy', 'grant_challenge', 'protective_shot'])
+const ATTACK_RESPONSE_TYPES = new Set<CardEffect['type']>(['attack_bonus', 'reduce_damage', 'set_crit', 'reroll_misses', 'counter_attack', 'self_and_targets_damage', 'gain_energy', 'grant_challenge', 'protective_shot', 'ambush'])
 
 // Se resuelve dentro del ataque en curso (si lo hay) o con el efecto clásico.
 export function isAttackResponse(effect: CardEffect, state?: GameState): boolean {
     if (effect.type === 'counter_attack') return !!state?.pendingAttack
-    if (effect.type === 'protective_shot') return true
+    if (effect.type === 'protective_shot' || effect.type === 'ambush') return true
     return ATTACK_RESPONSE_TYPES.has(effect.type)
 }
 
@@ -520,17 +580,21 @@ export function closeResponseWindow(state: GameState, rng: Rng): void {
 }
 
 // Efecto de una carta Response jugada durante un ataque.
-export function applyAttackResponse(state: GameState, player: PlayerId, card: TacticsCard, rng: Rng): string | null {
+export function applyAttackResponse(state: GameState, player: PlayerId, card: TacticsCard, rng: Rng, targetId?: string): string | null {
     const e = card.effectData!
     if (e.type === 'protective_shot') return performProtectiveShot(state, player, card, rng)
+    if (e.type === 'ambush') return performAmbush(state, player, card, rng, targetId)
     const pa = state.pendingAttack
     if (!pa) return 'No hay ningún ataque en curso'
     switch (e.type) {
         case 'grant_challenge': {
-            // Interception: un aliado gana Challenge este ataque
-            const opt = challengeOptions(state, player, e.range2 ?? 2)[0]
+            // Interception: un aliado gana Challenge este ataque. Bold Stand: lo hace GM a [Range 4] y recibe −2.
+            // targetId = unidad que hace el Challenge (por defecto, la primera que puede)
+            const opts = challengeOptions(state, player, e.range2 ?? 2).filter(o => !e.self || state.units[o.challengerId].signature === card.signature)
+            const opt = opts.find(o => o.challengerId === targetId) ?? opts[0]
             if (!opt) return 'Ningún aliado puede hacer Challenge'
             performChallenge(state, opt.challengerId, opt.defenderId)
+            if (e.self && e.amount) pa.reductions[opt.challengerId] = (pa.reductions[opt.challengerId] ?? 0) + e.amount
             return null
         }
         case 'attack_bonus':
@@ -541,15 +605,20 @@ export function applyAttackResponse(state: GameState, player: PlayerId, card: Ta
             if (e.destroyTargetUpgrades) pa.destroyTargetUpgrades = true
             return null
         case 'reduce_damage': {
+            // "A defender" (targetId elige cuál; por defecto el primero) o "each defender" (allDefenders)
             const ids = defendersOf(state, pa, player).filter(id =>
                 (!e.requiresActiveTrait || state.units[id].traits.includes(e.requiresActiveTrait)) &&
                 (!e.ifLowerVp || state.units[id].vp < state.units[pa.attackerId].vp))
-            const id = ids[0]
-            if (!id) return 'No tienes un defensor válido en este ataque'
-            const nearRws = e.perRwsWithin && state.units[id].position
-                ? alliedRws(state, player).filter(r => withinRange(state, player, state.units[id].position!, r.position!, e.perRwsWithin!)).length : 0
-            pa.reductions[id] = (pa.reductions[id] ?? 0) + (e.amount ?? 0) + nearRws
-            if (e.gainShield) gainUpgrade(state, id, 'shield')
+            const chosen = e.allDefenders ? ids : [ids.find(id => id === targetId) ?? ids[0]].filter(Boolean)
+            if (chosen.length === 0) return 'No tienes un defensor válido en este ataque'
+            for (const id of chosen) {
+                const nearRws = e.perRwsWithin && state.units[id].position
+                    ? alliedRws(state, player).filter(r => withinRange(state, player, state.units[id].position!, r.position!, e.perRwsWithin!)).length : 0
+                pa.reductions[id] = (pa.reductions[id] ?? 0) + (e.amount ?? 0) + nearRws
+                if (e.gainShield) gainUpgrade(state, id, 'shield')
+                // Zeon Fortification: si sobrevive, 2 de daño al atacante (tras el daño del ataque)
+                if (e.retaliate) pa.retaliations = { ...pa.retaliations, [id]: (pa.retaliations?.[id] ?? 0) + e.retaliate }
+            }
             if (e.destroyAttackerUpgrade) destroyUpgrade(state, pa.attackerId, 'any', 1)
             return null
         }
@@ -559,6 +628,8 @@ export function applyAttackResponse(state: GameState, player: PlayerId, card: Ta
             let idx = 0
             pa.rolls.forEach((r, i) => { if (r < pa.rolls[idx]) idx = i })
             pa.rolls[idx] = 10
+            // Veteran Swing: "Increase collision [Damage] dealt by it this activation by 1."
+            if (e.collisionBonus && state.activation?.unitId === pa.attackerId) state.activation.collisionBonus = (state.activation.collisionBonus ?? 0) + e.collisionBonus
             return null
         }
         case 'reroll_misses': {
@@ -591,7 +662,7 @@ export function applyAttackResponse(state: GameState, player: PlayerId, card: Ta
         }
         case 'self_and_targets_damage': {
             // Sacrificial Overload: 2 de daño a la propia unidad y a cada objetivo
-            for (const id of pa.targetIds) if (state.units[id]?.position) damageUnit(state, id, e.amount ?? 2)
+            for (const id of pa.targetIds) if (state.units[id]?.position) damageUnit(state, id, e.amount ?? 2, { source: pa.attackerId })
             damageUnit(state, pa.attackerId, e.amount ?? 2)
             return null
         }
@@ -654,7 +725,7 @@ export function applyResponseAbility(
             const target = targetAt(state, pa!.primaryKey, player)
             if (target?.kind !== 'unit' || !unit.position) return 'No hay objetivo que empujar'
             const before = pa!.primaryKey
-            forceMove(state, hexKey(unit.position), target.id, d.amount ?? 2, 'push', player)
+            forceMove(state, hexKey(unit.position), target.id, d.amount ?? 2, 'push', player, unitId)
             const pos = state.units[target.id].position
             if (pos) {
                 pa!.primaryKey = hexKey(pos)
@@ -671,13 +742,45 @@ export function applyResponseAbility(
             return null
         }
         case 'damage_after_move':
-            for (const k of pending?.newlyAdjacent ?? []) if (targetAt(state, k, player)) damageAt(state, k, d.amount ?? 1, player)
+            for (const k of pending?.newlyAdjacent ?? []) if (targetAt(state, k, player)) damageAt(state, k, d.amount ?? 1, player, unitId)
             return null
+        // ── Deluxe Set 01 ──
+        case 'set_crits': {
+            // Newtype Reflexes: choice = índices de los dados ("0,3"); sin elección, los más bajos
+            const free = pa!.rolls.map((r, i) => [r, i] as const).filter(([r]) => r < pa!.critThreshold)
+            const n = Math.min(d.amount ?? 2, free.length)
+            const idx = pick.choice !== undefined ? pick.choice.split(',').map(Number) : [...free].sort((a, b) => a[0] - b[0]).slice(0, n).map(([, i]) => i)
+            if (idx.length !== n || new Set(idx).size !== n || idx.some(i => !free.some(([, j]) => j === i))) return `Elige ${n} dados que no sean crítico`
+            for (const i of idx) pa!.rolls[i] = 10
+            return null
+        }
+        case 'slow_on_attack': {
+            const target = targetAt(state, pa!.primaryKey, player)
+            if (target?.kind === 'unit') addStatus(state, target.id, 'slow')
+            return null
+        }
+        case 'guard':
+            gainUpgrade(state, unitId, d.upgradeType ?? 'shield', d.amount ?? 1)
+            return null
+        case 'tri_star':
+            damageUnit(state, pa!.attackerId, d.amount ?? 3, { source: unitId })
+            return null
+        case 'artillery_support':
+            for (const id of pa!.targetIds) {
+                const t = state.units[id]
+                if (t?.position && t.playerId !== player && withinRange(state, player, unit.position!, t.position, d.range ?? 3)) damageUnit(state, id, d.amount ?? 1, { source: unitId })
+            }
+            return null
+        case 'damage_enemy_moved_adjacent': {
+            const moved = pending?.movedUnitId
+            if (moved) damageUnit(state, moved, d.amount ?? 2, { source: unitId })
+            return null
+        }
         case 'damage_after_dash': {
             const keys = opt.targets ?? []
             const key = pick.targetId ? keys.find(k => targetAt(state, k, player)?.id === pick.targetId) : keys[0]
             if (!key) return 'Elige un enemigo adyacente'
-            damageAt(state, key, d.amount ?? 1, player)
+            damageAt(state, key, d.amount ?? 1, player, unitId)
             return null
         }
         default:
@@ -696,7 +799,26 @@ export function performChallenge(state: GameState, challengerId: string, defende
     state.board[hexKey(dPos)].occupiedBy = challengerId
     c.position = dPos
     d.position = cPos
+    if (state.pendingAttack) state.pendingAttack.challengers = [...(state.pendingAttack.challengers ?? []), challengerId]
     pushLog(state, c.playerId, `${c.name} hace Challenge y se cambia por ${d.name}`, 'ability', [hexKey(cPos), hexKey(dPos)])
+}
+
+// Zaku Ambush Tactics: "That allied unit makes an attack against that enemy." Ataque normal
+// (paga el TL de su arma) de la unidad Zeon elegida (targetId) con su arma más fuerte a tiro.
+export function performAmbush(state: GameState, player: PlayerId, card: TacticsCard, rng: Rng, unitId?: string): string | null {
+    const options = enemyMoveResponders(state, player, card)
+    const shooterId = options.find(id => id === unitId) ?? options[0]
+    const moved = state.pendingResponse?.movedUnitId ? state.units[state.pendingResponse.movedUnitId] : null
+    if (!shooterId || !moved?.position) return 'Ninguna unidad puede atacar'
+    const key = hexKey(moved.position)
+    const shooter = state.units[shooterId]
+    const weapon = shooter.weapons.filter(w => checkAttackTargetWith(state, shooterId, w, key).ok).reduce((a, b) => (b.strength > a.strength ? b : a))
+    state.timeline = advanceToken(state.timeline, shooterId, weapon.tlCost)
+    pushLog(state, player, `${shooter.name} embosca a ${moved.name} con ${weapon.name}`, 'attack', [key])
+    const outer = state.pendingAttack
+    startAttack(state, shooterId, weapon, key, rng, { isRepeat: true })
+    state.pendingAttack = outer
+    return null
 }
 
 // Protective Shot: la unidad dispara a la que acaba de moverse, a [Timeline 1].

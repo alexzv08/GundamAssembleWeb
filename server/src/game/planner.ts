@@ -12,7 +12,8 @@
 // No tira dados: usa los valores esperados de la misma previsión que ve el jugador.
 // El bot ejecuta el primer paso del mejor plan y vuelve a planificar tras cada acción.
 import type { GameState, GameAction, PlayerId, Unit, Weapon } from '../types'
-import { reachableFor, attackableHexes, targetAt, attackTargets, baseOwnerAt, otherPlayer, upgradeCount } from './queries'
+import { reachableFor, attackableHexes, targetAt, attackTargets, baseOwnerAt, otherPlayer, upgradeCount, withinRange } from './queries'
+import { upgradeGain, upgradeSplits } from './upgradeValue'
 import { previewAttack } from './combat'
 import { keyToHex, gridDistance, hexKey, checkLineOfSight } from './hexGrid'
 import { getUnitRound } from './timeline'
@@ -91,20 +92,34 @@ function withUnitAt<T>(s: GameState, unitId: string, key: string, fn: () => T, m
     }
 }
 
-export function planActivation(s: GameState, player: PlayerId, W: PlannerWeights = ACTIVE): Plan[] {
-    const id = s.activeUnitId
-    const act = s.activation
-    if (!id || !act) return []
+// Valor de que la unidad `unitId` termine en cada hex: Objetivos, cajas, fichas, peligro de
+// los enemigos que activan antes de que vuelva a hacerlo, aliados pegados ante armas de
+// área, enemigos a tiro, Upgrades. `tl` = Timeline que gasta antes; `kills` = probabilidad
+// de derribar a cada enemigo antes. Lo usan planActivation y el táctico (mover aliados).
+export type PositionScorer = (key: string, tl: number, kills: Map<string, number>) => { value: number; parts: PlanPart[] } | null
+export function positionScorer(s: GameState, player: PlayerId, unitId: string, W: PlannerWeights = ACTIVE): PositionScorer {
+    const id = unitId
     const me = s.units[id]
-    if (!me?.position || me.playerId !== player) return []
-    const here = hexKey(me.position)
     const enemy = otherPlayer(player)
     const enemies = Object.values(s.units).filter(u => u.playerId === enemy && u.position)
     const allies = Object.values(s.units).filter(u => u.playerId === player && u.position && u.id !== id)
-    const canPrimary = !s.hasUsedPrimaryAction
-    const freeAttacks = act.freeAttacks
-    const canAdvance = !act.advanced
     const myRound = getUnitRound(s.timeline, id) ?? s.timeline.currentRound
+
+    // Material Transfer (Torohachi): lo que ganaría repartiendo Upgrades con cada aliado
+    const transfer = me.abilities.findIndex(a => a.type === 'CMD' && a.abilityData?.type === 'redistribute_upgrades')
+    const transferGain = new Map<string, number>()
+    // Ahora mismo, tras moverse, aún puede usarlo; si no, en su próxima activación
+    const transferNow = s.activation?.unitId === id && transfer >= 0 && !s.activation.usedCommands.includes(transfer)
+    if (transfer >= 0) {
+        for (const a of allies) {
+            const g = upgradeSplits(me, a, 1)[0]?.gain ?? 0
+            // Si puede usarlo ya y ya está a alcance, lo decide el táctico: aquí solo cuenta acercarse
+            const inRange = me.position && a.position && withinRange(s, player, me.position, a.position, me.abilities[transfer].abilityData?.range ?? 3)
+            if (g > 0.2 && !(transferNow && inRange)) transferGain.set(a.id, g)
+        }
+    }
+    const takesUpgrades = (kind: 'attack' | 'movement' | 'shield' | 'energy') =>
+        Math.max(upgradeGain(me, kind), ...(transfer >= 0 && kind !== 'energy' ? allies.map(a => upgradeGain(a, kind)) : []))
 
     // ── Amenaza: qué puede hacerle cada enemigo a la unidad en cada hex ──
     const enemyReach = new Map<string, string[]>()
@@ -137,13 +152,15 @@ export function planActivation(s: GameState, player: PlayerId, W: PlannerWeights
     }
 
     // ── Valor de terminar en `key` ──
-    function position(key: string, tl: number, kills: Map<string, number>): { value: number; parts: PlanPart[] } | null {
+    return function position(key: string, tl: number, kills: Map<string, number>) {
         if (baseOwnerAt(s, key) !== null) return null      // no se puede terminar en la Base
         const parts: PlanPart[] = []
         const c = keyToHex(key)
 
         // Objetivos: mayoría alrededor de cada uno con la unidad en `key`
-        const objectives = Object.values(s.board).filter(h => h.objectiveToken)
+        // (en Azure Fang son cajas que se recogen: se valoran aparte)
+        const crates = s.scenarioRules?.supplyCrates
+        const objectives = crates ? [] : Object.values(s.board).filter(h => h.objectiveToken)
         let objValue = 0, nearest = Infinity, nearestVp = 0
         const count = (o: { q: number; r: number }, side: PlayerId, at: string | null) => {
             let n = Object.values(s.units).filter(u => u.playerId === side && u.position && u.id !== id && gridDistance(u.position, o) <= 1).length
@@ -168,6 +185,25 @@ export function planActivation(s: GameState, player: PlayerId, W: PlannerWeights
             }
         }
         if (nearest !== Infinity) objValue -= W.approach * (nearestVp / 5) * nearest
+        // Azure Fang: recoger una caja (si no lleva ya una) y acercarse a la más cercana
+        if (crates && !me.carrying) {
+            const phasesLeft = s.phase === 'phase1' ? 2 : 1
+            const boxes = Object.values(s.board).filter(h => h.objectiveToken)
+            if (s.board[key].objectiveToken) {
+                const v = crates.vp * phasesLeft * 0.8 * W.objective
+                objValue += v; parts.push({ label: `Recoge una caja de suministros (${crates.vp} VP por fase)`, value: v })
+            } else if (boxes.length) objValue -= W.approach * 1.5 * Math.min(...boxes.map(b => gridDistance(c, b.coord)))
+        }
+        // Space Mines y Fusion Charges enemigas: acabar al lado las detona
+        const blasts = Object.values(s.tokens ?? {}).filter(t => (t.kind === 'space_mine' || t.kind === 'fusion_charge') && t.owner === enemy && gridDistance(t.position, c) <= 1)
+        if (blasts.length) {
+            const v = -blasts.reduce((n, t) => n + (t.kind === 'space_mine' ? 2 : 1.5), 0) * (me.vp / 8) * 0.8
+            objValue += v; parts.push({ label: `Detona ${blasts.length} carga${blasts.length > 1 ? 's' : ''} enemiga${blasts.length > 1 ? 's' : ''}`, value: v })
+        }
+        // Gravedigger: un Punto de Interacción da 2 Fusion Charges
+        if (Object.values(s.tokens ?? {}).some(t => t.kind === 'interaction_point' && hexKey(t.position) === key)) {
+            objValue += 1.2; parts.push({ label: 'Recoge 2 Fusion Charges', value: 1.2 })
+        }
         let value = objValue
 
         // Peligro antes de volver a activar
@@ -191,9 +227,39 @@ export function planActivation(s: GameState, player: PlayerId, W: PlannerWeights
             const d = Math.min(...enemies.map(e => gridDistance(c, e.position!)))
             value += d <= maxRange + 3 ? W.offense : -0.1 * (d - maxRange - 3)
         }
-        if (s.board[key].upgradeToken) { value += 1.5; parts.push({ label: 'Recoge un Upgrade', value: 1.5 }) }
+        // Recoger un Upgrade: vale más si a esta unidad (o, con Material Transfer, a un aliado) le sirve mucho
+        const token = s.board[key].upgradeToken
+        if (token) {
+            const v = 1.5 + 1.5 * (takesUpgrades(token.type) - 0.7)
+            value += v; parts.push({ label: 'Recoge un Upgrade', value: v })
+        }
+        // Material Transfer: acabar a alcance del aliado que más aprovecha los Upgrades
+        if (transferGain.size) {
+            let g = 0, who = ''
+            for (const [aid, gain] of transferGain) {
+                if (gain > g && withinRange(s, player, c, s.units[aid].position!, me.abilities[transfer].abilityData?.range ?? 3)) { g = gain; who = aid }
+            }
+            if (g > 0) {
+                const v = g * (transferNow ? 0.8 : 0.4)
+                value += v; parts.push({ label: `Puede pasar Upgrades a ${nameOf(s.units[who])}`, value: v })
+            }
+        }
         return { value, parts }
     }
+}
+
+export function planActivation(s: GameState, player: PlayerId, W: PlannerWeights = ACTIVE): Plan[] {
+    const id = s.activeUnitId
+    const act = s.activation
+    if (!id || !act) return []
+    const me = s.units[id]
+    if (!me?.position || me.playerId !== player) return []
+    const here = hexKey(me.position)
+    const canPrimary = !s.hasUsedPrimaryAction
+    const freeAttacks = act.freeAttacks
+    const canAdvance = !act.advanced
+
+    const position = positionScorer(s, player, id, W)
 
     // ── Ataques posibles desde la posición actual (virtual) ──
     function attacks(): AttackOption[] {
@@ -296,13 +362,16 @@ export function planActivation(s: GameState, player: PlayerId, W: PlannerWeights
         // 5. Dash (y Advance después si aún no avanzó): para llegar lejos
         const dashKeys = [...reachableFor(s, id, { kind: 'dash' }).keys()].filter(k => k !== here)
         const scored = dashKeys.map(k => ({ k, p: position(k, 2, noKills) })).filter(x => x.p).sort((a, b) => b.p!.value - a.p!.value)
+        // Azure Fang: hacer Dash suelta la caja que lleva
+        const drop = me.carrying ? -(s.scenarioRules?.supplyCrates?.vp ?? 5) * 0.8 : 0
+        const dropParts: PlanPart[] = drop ? [{ label: 'Suelta la caja al hacer Dash', value: drop }] : []
         for (const { k, p } of scored.slice(0, 6)) {
-            add([{ type: 'DASH', unitId: id, to: keyToHex(k) }], 0, [], 2, { key: k, ...p! }, null)
+            add([{ type: 'DASH', unitId: id, to: keyToHex(k) }], drop, dropParts, 2, { key: k, ...p! }, null)
             if (canAdvance) {
                 withUnitAt(s, id, k, () => {
                     for (const k2 of reachableFor(s, id, { kind: 'advance' }).keys()) {
                         const p2 = position(k2, 2, noKills)
-                        if (p2 && k2 !== k) add([{ type: 'DASH', unitId: id, to: keyToHex(k) }, advance(k2)], 0, [], 2, { key: k2, ...p2 }, null)
+                        if (p2 && k2 !== k) add([{ type: 'DASH', unitId: id, to: keyToHex(k) }, advance(k2)], drop, dropParts, 2, { key: k2, ...p2 }, null)
                     }
                 })
             }

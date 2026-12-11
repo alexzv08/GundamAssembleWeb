@@ -17,13 +17,19 @@ export interface UnitCardJSON {
     vp: number
     tl: number
     provisionalStats?: boolean
+    /** Reinforcement: solo entra con su carta de Tactics */
+    reinforcement?: boolean
+    /** Otra forma de una unidad (Zeong Head): entra por Transform, no se elige en la escuadra */
+    form?: string
+    /** Componentes que trae la unidad (Space Mines del Zaku Minelayer) */
+    components?: { space_mine?: number }
     weapons: (Omit<Weapon, 'effect' | 'critEffect'> & { effect: string; crit: string })[]
     abilities: { name: string; effect: string; type: Ability['type']; energyCost?: number; tlCost?: number; abilityData?: Ability['abilityData'] }[]
 }
 
 interface TacticsCardJSON {
     cardId: string; name: string; type: string; faction: string; signature?: string; tlCost?: number
-    effect: string; effectData?: TacticsCard['effectData']; weapon?: Weapon; source?: string
+    effect: string; effectData?: TacticsCard['effectData']; weapon?: Weapon; source?: string; scenario?: string
 }
 
 const DATA_DIR = path.join(__dirname, '../../data')
@@ -45,6 +51,7 @@ export function loadTacticsCatalog(): TacticsCard[] {
         effectData: c.effectData ?? null,
         weapon: c.weapon,
         source: c.source,
+        ...(c.scenario ? { scenario: c.scenario } : {}),
     }))
 }
 
@@ -55,6 +62,7 @@ export function buildUnit(card: UnitCardJSON, playerId: PlayerId, instance: numb
         name: card.name,
         shortName: card.shortName,
         signature: card.signature,
+        ...(card.model ? { model: card.model } : {}),
         unitType: 'Mobile Suit',
         traits: card.traits,
         maxHp: card.hp,
@@ -79,6 +87,8 @@ export function buildUnit(card: UnitCardJSON, playerId: PlayerId, instance: numb
         playerId,
         activated: false,
         provisionalStats: card.provisionalStats,
+        ...(card.reinforcement ? { reinforcement: true } : {}),
+        ...(card.components?.space_mine ? { supply: { space_mine: card.components.space_mine } } : {}),
     }
 }
 

@@ -28,13 +28,16 @@ export function captureObjective(state: GameState, key: string, player: PlayerId
 // lo disputa: si hay más unidades aliadas que enemigas alrededor, un Objetivo
 // neutral pasa a ser suyo y uno del rival vuelve a neutral. El control se
 // mantiene aunque la unidad se vaya.
-export function contestObjectives(state: GameState, unitId: string): void {
+export function contestObjectives(state: GameState, unitId: string, onlyKey?: string): void {
     const unit = state.units[unitId]
     if (!unit?.position) return
+    // Azure Fang: los Objetivos son cajas que se recogen, no se disputan
+    if (state.scenarioRules?.supplyCrates) return
     const myKey = hexKey(unit.position)
     const nearby = new Set([myKey, ...getNeighbors(unit.position).map(hexKey)])
 
     for (const key of nearby) {
+        if (onlyKey && key !== onlyKey) continue
         const obj = state.board[key]?.objectiveToken
         if (!obj) continue
         const counts = unitsAround(state, key)
@@ -58,6 +61,15 @@ export function scoreObjectives(state: GameState): { player1: number; player2: n
         if (!obj?.controlledBy) continue
         gained[obj.controlledBy] += obj.vpValue
         pushLog(state, obj.controlledBy, `Objetivo ${obj.id}: +${obj.vpValue} VP`, 'objective', [key])
+    }
+    // Azure Fang: cada caja de suministros que lleva una unidad vale VP para su jugador
+    const crate = state.scenarioRules?.supplyCrates
+    if (crate) {
+        for (const u of Object.values(state.units)) {
+            if (!u.carrying || !u.position) continue
+            gained[u.playerId] += crate.vp
+            pushLog(state, u.playerId, `${u.name} lleva una caja de suministros: +${crate.vp} VP`, 'objective', [hexKey(u.position)])
+        }
     }
     state.players.player1.vp += gained.player1
     state.players.player2.vp += gained.player2

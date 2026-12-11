@@ -3,8 +3,10 @@
 // copia (cloneState) — así una acción entera se aplica sobre una sola copia.
 import type { GameState, PlayerId, HexCoord, ForcedMoveRequest } from '../types'
 import { hexKey, keyToHex, getNeighbors, gridDistance } from './hexGrid'
-import { advanceToken, getCurrentRound } from './timeline'
-import { otherPlayer, upgradeCount, rwsAt, baseOwnerAt } from './queries'
+import { advanceToken, getCurrentRound, removeToken } from './timeline'
+import { otherPlayer, upgradeCount, rwsAt, baseOwnerAt, isEntrenched } from './queries'
+import { loadUnitCatalog, buildUnit } from './catalog'
+import { unitEndedMovement, dropCrate } from './tokens'
 
 export function cloneState(state: GameState): GameState {
     return structuredClone(state)
@@ -26,6 +28,7 @@ export function defeatUnit(state: GameState, unitId: string): void {
     const scorer = otherPlayer(unit.playerId)
     state.players[scorer].vp += unit.vp
     if (unit.position) {
+        dropCrate(state, unitId)   // Azure Fang: la caja se queda en el hex donde cae
         const key = hexKey(unit.position)
         if (state.board[key]?.occupiedBy === unitId) state.board[key].occupiedBy = null
     }
@@ -34,8 +37,37 @@ export function defeatUnit(state: GameState, unitId: string): void {
     unit.statusEffects = []
     // Sus RWS vuelven a su reserva ("RWS Return")
     for (const r of Object.values(state.rws ?? {})) if (r.ownerUnitId === unitId) r.position = null
-    state.timeline = advanceToken(state.timeline, unitId, 2)
     pushLog(state, scorer, `¡${unit.name} derrotado! (+${unit.vp} VP)`, 'attack')
+    // Reinforcement: "After it is defeated, remove both the unit and its [Timeline] token from the game."
+    if (unit.reinforcement) {
+        unit.removed = true
+        state.timeline = removeToken(state.timeline, unitId)
+        return
+    }
+    // Basic Model: "When this unit is defeated: It takes 1 less [Timeline] penalty."
+    const less = unit.abilities.reduce((n, a) => n + (a.abilityData?.type === 'basic_model' ? a.abilityData.amount ?? 1 : 0), 0)
+    state.timeline = advanceToken(state.timeline, unitId, Math.max(0, 2 - less))
+    // Vengeful Echo (Zeong Head): "After this unit is defeated: It Transforms into Zeong (return Zeong to your Reserve)."
+    const echo = unit.abilities.find(a => a.abilityData?.type === 'transform_after_defeat')?.abilityData
+    if (echo?.into) transformUnit(state, unitId, echo.into)
+}
+
+// Transform: la unidad pasa a ser su otra forma (Zeong ↔ Zeong Head). Conserva su id,
+// su sitio (tablero o Reserva), su ficha del Timeline, Energy, Upgrades y estados;
+// toma el resto de la carta nueva y queda sin daño.
+let unitCatalog: ReturnType<typeof loadUnitCatalog> | null = null
+export function transformUnit(state: GameState, unitId: string, intoCardId: string): void {
+    const unit = state.units[unitId]
+    unitCatalog ??= loadUnitCatalog()
+    const card = unitCatalog.find(c => c.cardId === intoCardId)
+    if (!unit || !card) return
+    const form = buildUnit(card, unit.playerId, 1)
+    const from = unit.name
+    Object.assign(unit, {
+        cardId: form.cardId, name: form.name, shortName: form.shortName, signature: form.signature, traits: form.traits,
+        maxHp: form.maxHp, vp: form.vp, currentHp: form.maxHp, weapons: form.weapons, abilities: form.abilities,
+    })
+    pushLog(state, unit.playerId, `${from} se transforma en ${unit.name}`, 'ability', unit.position ? [hexKey(unit.position)] : [])
 }
 
 // ─── SHIELDS ──────────────────────────────────────────────────────────────────
@@ -67,10 +99,38 @@ export function activeShields(state: GameState, unitId: string): number {
 // ─── DAÑO A UNIDADES ──────────────────────────────────────────────────────────
 // combat=true para daño de ataque (activa Fracture). Devuelve el daño final.
 export interface DamageResult { dealt: number; defeated: boolean }
+export interface DamageOpts {
+    /** Daño de un ataque (activa Fracture) */
+    combat?: boolean
+    /** Unidad que hace el daño (para Judgement of Zeon y "after an enemy unit is dealt non-combat damage") */
+    source?: string
+    /** Justo antes de que la unidad caiga (Last Shooting) */
+    beforeDefeat?: () => void
+}
 
-export function damageUnit(state: GameState, unitId: string, amount: number, opts: { combat?: boolean } = {}): DamageResult {
+// Judgement of Zeon: "Increase the non-combat [Damage] dealt to enemies by this unit and
+// other allied Zeon units within 4 hexes of it by 1." (no se acumula)
+export function noncombatBonus(state: GameState, sourceId: string | undefined, targetId: string): number {
+    const src = sourceId ? state.units[sourceId] : null
+    const target = state.units[targetId]
+    if (!src || !target || src.playerId === target.playerId) return 0
+    let best = 0
+    for (const u of Object.values(state.units)) {
+        if (u.playerId !== src.playerId || !u.position) continue
+        for (const a of u.abilities) {
+            const d = a.abilityData
+            if (a.type !== 'ONG' || d?.type !== 'noncombat_damage_bonus') continue
+            const near = u.id === src.id || (!!src.position && (!d.trait || src.traits.includes(d.trait)) && gridDistance(u.position, src.position) <= (d.range ?? 4))
+            if (near) best = Math.max(best, d.amount ?? 1)
+        }
+    }
+    return best
+}
+
+export function damageUnit(state: GameState, unitId: string, amount: number, opts: DamageOpts = {}): DamageResult {
     const unit = state.units[unitId]
     if (!unit?.position || amount <= 0) return { dealt: 0, defeated: false }
+    if (!opts.combat) amount += noncombatBonus(state, opts.source, unitId)
 
     let dealt = absorbWithShields(state, unitId, amount)
 
@@ -86,13 +146,34 @@ export function damageUnit(state: GameState, unitId: string, amount: number, opt
     if (dealt > 0) {
         state.pendingDamaged ??= []
         if (!state.pendingDamaged.includes(unitId)) state.pendingDamaged.push(unitId)
+        // Colony Suppression: "After an enemy unit is dealt non-combat [Damage]"
+        if (!opts.combat) {
+            state.pendingNoncombat ??= []
+            if (!state.pendingNoncombat.includes(unitId)) state.pendingNoncombat.push(unitId)
+        }
     }
     if (unit.currentHp <= 0 && preventDefeat(state, unitId)) return { dealt, defeated: false }
+    if (unit.currentHp <= 0 && escapeByTransform(state, unitId)) return { dealt, defeated: false }
     if (unit.currentHp <= 0) {
+        opts.beforeDefeat?.()
+        if (!state.units[unitId].position) return { dealt, defeated: true }   // ya cayó (otra vía)
         defeatUnit(state, unitId)
         return { dealt, defeated: true }
     }
     return { dealt, defeated: false }
+}
+
+// Emergency Escape (Zeong, Response con coste de Energy 1): "When this unit would be defeated:
+// Remove all [Damage] from it and it Transforms into Zeong Head instead." Se usa sola si puede pagarla.
+function escapeByTransform(state: GameState, unitId: string): boolean {
+    const unit = state.units[unitId]
+    const ability = unit.abilities.find(a => a.abilityData?.type === 'transform_on_defeat')
+    const into = ability?.abilityData?.into
+    if (!ability || !into || unit.energy < (ability.energyCost ?? 0)) return false
+    unit.energy -= ability.energyCost ?? 0
+    pushLog(state, unit.playerId, `${unit.name} usa "${ability.name}"`, 'ability')
+    transformUnit(state, unitId, into)
+    return true
 }
 
 // Iron-Blooded Tenacity: "When Gundam Barbatos Lupus Rex would be defeated: Set
@@ -143,13 +224,13 @@ export function destroyRws(state: GameState, rwsId: string, byPlayer: PlayerId):
     return true
 }
 
-// Daño "directo" a lo que haya en un hex (habilidades, colisiones).
-export function damageAt(state: GameState, key: string, amount: number, byPlayer: PlayerId): void {
+// Daño "directo" a lo que haya en un hex (habilidades, colisiones). `source` = unidad que lo hace.
+export function damageAt(state: GameState, key: string, amount: number, byPlayer: PlayerId, source?: string): void {
     const hex = state.board[key]
     if (!hex || amount <= 0) return
     const rws = rwsAt(state, key)
     if (rws) destroyRws(state, rws.id, byPlayer)
-    if (hex.occupiedBy) damageUnit(state, hex.occupiedBy, amount)
+    if (hex.occupiedBy) damageUnit(state, hex.occupiedBy, amount, { source })
     else if (hex.garrisonToken) destroyGarrison(state, key, byPlayer)
 }
 
@@ -218,12 +299,19 @@ export function forcedMoveCandidates(state: GameState, sourceKey: string, unitId
     return { candidates, free: candidates.filter(n => isFreeForForcedMove(state, hexKey(n), curHex.elevation)) }
 }
 
+// `pusherId` = unidad que empuja o atrae (hace el daño de colisión; Veteran Swing lo aumenta).
 export function forceMove(
-    state: GameState, sourceKey: string, unitId: string, hexes: number, mode: 'push' | 'pull', byPlayer: PlayerId,
+    state: GameState, sourceKey: string, unitId: string, hexes: number, mode: 'push' | 'pull', byPlayer: PlayerId, pusherId?: string,
 ): void {
+    const target = state.units[unitId]
+    // Entrenched: "can't be moved by enemies" mientras esté en un Objetivo o a su lado
+    if (target && target.playerId !== byPlayer && isEntrenched(state, unitId)) return
     const ctx = forcedCtx
     const planIndex = ctx ? ctx.index++ : -1
     let moved = false
+    if (target?.position && hexes > 0) dropCrate(state, unitId)   // Azure Fang: al ser empujada suelta la caja
+    const act = state.activation
+    const collision = 2 + (pusherId && act?.unitId === pusherId ? act.collisionBonus ?? 0 : 0)
     for (let i = 0; i < hexes; i++) {
         const unit = state.units[unitId]
         if (!unit?.position) return
@@ -262,14 +350,14 @@ export function forceMove(
         const blockedKey = hexKey(to)
         const blocked = state.board[blockedKey]
         if (blocked && baseOwnerAt(state, blockedKey) === null && (blocked.occupiedBy || blocked.garrisonToken || rwsAt(state, blockedKey))) {
-            damageAt(state, blockedKey, 2, byPlayer)
+            damageAt(state, blockedKey, collision, byPlayer, pusherId)
         }
-        if (moved) collectAt(state, unitId)
-        damageUnit(state, unitId, 2)
-        pushLog(state, byPlayer, `${unit.name} colisiona (2 de daño)`, 'attack', [curKey])
+        if (moved) unitEndedMovement(state, unitId, { forced: true })
+        damageUnit(state, unitId, collision, { source: pusherId })
+        pushLog(state, byPlayer, `${unit.name} colisiona (${collision} de daño)`, 'attack', [curKey])
         return
     }
-    if (moved) collectAt(state, unitId)
+    if (moved) unitEndedMovement(state, unitId, { forced: true })
 }
 
 // ─── ROBAR CARTAS ─────────────────────────────────────────────────────────────

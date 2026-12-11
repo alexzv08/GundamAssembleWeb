@@ -215,6 +215,11 @@ export function reorderSlotTokens(
 // ─── HELPERS DE CONSULTA ──────────────────────────────────────────────────────
 
 // ¿En qué round está el token de una unidad?
+// Quita la ficha de una unidad del Timeline (Reinforcement derrotado)
+export function removeToken(timeline: Timeline, unitId: string): Timeline {
+  return { ...timeline, slots: timeline.slots.map(sl => ({ ...sl, tokens: sl.tokens.filter(t => t.unitId !== unitId) })) }
+}
+
 export function getUnitRound(timeline: Timeline, unitId: string): number | null {
     for (const slot of timeline.slots) {
         if (slot.tokens.some(t => t.unitId === unitId)) {

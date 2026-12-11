@@ -162,7 +162,8 @@ function main() {
         const done = countLines()
         const rate = (done - startDone) / ((Date.now() - start) / 1000)
         const eta = rate > 0 ? (total - done) / rate : Infinity
-        const line = `${new Date().toISOString().slice(11, 19)}  ${done}/${total} (${(100 * done / total).toFixed(1)} %) · ${rate.toFixed(1)} partidas/s · quedan ~${Number.isFinite(eta) ? (eta / 60).toFixed(0) : '?'} min`
+        const full = Math.round(done / total * 24)
+        const line = `${new Date().toISOString().slice(11, 19)}  [${'█'.repeat(full)}${'░'.repeat(24 - full)}] ${done}/${total} (${(100 * done / total).toFixed(1)} %) · ${rate.toFixed(1)} partidas/s · quedan ~${Number.isFinite(eta) ? (eta / 60).toFixed(0) : '?'} min`
         console.log(line)
         fs.writeFileSync(path.join(OUT, 'progress.txt'), line + '\n')
     }

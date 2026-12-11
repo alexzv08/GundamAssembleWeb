@@ -7,7 +7,7 @@ import { hexKey, findPath, gridDistance, getNeighbors } from './hexGrid'
 import { advanceToken } from './timeline'
 import {
     moveOptionsFor, checkAttackTarget, checkAttackTargetWith, targetAt, baseOwnerAt, reachableFor,
-    responseAbilityOptions, challengeOptions, canPlayResponseCard, responseMatches,
+    responseAbilityOptions, responseAbilityOptionsFor, challengeOptions, canPlayResponseCard, responseMatches, effectiveWeapon, withinRange,
 } from './queries'
 import { cloneState, pushLog } from './damage'
 import {
@@ -18,6 +18,7 @@ import {
     triggerAfterDash, triggerAfterMove, adjacentEnemyKeys, rescueGarrison, abilityMove, type Choice,
 } from './effects'
 import { contestObjectives } from './victory'
+import { dropCrate, emptyForToken, placeToken } from './tokens'
 import { endActivation } from './activation'
 
 export interface ActionResult {
@@ -92,23 +93,19 @@ export function applyAdvance(state: GameState, unitId: string, to: HexCoord, pla
     return { success: true, newState: s }
 }
 
-// Ventana Response del rival cuando una unidad termina un movimiento:
-// Iron Grip (demo, enemigo adyacente) y Protective Shot (enemigo a 3 hexes).
+// Ventana Response del rival cuando una unidad termina un movimiento ("After an enemy
+// ends its movement…"): cartas (Protective Shot, Cowardly Reflex, Zaku Ambush Tactics,
+// Iron Grip de la demo) y habilidades (Reactive Fire). La lógica de qué se puede usar
+// está en queries.ts (canPlayResponseCard / responseAbilityOptionsFor).
 export function openAdvanceResponseWindow(s: GameState, unitId: string, playerId: PlayerId): void {
     const opponent: PlayerId = playerId === 'player1' ? 'player2' : 'player1'
-    const pos = s.units[unitId].position
-    if (!pos || s.pendingResponse) return
-    const candidate: GameState = { ...s, pendingResponse: { trigger: 'after_enemy_advance', forPlayerId: opponent, movedUnitId: unitId } }
-    const adjacentToOpponent = getNeighbors(pos).some(n => {
-        const occ = s.board[hexKey(n)]?.occupiedBy
-        return occ && s.units[occ]?.playerId === opponent
-    })
-    const playable = s.players[opponent].tactics.hand.some(c => {
-        if (c.type !== 'response' || c.effectData?.trigger !== 'after_enemy_advance') return false
-        if (c.effectData.type === 'protective_shot') return canPlayResponseCard(candidate, opponent, c)
-        return adjacentToOpponent
-    })
-    if (playable) s.pendingResponse = candidate.pendingResponse
+    s.pendingEnemyMove = null
+    if (!s.units[unitId]?.position || s.pendingResponse || s.pendingAttack) return
+    const window = { trigger: 'after_enemy_advance' as const, forPlayerId: opponent, movedUnitId: unitId }
+    const candidate: GameState = { ...s, pendingResponse: window }
+    const playable = s.players[opponent].tactics.hand.some(c => canPlayResponseCard(candidate, opponent, c)) ||
+        responseAbilityOptionsFor(s, opponent, window).length > 0
+    if (playable) s.pendingResponse = window
 }
 
 export function applyDash(state: GameState, unitId: string, to: HexCoord, playerId: PlayerId): ActionResult {
@@ -127,6 +124,7 @@ export function applyDash(state: GameState, unitId: string, to: HexCoord, player
     const unit = s.units[unitId]
     const path = findPath(unit.position!, to, s.board, moveOptionsFor(s, unitId, { kind: 'dash' }))
     if (!path) return fail('Dash no válido o fuera de alcance')
+    dropCrate(s, unitId)   // Azure Fang: al hacer Dash suelta la caja donde estaba
     if (!free) s.timeline = advanceToken(s.timeline, unitId, 2)
     moveAlongPath(s, unitId, to, free ? 'hizo un Dash adicional' : 'hizo Dash', playerId)
     triggerAfterDash(s, unitId)
@@ -176,49 +174,106 @@ export function applyRescue(state: GameState, unitId: string, garrisonId: string
 
 // ─── ATTACK ───────────────────────────────────────────────────────────────────
 
+export interface AttackExtras {
+    /** Arm Mega Particle Cannon: Energy que gasta antes de tirar por [Strength +2] cada una */
+    spendEnergy?: number
+    /** Saturated Fire (Oggo): enemigos adicionales del ataque */
+    extraTargetIds?: string[]
+}
+
+// Ataque adicional concedido por una carta que puede usar esta unidad con esta arma contra ese objetivo
+function extraAttackIndex(state: GameState, unitId: string, weaponTl: number, weaponName: string, targetKey: string): number {
+    const targetId = state.board[targetKey]?.occupiedBy
+    return (state.activation?.extraAttacks ?? []).findIndex(x => x.unitId === unitId &&
+        (!x.weapon || x.weapon === weaponName) && (x.maxWeaponTl === undefined || weaponTl <= x.maxWeaponTl) &&
+        (!x.targetId || x.targetId === targetId))
+}
+
+// Otra unidad aliada ataca durante esta activación (Three Man Team, Three-Pronged Assault)
+function validateExtraTurn(state: GameState, unitId: string, playerId: PlayerId): string | null {
+    if (state.phase !== 'phase1' && state.phase !== 'phase2') return 'La partida no está en juego'
+    if (state.pendingResponse) return 'Esperando la respuesta del rival'
+    if (state.activePlayerId !== playerId) return 'No es tu turno'
+    const unit = state.units[unitId]
+    if (!unit || unit.playerId !== playerId) return 'Esta unidad no es tuya'
+    if (!state.activation?.extraAttacks?.some(x => x.unitId === unitId)) return 'No es el turno de esta unidad'
+    return null
+}
+
 function attackAt(
-    state: GameState, unitId: string, weaponIndex: number, targetKey: string, playerId: PlayerId, rng: Rng, aim?: AreaAim,
+    state: GameState, unitId: string, weaponIndex: number, targetKey: string, playerId: PlayerId, rng: Rng, aim?: AreaAim, extras: AttackExtras = {},
 ): ActionResult {
-    const err = validateTurn(state, unitId, playerId) ?? requireOnBoard(state, unitId)
+    const isActive = state.activeUnitId === unitId
+    const err = (isActive ? validateTurn(state, unitId, playerId) : validateExtraTurn(state, unitId, playerId)) ?? requireOnBoard(state, unitId)
     if (err) return fail(err)
     const unit = state.units[unitId]
-    const weapon = unit.weapons[weaponIndex]
-    if (!weapon) return fail('Arma no encontrada')
+    const base = unit.weapons[weaponIndex]
+    if (!base) return fail('Arma no encontrada')
+    const extraIdx = extraAttackIndex(state, unitId, base.tlCost, base.name, targetKey)
+    if (!isActive && extraIdx === -1) return fail('Ese ataque adicional no se puede hacer con esta arma o contra ese objetivo')
+    const weapon = effectiveWeapon(state, unitId, base)
     if (weapon.energyCost && unit.energy < weapon.energyCost) return fail('No hay suficiente Energy')
 
     const check = checkAttackTargetWith(state, unitId, weapon, targetKey, aim)
     if (!check.ok) return fail(check.reason!)
 
+    // Arm Mega Particle Cannon: "Once per attack, this unit may spend up to [Energy 1] to gain [Strength +2]"
+    const spend = extras.spendEnergy ?? 0
+    const boost = weapon.effectData?.type === 'energy_for_strength' ? weapon.effectData : null
+    if (spend && (!boost || !Number.isInteger(spend) || spend < 0 || spend > (boost.max ?? 1))) return fail('Esa arma no permite gastar esa Energy')
+    if (spend > unit.energy) return fail('No hay suficiente Energy')
+    // Saturated Fire: enemigos adicionales a [Range 3] de la unidad
+    const extraKeys: string[] = []
+    const extra = state.activation?.extraTargets?.[base.name]
+    for (const id of extras.extraTargetIds ?? []) {
+        const t = state.units[id]
+        if (!extra || extraKeys.length >= extra.count) return fail('Esta arma no puede atacar a más enemigos')
+        if (!t?.position || t.playerId === playerId) return fail('Objetivo adicional no válido')
+        const key = hexKey(t.position)
+        if (key === targetKey || extraKeys.includes(key)) return fail('Elige enemigos distintos')
+        if (!withinRange(state, playerId, unit.position!, t.position, extra.range)) return fail(`El objetivo adicional debe estar a [Range ${extra.range}]`)
+        extraKeys.push(key)
+    }
+
     const s = cloneState(state)
     const act = s.activation!
-    const freeIdx = act.freeAttacks.indexOf(weaponIndex)
+    const freeIdx = isActive ? act.freeAttacks.indexOf(weaponIndex) : -1
     if (freeIdx !== -1) act.freeAttacks.splice(freeIdx, 1)
-    else {
+    else if (extraIdx !== -1 && (!isActive || act.extraAttacks![extraIdx].weapon || s.hasUsedPrimaryAction)) {
+        // Ataque adicional de una carta: paga su propio TL y no gasta la acción primaria
+        const [x] = act.extraAttacks!.splice(extraIdx, 1)
+        s.timeline = advanceToken(s.timeline, unitId, x.tl)
+        pushLog(s, playerId, `${unit.name} hace un ataque adicional (${x.source})`, 'attack')
+    } else {
         const e = takePrimary(s)
         if (e) return fail(e)
-        s.timeline = advanceToken(s.timeline, unitId, weapon.tlCost)   // el TL se paga al declarar
+        // el TL se paga al declarar; Hyperspeed lo rebaja (mín. 1)
+        const discount = act.tlDiscount?.[base.name] ?? 0
+        s.timeline = advanceToken(s.timeline, unitId, discount ? Math.max(1, weapon.tlCost - discount) : weapon.tlCost)
     }
     if (weapon.energyCost) s.units[unitId].energy -= weapon.energyCost
+    if (spend) s.units[unitId].energy -= spend
+    if (isActive) act.nextAttackIgnoreLos = false
 
     const target = targetAt(s, targetKey, playerId)!
-    act.attacksMade.push(weaponIndex)
+    if (isActive) act.attacksMade.push(weaponIndex)
     s.actionLog.push(target.kind === 'unit'
         ? { type: 'ATTACK', unitId, weaponIndex, targetId: target.id }
         : target.kind === 'rws'
             ? { type: 'ATTACK_RWS', unitId, weaponIndex, rwsId: target.id }
             : { type: 'ATTACK_GARRISON', unitId, weaponIndex, garrisonId: target.id })
-    startAttack(s, unitId, weapon, targetKey, rng, { aim })
+    startAttack(s, unitId, weapon, targetKey, rng, { aim, bonusStrength: spend * (boost?.amount ?? 2), extraKeys })
     return { success: true, newState: s }
 }
 
 export function applyAttack(
-    state: GameState, unitId: string, weaponIndex: number, targetId: string, playerId: PlayerId, rng: Rng = rollD10, aim?: AreaAim,
+    state: GameState, unitId: string, weaponIndex: number, targetId: string, playerId: PlayerId, rng: Rng = rollD10, aim?: AreaAim, extras: AttackExtras = {},
 ): ActionResult {
     const target = state.units[targetId]
     if (!target) return fail('Objetivo no encontrado')
     if (!target.position) return fail('El objetivo está en la Reserva')
     if (target.playerId === playerId) return fail('No puedes atacar unidades aliadas')
-    return attackAt(state, unitId, weaponIndex, hexKey(target.position), playerId, rng, aim)
+    return attackAt(state, unitId, weaponIndex, hexKey(target.position), playerId, rng, aim, extras)
 }
 
 export function applyAttackRws(
@@ -325,6 +380,44 @@ export function applyPlayCard(
     return { success: true, newState: s }
 }
 
+// ─── DELUXE SET 01: CAJAS Y FUSION CHARGES ───────────────────────────────────
+
+// Azure Fang: "Units may drop supply crates at any time." (la unidad activa, en su activación)
+export function applyDropCrate(state: GameState, unitId: string, playerId: PlayerId): ActionResult {
+    const err = validateTurn(state, unitId, playerId) ?? requireOnBoard(state, unitId)
+    if (err) return fail(err)
+    if (!state.units[unitId].carrying) return fail('Esta unidad no lleva ninguna caja')
+    const s = cloneState(state)
+    dropCrate(s, unitId)
+    s.actionLog.push({ type: 'DROP_CRATE', unitId })
+    return { success: true, newState: s }
+}
+
+// Operation Gravedigger: una unidad con Fusion Charges gana "[Command] Place up to 2 Fusion
+// Charges on empty hexes within [Range 3]." Command: una vez por activación, sin acción primaria.
+export const PLACE_CHARGES_COMMAND = -1
+export function applyPlaceCharges(state: GameState, unitId: string, hexes: HexCoord[], playerId: PlayerId): ActionResult {
+    const err = validateTurn(state, unitId, playerId) ?? requireOnBoard(state, unitId)
+    if (err) return fail(err)
+    const unit = state.units[unitId]
+    const left = unit.supply?.fusion_charge ?? 0
+    if (state.activation!.usedCommands.includes(PLACE_CHARGES_COMMAND)) return fail('Ya colocaste Fusion Charges en esta activación')
+    const keys = [...new Set((Array.isArray(hexes) ? hexes : []).map(hexKey))]
+    if (keys.length === 0 || keys.length > 2) return fail('Elige 1 o 2 hexes')
+    if (keys.length > left) return fail('No le quedan Fusion Charges')
+    for (const k of keys) {
+        if (!state.board[k] || !emptyForToken(state, k)) return fail(`El hex ${k} no está vacío`)
+        if (!withinRange(state, playerId, unit.position!, state.board[k].coord, 3)) return fail(`El hex ${k} está fuera de alcance o sin línea de visión`)
+    }
+    const s = cloneState(state)
+    for (const k of keys) placeToken(s, 'fusion_charge', playerId, unitId, s.board[k].coord)
+    s.units[unitId].supply = { ...s.units[unitId].supply, fusion_charge: left - keys.length }
+    s.activation!.usedCommands.push(PLACE_CHARGES_COMMAND)
+    s.actionLog.push({ type: 'PLACE_CHARGES', unitId, hexes })
+    pushLog(s, playerId, `${unit.name} coloca ${keys.length} Fusion Charge${keys.length > 1 ? 's' : ''}`, 'ability', keys)
+    return { success: true, newState: s }
+}
+
 // ─── FIN DE ACTIVACIÓN ────────────────────────────────────────────────────────
 
 export function applyEndActivation(state: GameState, unitId: string, playerId: PlayerId): ActionResult {
@@ -349,7 +442,7 @@ export function applyEndActivation(state: GameState, unitId: string, playerId: P
 
 // ─── RESPONSE ─────────────────────────────────────────────────────────────────
 
-export function applyPlayResponse(state: GameState, cardId: string, playerId: PlayerId, rng: Rng = rollD10): ActionResult {
+export function applyPlayResponse(state: GameState, cardId: string, playerId: PlayerId, rng: Rng = rollD10, targetId?: string): ActionResult {
     const pending = state.pendingResponse
     if (!pending || pending.forPlayerId !== playerId) return fail('No hay ventana de respuesta para ti')
     const card = state.players[playerId].tactics.hand.find(c => c.id === cardId)
@@ -361,10 +454,10 @@ export function applyPlayResponse(state: GameState, cardId: string, playerId: Pl
     const s = cloneState(state)
     if (pending.trigger !== 'after_damage' && isAttackResponse(card.effectData, s)) {
         if (!canPlayAttackResponse(s, playerId, card, pending.trigger)) return fail('No cumples las condiciones de esta carta')
-        const err = applyAttackResponse(s, playerId, card, rng)
+        const err = applyAttackResponse(s, playerId, card, rng, targetId)
         if (err) return fail(err)
     } else {
-        const res = applyResponseCardEffect(s, playerId, card.effectData, pending, rng)
+        const res = applyResponseCardEffect(s, playerId, card.effectData, pending, rng, { card, targetId })
         if (!res.success) return fail(res.error!)
     }
     const tactics = s.players[playerId].tactics
@@ -464,7 +557,7 @@ export function applyAction(state: GameState, action: GameAction, playerId: Play
     }
     switch (action.type) {
         case 'ADVANCE': return applyAdvance(state, action.unitId, action.to, playerId)
-        case 'ATTACK': return applyAttack(state, action.unitId, action.weaponIndex, action.targetId, playerId, rng, action.aim)
+        case 'ATTACK': return applyAttack(state, action.unitId, action.weaponIndex, action.targetId, playerId, rng, action.aim, action)
         case 'ATTACK_GARRISON': return applyAttackGarrison(state, action.unitId, action.weaponIndex, action.garrisonId, playerId, rng)
         case 'ATTACK_RWS': return applyAttackRws(state, action.unitId, action.weaponIndex, action.rwsId, playerId, rng)
         case 'DASH': return applyDash(state, action.unitId, action.to, playerId)
@@ -475,9 +568,11 @@ export function applyAction(state: GameState, action: GameAction, playerId: Play
         case 'SET_AUTO_RESPONSES': return applySetAutoResponses(state, action.unitId, action.enabled, playerId)
         case 'USE_RESPONSE_ABILITY': return applyUseResponseAbility(state, action.unitId, action.abilityIndex, playerId, rng, { targetId: action.targetId, choice: action.choice })
         case 'END_ACTIVATION': return applyEndActivation(state, action.unitId, playerId)
-        case 'PLAY_RESPONSE': return applyPlayResponse(state, action.cardId, playerId, rng)
+        case 'PLAY_RESPONSE': return applyPlayResponse(state, action.cardId, playerId, rng, action.targetId)
         case 'PASS_RESPONSE': return applyPassResponse(state, playerId, rng)
         case 'FOLLOW_UP': return applyFollowUp(state, action.to, action.targetId, playerId, rng)
+        case 'DROP_CRATE': return applyDropCrate(state, action.unitId, playerId)
+        case 'PLACE_CHARGES': return applyPlaceCharges(state, action.unitId, action.hexes, playerId)
         default: return fail('Acción desconocida')
     }
 }

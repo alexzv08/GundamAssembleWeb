@@ -26,7 +26,9 @@ Fuentes oficiales (copia de texto en `docs/oficial/`, descargada el 10/12/2026: 
 - ✅ **Iniciativa**: empieza quien tenga el TL inicial más bajo; si empatan, tirada de dado
 - ✅ **Tamaño de escuadra por escenario** (3 o 5): se elige al crear la sala junto con el mapa
 - ⚠️ **Habilidades de Setup**: motor preparado (`applySetupAbilities` al empezar, efectos `setup_upgrade`, `setup_energy` y `setup_timeline`); ninguna unidad publicada tiene aún una
-- ⚠️ **Carriers**: tipo reservado (`Unit.carrier`); sin unidades publicadas
+- ⚠️ **Carriers** (White Base y Musai, DX01): datos cargados, pero no se pueden elegir (`squadRestriction`) porque ningún escenario del juego usa Carriers. Falta: unidad de 3 hexes, despliegue desde el Carrier, movimiento por secciones, LoS desde la proa, Carrier inutilizado
+- ✅ **No elegibles en la escuadra**: Carriers, Reinforcement (Ball / Oggo, entran con su carta) y Zeong Head (forma de Zeong)
+- ✅ **Cartas de un escenario concreto** (Amuro's Guidance: Evacuation Launches; N Field Defense: Vantage Point): no se pueden incluir en el mazo (`scenario`)
 - ✅ **Mover fichas hacia atrás en la Timeline** (`retreatToken`), listo para los efectos que lo pidan
 
 ## 2. Timeline
@@ -115,6 +117,18 @@ Fuentes oficiales (copia de texto en `docs/oficial/`, descargada el 10/12/2026: 
 - ✅ Iron-Blooded Tenacity completa: evita la derrota (queda a 1 HP) y luego mueve hasta 2 y ataca con Rex Claws a Timeline 0 (`pendingFollowUp`, acción `FOLLOW_UP`)
 - Se conservan 17 cartas de la demo (marcadas como `demo`), ocultas por defecto en la selección de mazo
 
+### Deluxe Set 01 (13 unidades, 2 Reinforcement, 36 cartas)
+- ✅ **Unidades**: Gundam, Guncannon, Guntank, GM, Ball, Zaku I, Rick Dom, Zeong / Zeong Head, Zaku Minelayer y Oggo con todas sus armas y habilidades (números leídos de las cartas oficiales; tests en `units.test.ts`)
+- ✅ **Transform**: Emergency Escape (Zeong, 1 Energy) evita la derrota y la convierte en Zeong Head sin daño; Vengeful Echo devuelve a Zeong a la Reserva al caer Zeong Head (el rival gana 9 VP)
+- ✅ **Reinforcements**: Ball / Oggo Reinforcements añaden la unidad a la Reserva con su ficha al final de la ronda siguiente; al caer sale de la partida con su ficha
+- ✅ **Space Mines** (Mine Cluster, Mine Pack Thrusters, Minefield Cascade) y **Fusion Charges** (Gravedigger): fichas en el tablero (`GameState.tokens`, `tokens.ts`) que detonan cuando un enemigo acaba un movimiento en su hex o al lado (también tras un Push/Pull)
+- ✅ **Daño que no es de combate**: Judgement of Zeon (+1, sin acumular) y Colony Suppression (ventana `after_noncombat_damage`); todo daño sabe qué unidad lo hace (`DamageOpts.source`)
+- ✅ **"After an enemy ends its movement…"**: Reactive Fire, Cowardly Reflex y Zaku Ambush Tactics, también tras movimientos de habilidades
+- ✅ **Ataques adicionales de otras unidades**: Three Man Team (TL 2 a [Timeline 1]), Three-Pronged Assault (se acercan 2 y pueden atacar), Dig In (Bop Missile a [Timeline 1]) (`activation.extraAttacks`)
+- ✅ Basic Model, Entrenched (no la mueven los enemigos), Fueled, Guard, Tri-Star Assault, Artillery Support, Saturated Fire (objetivo adicional), Long Range Assault, Arm Mega Particle Cannon (gastar Energy), Newtype Reflexes (2 dados), Last Shooting (se juega sola), Veteran Swing (colisión +1), Defensive Matrix, Formation Defense, Zeon Fortification, Hyperspeed, Through the Debris…
+- ⚠️ **Partes de escenario** de N Field Assault (Vantage Point), Casval's Vengeance y Kycilia's Final Stand (Kycilia's Command Post): se juega el resto de la carta
+- ⚠️ Space Mines y Fusion Charges no se pueden colocar ni quitar desde el sandbox
+
 ### Pendiente tras la auditoría de diciembre de 2026
 - ⚠️ Fracture se comprueba con el daño que queda tras los Shields (el reglamento no aclara el orden)
 
@@ -122,7 +136,7 @@ Fuentes oficiales (copia de texto en `docs/oficial/`, descargada el 10/12/2026: 
 
 - ✅ Q1 movimiento no fraccionable · Q3 LoS entre dos hexes, elección por punto · Q4/Q24 derrota en mitad de la activación o del ataque · Q6 no terminar donde empezó · **Q7 Push/Pull a elegir, también de 0 hexes** · Q9 Command una vez · Q10 caer sin daño · Q13 dados extra · Q14 · **Q16 empujar contra el borde no hace daño** · Q18 las áreas no dañan aliados · Q19 · Q20 Push/Pull ignoran penalizaciones · Q29 Engagement · Q34 colisión con aliados al atraer · Q37 colisión no es daño de ataque · Q38 · Q39 · **Q43/Q44 Newtype Destroyer también bloquea las Response tras el daño** · Q87 hex vacío · Q100 Move afectado por terreno · Q110 RWS
 - ❌ Q2/Q22/Q28 efectos que hacen retroceder fichas en el Timeline (ninguna carta actual)
-- Las preguntas sobre unidades y productos aún no publicados en la lista de unidades (Zeong, Strike, Buster, Deathscythe, Heavyarms, Carriers…) no aplican todavía
+- ⚠️ Las preguntas sobre el Deluxe Set 01 (Zeong, Carriers…) están por revisar contra la implementación nueva; las de unidades aún no publicadas (Strike, Buster, Deathscythe, Heavyarms…) no aplican
 
 ## 7. Objetivos y victoria
 
@@ -134,7 +148,9 @@ Fuentes oficiales (copia de texto en `docs/oficial/`, descargada el 10/12/2026: 
 
 ## 8. Datos
 
-- ✅ Las 15 unidades oficiales (ST01, EX01, EX02, PA01) con HP, VP, TL, rasgos, firma y textos oficiales
+- ✅ Las 28 unidades oficiales (ST01, EX01, EX02, PA01, DX01) y los 2 Reinforcement con HP, VP, TL, rasgos, firma y textos oficiales (test contra `docs/oficial`)
+- ✅ **Escenarios**: Sleeping Leviathan, Azure Fang (cajas de suministros: se recogen, se sueltan con `DROP_CRATE`, al hacer Dash, al ser empujadas o al caer; 5 VP por caja al final de cada fase), Operation Lockdown (9 Impassable, Objetivo central de 8 VP) y Operation Gravedigger (Minovsky Particles, 6 Impassable, 2 Puntos de Interacción que dan 2 Fusion Charges y la acción `PLACE_CHARGES`). Transcritos del PDF oficial con una rejilla superpuesta
+- ⚠️ Gravedigger: los hexes azules del plano se han tomado como elevación 2 (el plano no lo indica); revisar con el editor de mapas
 - ✅ **Coste de TL, alcance, Strength, tipo de habilidad y coste de Energy** de las 15 unidades comprobados con las cartas oficiales impresas (test `Datos de unidades contra las cartas oficiales`). Corregidos: el Guncannon no tiene Challenge y el Quadruple Bop Missile del Guntank es TL 3 / Strength 5
 - ✅ Habilidades Response con coste de Energy (Toss Away, Blitzing Slash, Coordinated Payload, Stunning Shot…): las decide el jugador en su ventana; el bot las usa salvo que se desactiven para esa unidad (`SET_AUTO_RESPONSES`)
 - ✅ Se conservan las 6 unidades de la demo (DM01), ocultas por defecto en la selección de escuadra ("Mostrar la demo")
@@ -144,6 +160,10 @@ Fuentes oficiales (copia de texto en `docs/oficial/`, descargada el 10/12/2026: 
 - ✅ Salas privadas y emparejamiento; reconexión 5 min **solo para el mismo usuario autenticado**
 - ✅ **Partida contra la máquina** con tres niveles (`bot.ts`): fácil (al azar), normal y difícil (puntúan ataques con la previsión de daño y probabilidad de derrota, y casillas por Objetivos, alcance y peligro; difícil mira además el ataque que tendría tras moverse). En 120 partidas: normal gana a fácil 93–27, difícil a fácil 104–16 y a normal entre 61–59 y 78–42 según el bando
 - ✅ **Bot experto** (`planner.ts`): planifica la activación completa (atacar y moverse, moverse y atacar, rescatar, Dash + Advance, Energize) y la puntúa en VP: daño con fuego concentrado, derribos, Garrisons, mayoría en Objetivos, peligro real de los enemigos que activan antes (movimiento, alcance y línea de visión), no agruparse ante armas de área y Timeline gastado. Gana al difícil el 73,5 % de 400 partidas (`npm run duelo`)
+- ✅ **Táctico** (`tactician.ts`, niveles difícil y experto, fase 5): decide Commands, cartas Command, Response (habilidades y cartas), Push/Pull, movimientos pendientes, ataques adicionales de otras unidades y Fusion Charges simulando cada opción con el motor real y varias tiradas; valora el estado (VP, daño según el valor de cada unidad, estados, Upgrades, Energy, Objetivos y cajas según las fases que quedan, Timeline, cartas) y lo que mejora el resto de la activación. Respeta las Response desactivadas por el jugador. El consejero sugiere también el Command o la carta rentable. **El experto con el táctico gana al experto sin él el 68,8 % de 160 partidas** (61,6 VP de media contra 49, mismas escuadras predefinidas en cada bando)
+- ✅ **Upgrades según quién los lleva** (`upgradeValue.ts`): el táctico mide con las reglas de ataque del motor cuánto le sirve a cada unidad cada Upgrade (Speed al Delta Plus, cualquiera al Unicorn, Shields al Torohachi, umbrales de 2 Upgrades…). **Material Transfer**: prueba todos los repartos y el planificador acerca al Torohachi al aliado que más los aprovecha. **Federation Advance** y Federation Icon: mueven a los aliados solo si mejoran de posición sin exponerse. Duelo contra el experto anterior: 56,9 % ± 7,7 en 160 partidas con escuadras que llevan esas unidades o cartas; 53,8 % con todas las escuadras
+- ✅ **Planificador con contexto de escenario**: cajas de Azure Fang (recogerlas, no soltarlas con Dash), Space Mines y Fusion Charges enemigas, Puntos de Interacción
+- ✅ **Escuadras predefinidas** (`data/squads`, 94 de la comunidad ALPHASIDE): las usan el bot de la máquina, el self-play (`--random` para escuadras al azar) y los duelos
 - ✅ **Consejero** en las partidas contra la máquina: las 3 mejores jugadas para la unidad activa, con de dónde sale su valor y las casillas marcadas en el tablero (`SUGGEST_PLAYS`, `AdvisorPanel`)
 - ⚠️ **Modo mesa** (desactivado en producción: `MESA_ENABLED` / `VITE_MESA_ENABLED`): partida real apuntada en la app con los dados de la mesa (`pendingDice` / `SUBMIT_DICE`), mazo del rival oculto, Deshacer, "Nadie responde" y consejero para los dos bandos
 - ✅ Modo mesa: dices qué cartas robas (mano inicial, Fase 2 y efectos) con `MESA_DRAW`

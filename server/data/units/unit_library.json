@@ -1122,6 +1122,1018 @@
       "statsSource": "https://gundamassemble.wiki.gg/wiki/Guntank_(Battlefield_Bombarder)"
     },
     {
+      "cardId": "DX01-U01",
+      "set": "Deluxe Set 01",
+      "name": "Gundam",
+      "shortName": "Gundam",
+      "model": "RX-78-2",
+      "signature": "Committed to the End",
+      "traits": [
+        "Amuro Ray",
+        "Earth Federation"
+      ],
+      "hp": 12,
+      "vp": 8,
+      "tl": 4,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "Beam Rifle",
+          "effect": "",
+          "crit": "[After Combat Damage] [Fracture] the target.",
+          "tlCost": 2,
+          "range": 3,
+          "strength": 4,
+          "critData": {
+            "trigger": "after_combat_damage",
+            "type": "fracture"
+          }
+        },
+        {
+          "name": "Hyper Bazooka",
+          "effect": "[Strength +3] while targeting enemies worth 9 or more VP.",
+          "crit": "[Damage +1] for each [Crit] rolled (max. +4).",
+          "tlCost": 4,
+          "range": 4,
+          "strength": 7,
+          "effectData": {
+            "trigger": "always",
+            "type": "strength_vs_vp",
+            "amount": 3,
+            "threshold": 9
+          },
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "damage_per_crit",
+            "max": 4
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Newtype Reflexes",
+          "effect": "[After Attack Roll] If this unit is attacking, it sets 2 of those dice to [Crit].",
+          "type": "RSP",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "set_crits",
+            "amount": 2
+          }
+        },
+        {
+          "name": "Federation Icon",
+          "effect": "Another allied Earth Federation unit within 4 hexes Moves 2.",
+          "type": "CMD",
+          "abilityData": {
+            "type": "move_ally",
+            "amount": 2,
+            "range": 4,
+            "trait": "Earth Federation"
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U02",
+      "set": "Deluxe Set 01",
+      "name": "Guncannon",
+      "shortName": "Guncannon",
+      "model": "RX-77-2",
+      "signature": "Bastion of Fire",
+      "traits": [
+        "Kai Shiden",
+        "Earth Federation"
+      ],
+      "hp": 14,
+      "vp": 8,
+      "tl": 2,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "240mm Low-Recoil Cannon",
+          "effect": "",
+          "crit": "[Disarm] the target.",
+          "tlCost": 2,
+          "range": 3,
+          "strength": 3,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "disarm"
+          }
+        },
+        {
+          "name": "Beam Rifle",
+          "effect": "[After Attack Roll] Push 2 the target.",
+          "crit": "Gain [Energy 1].",
+          "tlCost": 3,
+          "range": 3,
+          "strength": 4,
+          "effectData": {
+            "trigger": "after_attack_roll",
+            "type": "push",
+            "amount": 2
+          },
+          "critData": {
+            "trigger": "after_combat_damage",
+            "type": "gain_upgrade",
+            "upgradeType": "energy",
+            "amount": 1
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Cowardly Shot",
+          "effect": "[After Combat Damage] If this unit attacked, [Slow] the target.",
+          "type": "RSP",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "slow_on_attack"
+          }
+        },
+        {
+          "name": "Reactive Fire",
+          "effect": "After an enemy ends its movement adjacent to this unit: Deal [Damage 2] to that enemy.",
+          "type": "RSP",
+          "abilityData": {
+            "type": "damage_enemy_moved_adjacent",
+            "amount": 2
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U03",
+      "set": "Deluxe Set 01",
+      "name": "Guntank",
+      "shortName": "Guntank",
+      "model": "RX-75",
+      "signature": "Long-Range Support",
+      "traits": [
+        "Hayato Kobayashi",
+        "Earth Federation"
+      ],
+      "hp": 11,
+      "vp": 7,
+      "tl": 3,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "Quadruple Bop Missile",
+          "effect": "",
+          "crit": "[Damage +1].",
+          "tlCost": 2,
+          "range": 3,
+          "strength": 3,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "bonus_damage",
+            "amount": 1
+          },
+          "area": "pattern",
+          "areaCells": [[1, 1], [2, 1], [1, 2], [0, 2], [0, 1], [1, 0], [2, 0]]
+        },
+        {
+          "name": "120mm Low-Recoil Cannons",
+          "effect": "",
+          "crit": "[Disarm] the target.",
+          "tlCost": 4,
+          "range": 4,
+          "strength": 7,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "disarm"
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Long Range Assault",
+          "effect": "Low-Recoil Cannons gains [Range +3] and ignores Line of Sight this activation.",
+          "type": "CMD",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "weapon_buff",
+            "weapon": "120mm Low-Recoil Cannons",
+            "range": 3,
+            "ignoreLos": true
+          }
+        },
+        {
+          "name": "Entrenched",
+          "effect": "While this unit is on or adjacent to an Objective, it gains [Strength +2] and can't be moved by enemies.",
+          "type": "ONG",
+          "abilityData": {
+            "type": "entrenched",
+            "strength": 2
+          }
+        },
+        {
+          "name": "Fueled",
+          "effect": "After this unit deploys: It gains [Energy 1].",
+          "type": "RSP",
+          "abilityData": {
+            "type": "gain_after_deploy",
+            "upgradeType": "energy",
+            "amount": 1
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U04",
+      "set": "Deluxe Set 01",
+      "name": "GM",
+      "shortName": "GM",
+      "model": "RGM-79",
+      "signature": "Federation Backbone",
+      "traits": [
+        "Earth Federation",
+        "Mass Produced"
+      ],
+      "hp": 10,
+      "vp": 6,
+      "tl": 1,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "Beam Spray Gun",
+          "effect": "[Accuracy +1].",
+          "crit": "Push 1 the target.",
+          "tlCost": 2,
+          "range": 3,
+          "strength": 2,
+          "effectData": {
+            "trigger": "always",
+            "type": "accuracy_bonus",
+            "amount": 1
+          },
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "push",
+            "amount": 1
+          }
+        },
+        {
+          "name": "Beam Saber",
+          "effect": "",
+          "crit": "Destroy 1 Upgrade on the target.",
+          "tlCost": 3,
+          "range": 1,
+          "strength": 6,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "destroy_upgrade",
+            "amount": 1
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Guard",
+          "effect": "[After Attack Roll] If this unit used Challenge this attack, it gains 1 [Shield] Upgrade.",
+          "type": "RSP",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "guard",
+            "upgradeType": "shield",
+            "amount": 1
+          }
+        },
+        {
+          "name": "Basic Model",
+          "effect": "When this unit is defeated: It takes 1 less [Timeline] penalty.",
+          "type": "RSP",
+          "abilityData": {
+            "type": "basic_model",
+            "amount": 1
+          }
+        },
+        {
+          "name": "Challenge",
+          "effect": "[Before Attack Roll] If this unit is not defending, swap it with a defending ally within [Range 2]. This unit becomes the defender.",
+          "type": "RSP",
+          "abilityData": {
+            "type": "challenge",
+            "range": 2
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U05",
+      "set": "Deluxe Set 01",
+      "name": "Ball",
+      "shortName": "Ball",
+      "model": "RB-79",
+      "signature": "Tactical Pod",
+      "traits": [
+        "Earth Federation",
+        "Mass Produced"
+      ],
+      "hp": 10,
+      "vp": 5,
+      "tl": 2,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "180mm Cannon",
+          "effect": "",
+          "crit": "Gain [Energy 1].",
+          "tlCost": 2,
+          "range": 3,
+          "strength": 3,
+          "critData": {
+            "trigger": "after_combat_damage",
+            "type": "gain_upgrade",
+            "upgradeType": "energy",
+            "amount": 1
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Emergency Repairs",
+          "effect": "Another allied unit within [Range 3] Repairs [Damage 1] for each Garrison you've Rescued.",
+          "type": "CMD",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "repair_ally_per_rescue",
+            "amount": 1,
+            "range": 3
+          }
+        },
+        {
+          "name": "Attitude Control Vernier",
+          "effect": "After this unit Rescues a Garrison: Move 2.",
+          "type": "RSP",
+          "abilityData": {
+            "type": "move_after_rescue",
+            "amount": 2
+          }
+        },
+        {
+          "name": "Hover",
+          "effect": "This unit ignores terrain movement penalties.",
+          "type": "ONG",
+          "abilityData": {
+            "type": "hover"
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U06",
+      "set": "Deluxe Set 01",
+      "name": "White Base",
+      "shortName": "White Base",
+      "model": "SCV-70",
+      "signature": "Trojan Horse",
+      "traits": [
+        "Bright Noa",
+        "Earth Federation",
+        "Carrier"
+      ],
+      "hp": 30,
+      "vp": 15,
+      "tl": 5,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "2-Barrel Main Guns",
+          "effect": "",
+          "crit": "[Damage +1] for each [Crit] rolled (max. +4).",
+          "tlCost": 5,
+          "range": 5,
+          "strength": 10,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "damage_per_crit",
+            "max": 4
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Battlefield Assistance",
+          "effect": "Another allied unit within 4 hexes Repairs [Damage 2].",
+          "type": "CMD",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "repair_ally",
+            "amount": 2,
+            "range": 4
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U07",
+      "set": "Deluxe Set 01",
+      "name": "Zaku I",
+      "shortName": "Zaku I",
+      "model": "MS-05B",
+      "signature": "Early Prototype",
+      "traits": [
+        "Zeon",
+        "Mass Produced"
+      ],
+      "hp": 9,
+      "vp": 5,
+      "tl": 1,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "Knuckle Shield",
+          "effect": "",
+          "crit": "Push 2 the target.",
+          "tlCost": 2,
+          "range": 1,
+          "strength": 3,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "push",
+            "amount": 2
+          }
+        },
+        {
+          "name": "Zaku Bazooka",
+          "effect": "",
+          "crit": "[Damage +1].",
+          "tlCost": 3,
+          "range": 3,
+          "strength": 5,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "bonus_damage",
+            "amount": 1
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Push Through",
+          "effect": "Move 1. Push 2 an adjacent enemy unit.",
+          "type": "CMD",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "move_then_push",
+            "amount": 1,
+            "push": 2
+          }
+        },
+        {
+          "name": "Basic Model",
+          "effect": "When this unit is defeated: It takes 1 less [Timeline] penalty.",
+          "type": "RSP",
+          "abilityData": {
+            "type": "basic_model",
+            "amount": 1
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U08",
+      "set": "Deluxe Set 01",
+      "name": "Rick Dom",
+      "shortName": "Rick Dom",
+      "model": "MS-09R",
+      "signature": "Charging Bulwark",
+      "traits": [
+        "Zeon",
+        "Mass Produced"
+      ],
+      "hp": 12,
+      "vp": 6,
+      "tl": 3,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "Heat Saber",
+          "effect": "",
+          "crit": "[Slow] the target.",
+          "tlCost": 2,
+          "range": 1,
+          "strength": 4,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "slow"
+          }
+        },
+        {
+          "name": "Giant Bazooka",
+          "effect": "[After Attack Roll] Destroy 1 Upgrade on the target.",
+          "crit": "[Damage +1].",
+          "tlCost": 4,
+          "range": 4,
+          "strength": 7,
+          "effectData": {
+            "trigger": "after_attack_roll",
+            "type": "destroy_upgrade",
+            "amount": 1
+          },
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "bonus_damage",
+            "amount": 1
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Tri-Star Assault",
+          "effect": "[After Combat Damage] If an enemy within [Range 4] attacked another ally, deal [Damage 3] to that enemy.",
+          "type": "RSP",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "tri_star",
+            "amount": 3,
+            "range": 4
+          }
+        },
+        {
+          "name": "Hover",
+          "effect": "This unit ignores terrain movement penalties.",
+          "type": "ONG",
+          "abilityData": {
+            "type": "hover"
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U09",
+      "set": "Deluxe Set 01",
+      "name": "Zeong",
+      "shortName": "Zeong",
+      "model": "MSN-02",
+      "signature": "Zeon's Final Weapon",
+      "traits": [
+        "Char Aznable",
+        "Zeon"
+      ],
+      "hp": 13,
+      "vp": 9,
+      "tl": 3,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "Waist Mega Particle Cannon",
+          "effect": "",
+          "crit": "[Slow] the target.",
+          "tlCost": 2,
+          "range": 2,
+          "strength": 4,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "slow"
+          }
+        },
+        {
+          "name": "Arm Mega Particle Cannon",
+          "effect": "[Before Attack Roll] Once per attack, this unit may spend up to [Energy 1] to gain [Strength +2] this attack.",
+          "crit": "[Damage +1].",
+          "tlCost": 4,
+          "range": 3,
+          "strength": 6,
+          "effectData": {
+            "trigger": "before_attack_roll",
+            "type": "energy_for_strength",
+            "amount": 2,
+            "max": 1
+          },
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "bonus_damage",
+            "amount": 1
+          },
+          "area": "pattern",
+          "areaCells": [[1, 1], [2, 1], [1, 2], [0, 2], [0, 1], [1, 0], [2, 0]]
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Emergency Escape",
+          "effect": "When this unit would be defeated: Remove all [Damage] from it and it Transforms into Zeong Head instead.",
+          "type": "RSP",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "transform_on_defeat",
+            "into": "DX01-U09A"
+          }
+        },
+        {
+          "name": "Judgement of Zeon",
+          "effect": "Increase the non-combat [Damage] dealt to enemies by this unit and other allied Zeon units within 4 hexes of it by 1.",
+          "type": "ONG",
+          "abilityData": {
+            "type": "noncombat_damage_bonus",
+            "amount": 1,
+            "range": 4,
+            "trait": "Zeon"
+          }
+        },
+        {
+          "name": "Hover",
+          "effect": "This unit ignores terrain movement penalties.",
+          "type": "ONG",
+          "abilityData": {
+            "type": "hover"
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U09A",
+      "set": "Deluxe Set 01",
+      "name": "Zeong Head",
+      "shortName": "Zeong Head",
+      "model": "MSN-02",
+      "signature": "Zeon's Final Weapon",
+      "traits": [
+        "Char Aznable",
+        "Zeon"
+      ],
+      "hp": 3,
+      "vp": 9,
+      "tl": 3,
+      "provisionalStats": false,
+      "form": "DX01-U09",
+      "weapons": [
+        {
+          "name": "Head Mega Particle Cannon",
+          "effect": "[Accuracy +1].",
+          "crit": "[Damage +2].",
+          "tlCost": 2,
+          "range": 3,
+          "strength": 4,
+          "effectData": {
+            "trigger": "always",
+            "type": "accuracy_bonus",
+            "amount": 1
+          },
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "bonus_damage",
+            "amount": 2
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Vengeful Echo",
+          "effect": "After this unit is defeated: It Transforms into Zeong (return Zeong to your Reserve).",
+          "type": "RSP",
+          "abilityData": {
+            "type": "transform_after_defeat",
+            "into": "DX01-U09"
+          }
+        },
+        {
+          "name": "Judgement of Zeon",
+          "effect": "Increase the non-combat [Damage] dealt to enemies by this unit and other allied Zeon units within 4 hexes of it by 1.",
+          "type": "ONG",
+          "abilityData": {
+            "type": "noncombat_damage_bonus",
+            "amount": 1,
+            "range": 4,
+            "trait": "Zeon"
+          }
+        },
+        {
+          "name": "Hover",
+          "effect": "This unit ignores terrain movement penalties.",
+          "type": "ONG",
+          "abilityData": {
+            "type": "hover"
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U10",
+      "set": "Deluxe Set 01",
+      "name": "Zaku Minelayer",
+      "shortName": "Minelayer",
+      "model": "MS-06F",
+      "signature": "Minefield Architect",
+      "traits": [
+        "Zeon"
+      ],
+      "hp": 12,
+      "vp": 7,
+      "tl": 2,
+      "provisionalStats": false,
+      "components": {
+        "space_mine": 6
+      },
+      "weapons": [
+        {
+          "name": "Heat Hawk",
+          "effect": "",
+          "crit": "[Disarm] the target.",
+          "tlCost": 2,
+          "range": 1,
+          "strength": 3,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "disarm"
+          }
+        },
+        {
+          "name": "Machine Gun",
+          "effect": "",
+          "crit": "Push 2 the target.",
+          "tlCost": 3,
+          "range": 3,
+          "strength": 5,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "push",
+            "amount": 2
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Mine Cluster",
+          "effect": "Deploy up to 2 Space Mines on empty hexes within [Range 3].",
+          "type": "CMD",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "deploy_mines",
+            "amount": 2,
+            "range": 3
+          }
+        },
+        {
+          "name": "Mine Pack Thrusters",
+          "effect": "Move 1 towards or away from an allied Space Mine within [Range 3]. Add any number of allied Space Mines this unit is on or adjacent to to its supply.",
+          "type": "CMD",
+          "abilityData": {
+            "type": "mine_thrusters",
+            "amount": 1,
+            "range": 3
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U11",
+      "set": "Deluxe Set 01",
+      "name": "Oggo",
+      "shortName": "Oggo",
+      "model": "MP-02A",
+      "signature": "Last Reserves",
+      "traits": [
+        "Zeon",
+        "Mass Produced"
+      ],
+      "hp": 8,
+      "vp": 5,
+      "tl": 2,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "120mm Machine Gun",
+          "effect": "",
+          "crit": "[Disarm] the target.",
+          "tlCost": 2,
+          "range": 3,
+          "strength": 3,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "disarm"
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Saturated Fire",
+          "effect": "120mm Machine Gun targets an additional enemy within [Range 3] this activation.",
+          "type": "CMD",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "extra_target",
+            "weapon": "120mm Machine Gun",
+            "amount": 1,
+            "range": 3
+          }
+        },
+        {
+          "name": "Artillery Support",
+          "effect": "[After Combat Damage] Deal [Damage 1] to each enemy within [Range 3] that was attacked by another ally.",
+          "type": "RSP",
+          "abilityData": {
+            "type": "artillery_support",
+            "amount": 1,
+            "range": 3
+          }
+        },
+        {
+          "name": "Hover",
+          "effect": "This unit ignores terrain movement penalties.",
+          "type": "ONG",
+          "abilityData": {
+            "type": "hover"
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U12",
+      "set": "Deluxe Set 01",
+      "name": "Musai",
+      "shortName": "Musai",
+      "model": "",
+      "signature": "Light Cruiser",
+      "traits": [
+        "Zeon",
+        "Carrier"
+      ],
+      "hp": 20,
+      "vp": 12,
+      "tl": 5,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "Twin Mega Particle Gun",
+          "effect": "[Strength +3] when targeting Carriers.",
+          "crit": "[Damage +1] for each [Crit] rolled (max. +4).",
+          "tlCost": 5,
+          "range": 5,
+          "strength": 13,
+          "effectData": {
+            "trigger": "always",
+            "type": "strength_vs_carrier",
+            "amount": 3
+          },
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "damage_per_crit",
+            "max": 4
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Call to Arms",
+          "effect": "Another allied unit within 4 hexes deals [Damage 2] to an enemy unit within [Range 2] of it.",
+          "type": "CMD",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "ally_deals_damage",
+            "amount": 2,
+            "range": 4
+          }
+        }
+      ],
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U05A",
+      "set": "Deluxe Set 01",
+      "name": "Ball",
+      "shortName": "Ball",
+      "model": "RB-79",
+      "signature": "Tactical Pod",
+      "traits": [
+        "Earth Federation",
+        "Mass Produced",
+        "Reinforcement"
+      ],
+      "hp": 5,
+      "vp": 5,
+      "tl": 2,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "180mm Cannon",
+          "effect": "",
+          "crit": "Gain [Energy 1].",
+          "tlCost": 2,
+          "range": 3,
+          "strength": 3,
+          "critData": {
+            "trigger": "after_combat_damage",
+            "type": "gain_upgrade",
+            "upgradeType": "energy",
+            "amount": 1
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Emergency Repairs",
+          "effect": "Another allied unit within [Range 3] Repairs [Damage 1] for each Garrison you've Rescued.",
+          "type": "CMD",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "repair_ally_per_rescue",
+            "amount": 1,
+            "range": 3
+          }
+        },
+        {
+          "name": "Attitude Control Vernier",
+          "effect": "After this unit Rescues a Garrison: Move 2.",
+          "type": "RSP",
+          "abilityData": {
+            "type": "move_after_rescue",
+            "amount": 2
+          }
+        },
+        {
+          "name": "Hover",
+          "effect": "This unit ignores terrain movement penalties.",
+          "type": "ONG",
+          "abilityData": {
+            "type": "hover"
+          }
+        }
+      ],
+      "reinforcement": true,
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
+      "cardId": "DX01-U11A",
+      "set": "Deluxe Set 01",
+      "name": "Oggo",
+      "shortName": "Oggo",
+      "model": "MP-02A",
+      "signature": "Last Reserves",
+      "traits": [
+        "Zeon",
+        "Mass Produced",
+        "Reinforcement"
+      ],
+      "hp": 4,
+      "vp": 5,
+      "tl": 2,
+      "provisionalStats": false,
+      "weapons": [
+        {
+          "name": "120mm Machine Gun",
+          "effect": "",
+          "crit": "[Disarm] the target.",
+          "tlCost": 2,
+          "range": 3,
+          "strength": 3,
+          "critData": {
+            "trigger": "after_attack_roll",
+            "type": "disarm"
+          }
+        }
+      ],
+      "abilities": [
+        {
+          "name": "Saturated Fire",
+          "effect": "120mm Machine Gun targets an additional enemy within [Range 3] this activation.",
+          "type": "CMD",
+          "energyCost": 1,
+          "abilityData": {
+            "type": "extra_target",
+            "weapon": "120mm Machine Gun",
+            "amount": 1,
+            "range": 3
+          }
+        },
+        {
+          "name": "Artillery Support",
+          "effect": "[After Combat Damage] Deal [Damage 1] to each enemy within [Range 3] that was attacked by another ally.",
+          "type": "RSP",
+          "abilityData": {
+            "type": "artillery_support",
+            "amount": 1,
+            "range": 3
+          }
+        },
+        {
+          "name": "Hover",
+          "effect": "This unit ignores terrain movement penalties.",
+          "type": "ONG",
+          "abilityData": {
+            "type": "hover"
+          }
+        }
+      ],
+      "reinforcement": true,
+      "statsSource": "https://global.bandai-hobby.net/en-us/site/gundam-assemble/unitlist/"
+    },
+    {
       "cardId": "DM01-U01",
       "set": "Demo (pre-lanzamiento)",
       "name": "Gundam",
