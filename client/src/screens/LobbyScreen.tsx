@@ -43,8 +43,6 @@ interface LobbyScreenProps {
   onOpenReplay: (id: string) => void
 }
 
-// Modo mesa: desactivado por ahora; se enseña solo con VITE_MESA_ENABLED=1
-const MESA_ENABLED = import.meta.env.VITE_MESA_ENABLED === '1'
 // Sandbox de pruebas: en desarrollo o con VITE_SANDBOX_ENABLED=1
 const SANDBOX_ENABLED = import.meta.env.DEV || import.meta.env.VITE_SANDBOX_ENABLED === '1'
 
@@ -65,7 +63,7 @@ export function LobbyScreen({
   // Contra la máquina también deja elegir mapa y tamaño antes de empezar
   const [botSetup, setBotSetup] = useState(false)
   const [botLevel, setBotLevel] = useState<'facil' | 'normal' | 'dificil' | 'experto'>('normal')
-  // Modo mesa: apuntar una partida real y recibir consejos
+  // Registro de partidas físicas (modo mesa): apuntar una partida real jugada a jugada
   const [mesaSetup, setMesaSetup] = useState(false)
   const [rivalName, setRivalName] = useState('')
   // Sandbox: unidades elegidas para cada bando
@@ -132,7 +130,7 @@ export function LobbyScreen({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 360, overflowY: 'auto' }}>
                   {replays.map(r => {
                     const me = r.mySide ?? null
-                    const result = !r.winner ? 'Empate' : me ? (r.winner === me ? 'Victoria' : 'Derrota') : `Gana ${r.players[r.winner]}`
+                    const result = !r.winner ? (r.physical && r.winReason.startsWith('Registro') ? 'Sin terminar' : 'Empate') : me ? (r.winner === me ? 'Victoria' : 'Derrota') : `Gana ${r.players[r.winner]}`
                     const color = !r.winner ? C.textSoft : me ? (r.winner === me ? C.amber : C.enemy) : C.text
                     return (
                       <button key={r.id} type="button" onClick={() => onOpenReplay(r.id)}
@@ -140,7 +138,7 @@ export function LobbyScreen({
                         <MapThumb mapId={r.mapId} size={44} />
                         <span style={{ display: 'flex', flexDirection: 'column', gap: 2, flex: 1, minWidth: 0 }}>
                           <b style={{ fontFamily: FONT.display, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.players.player1} vs {r.players.player2}</b>
-                          <span style={{ fontSize: 11.5, color: C.textSoft }}>{new Date(r.createdAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })} · {r.steps} {r.steps === 1 ? 'paso' : 'pasos'}{r.vsBot ? ' · contra la máquina' : ''}</span>
+                          <span style={{ fontSize: 11.5, color: C.textSoft }}>{new Date(r.createdAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })} · {r.steps} {r.steps === 1 ? 'paso' : 'pasos'}{r.vsBot ? ' · contra la máquina' : ''}{r.physical ? ' · partida física' : ''}</span>
                         </span>
                         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
                           <span style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 13, color, textTransform: 'uppercase' }}>{result}</span>
@@ -195,10 +193,11 @@ export function LobbyScreen({
               </div>
             ) : lobbyMode === 'main' && mesaSetup ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                <span style={{ fontFamily: FONT.display, fontSize: 17, fontWeight: 700 }}>Modo mesa</span>
+                <span style={{ fontFamily: FONT.display, fontSize: 17, fontWeight: 700 }}>Registrar partida física</span>
                 <span style={{ fontSize: 13, color: C.textSoft, lineHeight: 1.5 }}>
-                  Para una partida con miniaturas en una mesa real. Eliges tu escuadra y tu mazo y la escuadra del rival (su mazo no se ve).
-                  Durante la partida apuntas lo que hacéis los dos y los dados que salen, y el consejero te dice la mejor jugada en cada momento.
+                  Para una partida con miniaturas en una mesa real. Antes de empezar apuntas la escuadra y el mazo de los dos.
+                  Durante la partida apuntas cada jugada de los dos, las cartas que roba cada uno y los dados que salen; la app comprueba que todo sea legal.
+                  Al acabar (o si la dejáis a medias, con "Terminar registro") se guarda en tus Repeticiones y sirve para entrenar a la IA.
                 </span>
                 <label htmlFor="rival-name" style={eyebrow}>Nombre del rival</label>
                 <input id="rival-name" value={rivalName} onChange={e => setRivalName(e.target.value)} placeholder="Rival" maxLength={32} style={input} />
@@ -249,10 +248,8 @@ export function LobbyScreen({
                   title="Buscar partida" text="Contra otro jugador conectado. Escuadras de 3." />
                 <ModeOption disabled={!canPlay} onClick={() => setBotSetup(true)} icon="◎"
                   title="Contra la máquina" text="Práctica contra la IA: eliges tamaño de escuadra y dificultad." />
-                {MESA_ENABLED && (
-                  <ModeOption disabled={!canPlay} onClick={() => setMesaSetup(true)} icon="▦"
-                    title="Modo mesa" text="Juegas en una mesa real: apuntas la partida y el consejero te dice la mejor jugada." />
-                )}
+                <ModeOption disabled={!canPlay} onClick={() => setMesaSetup(true)} icon="▦"
+                  title="Registrar partida física" text="Juegas en una mesa real y apuntas cada jugada. Se guarda y sirve para entrenar a la IA." />
                 {SANDBOX_ENABLED && onCreateSandbox && (
                   <ModeOption disabled={!connected} onClick={() => setSandboxSetup(true)} icon="⚙"
                     title="Sandbox de pruebas" text="Llevas los dos bandos y editas la partida para probar reglas, habilidades y cartas." />

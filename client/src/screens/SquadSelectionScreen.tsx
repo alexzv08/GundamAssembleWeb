@@ -29,9 +29,9 @@ interface SquadSelectionScreenProps {
   onSetSquadStep: (step: 'units' | 'deck') => void
   squadSubmitted: boolean
   onConfirm: (unitCardIds: string[], cardIds: string[]) => void
-  /** Modo mesa, primer paso: escuadra del rival (sin mazo, que es oculto) */
+  /** Modo mesa (registro de partidas físicas), primeros pasos: escuadra y mazo del rival */
   rivalStep?: { name: string; first: 'player1' | 'player2'; onFirst: (p: 'player1' | 'player2') => void }
-  /** Modo mesa: muestra los tres pasos (rival, tu escuadra, tu mazo) */
+  /** Modo mesa: muestra los cuatro pasos (escuadra y mazo del rival, tu escuadra, tu mazo) */
   mesa?: boolean
 }
 
@@ -78,15 +78,16 @@ export function SquadSelectionScreen({
   const header = (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
       <div>
-        <h1 style={{ fontSize: 24, color: C.text }}>{rivalStep ? 'Escuadra del rival' : squadStep === 'units' ? 'Elige tu escuadra' : 'Mazo de Tactics'}</h1>
-        <div style={{ ...eyebrow, color: rivalStep ? C.enemy : C.ally }}>{rivalStep ? `${rivalStep.name} · su mazo queda oculto` : playerName}</div>
+        <h1 style={{ fontSize: 24, color: C.text }}>{rivalStep ? (squadStep === 'units' ? 'Escuadra del rival' : 'Mazo del rival') : squadStep === 'units' ? 'Elige tu escuadra' : 'Mazo de Tactics'}</h1>
+        <div style={{ ...eyebrow, color: rivalStep ? C.enemy : C.ally }}>{rivalStep ? rivalStep.name : playerName}</div>
       </div>
       <ol style={{ marginLeft: 'auto', display: 'flex', gap: 6, listStyle: 'none' }} aria-label="Pasos">
-        {(mesa ? ['rival', 'units', 'deck'] as const : ['units', 'deck'] as const).map((s, i) => {
-          const current = rivalStep ? s === 'rival' : s === squadStep
+        {(mesa ? ['rival', 'rivalDeck', 'units', 'deck'] as const : ['units', 'deck'] as const).map((s, i) => {
+          const current = rivalStep ? s === (squadStep === 'units' ? 'rival' : 'rivalDeck') : s === squadStep
+          const label = { rival: 'Escuadra rival', rivalDeck: 'Mazo rival', units: mesa ? 'Tu escuadra' : 'Escuadra', deck: mesa ? 'Tu mazo' : 'Mazo' }[s]
           return (
             <li key={s} style={{ ...chip(current ? C.amber : C.textDim), padding: '3px 8px', fontSize: 10.5 }}>
-              {i + 1} · {s === 'rival' ? 'Rival' : s === 'units' ? (mesa ? 'Tu escuadra' : 'Escuadra') : (mesa ? 'Tu mazo' : 'Mazo')}
+              {i + 1} · {label}
             </li>
           )
         })}
@@ -260,9 +261,9 @@ export function SquadSelectionScreen({
                       style={{ ...button(rivalStep.first === p ? 'primary' : 'subtle'), padding: '6px 10px' }}>{p === 'player1' ? 'Yo' : rivalStep.name}</button>
                   ))}
                 </div>
-                <button disabled={squadError !== null || squadSubmitted} onClick={() => onConfirm(selectedSquad, [])}
-                  style={{ ...button('amber', squadError !== null || squadSubmitted), padding: '10px 22px', fontSize: 14, fontWeight: 600 }}>
-                  Siguiente: tu escuadra
+                <button disabled={squadError !== null} onClick={() => onSetSquadStep('deck')}
+                  style={{ ...button('amber', squadError !== null), padding: '10px 22px', fontSize: 14, fontWeight: 600 }}>
+                  Elegir su mazo
                 </button>
               </>
             ) : (
@@ -280,7 +281,7 @@ export function SquadSelectionScreen({
             {squadSubmitted
               ? <span style={{ color: C.ok, fontSize: 13.5 }}>{mesa ? 'Selección confirmada. Preparando la mesa…' : 'Selección confirmada. Esperando al rival…'}</span>
               : <button disabled={!canConfirm} onClick={() => onConfirm(selectedSquad, selectedDeck)}
-                  style={{ ...button('amber', !canConfirm), padding: '10px 22px', fontSize: 14, fontWeight: 600 }}>Confirmar y entrar</button>}
+                  style={{ ...button('amber', !canConfirm), padding: '10px 22px', fontSize: 14, fontWeight: 600 }}>{rivalStep ? 'Siguiente: tu escuadra' : 'Confirmar y entrar'}</button>}
           </>
         )}
       </div>

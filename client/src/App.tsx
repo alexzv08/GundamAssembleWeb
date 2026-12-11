@@ -24,7 +24,7 @@ import { AdvisorPanel } from './components/ui/AdvisorPanel'
 import { DiceEntry } from './components/ui/DiceEntry'
 import { SandboxPanel, type SandboxMoving } from './components/ui/SandboxPanel'
 import { MesaBar } from './components/ui/MesaBar'
-import { mesaHand } from './game/mesa'
+import { mesaHand, mesaResume } from './game/mesa'
 import { DrawPicker } from './components/ui/DrawPicker'
 import { useIsMobile } from './game/useIsMobile'
 import { myFollowUp, followUpMoveHexes, followUpAttackHexes } from './game/followUp'
@@ -104,7 +104,11 @@ export default function App() {
   const [rivalFirst, setRivalFirst] = useState<'player1' | 'player2'>('player1')
   const [mesaRivalName, setMesaRivalName] = useState('Rival')
   // Modo mesa: selector de cartas robadas abierto (se abre solo cuando hay robos pendientes)
-  const [drawLater, setDrawLater] = useState<number | null>(null)
+  const [drawLater, setDrawLater] = useState<string | null>(null)
+  // Bando con cartas robadas por elegir (primero el tuyo)
+  const pickSide = gameState?.mesa && seatId
+    ? [seatId, seatId === 'player1' ? 'player2' as const : 'player1' as const].find(p => (gameState.players[p].tactics.toPick ?? 0) > 0) ?? null
+    : null
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null)
   const [panelUnitId, setPanelUnitId] = useState<string | null>(null)
   const [selectionMode, setSelectionMode] = useState<SelectionMode>('none')
@@ -325,7 +329,8 @@ export default function App() {
   useEffect(() => {
     socket.on('connect', () => {
       setConnected(true)
-      const saved = sessionStorage.getItem('reconnectData')
+      // Registro de partidas físicas: también se retoma si el móvil cerró la pestaña
+      const saved = sessionStorage.getItem('reconnectData') ?? mesaResume.get()
       if (saved) {
         try {
           const { roomId, playerId } = JSON.parse(saved)
@@ -396,10 +401,21 @@ export default function App() {
       setSpectating(false)
       setSpectators(0)
       sessionStorage.setItem('reconnectData', JSON.stringify({ roomId: rId, playerId }))
+      if (mesa) mesaResume.set(JSON.stringify({ roomId: rId, playerId }))
       setScreen('squad_selection')
     })
 
     socket.on('SQUAD_ACCEPTED', () => setSquadSubmitted(true))
+    // Registro de partida física terminado (guardado aunque no haya acabado)
+    socket.on('MESA_FINISHED', ({ replayId: rid }: { replayId: string | null }) => {
+      sessionStorage.removeItem('reconnectData')
+      mesaResume.clear()
+      setGameState(null)
+      setMyPlayerId(null)
+      setPanelUnitId(null)
+      setScreen('lobby')
+      addToast(rid ? 'Partida guardada. La tienes en Repeticiones.' : 'Registro cerrado (no había jugadas que guardar)', C.ok, 5000)
+    })
     // Modo mesa: escuadra del rival aceptada → ahora la tuya
     socket.on('MESA_RIVAL_ACCEPTED', () => { setMesaPhase('mine'); setSelectedSquad([]); setSelectedDeck([]); setSquadStep('units') })
     socket.on('CHAT_MESSAGE', (m: ChatMessage) => { setChat(prev => [...prev.slice(-99), m]); sfx.chat() })
@@ -490,6 +506,7 @@ export default function App() {
     })
 
     socket.on('GAME_OVER', ({ gameState, winner, reason, replayId: rid }: { gameState: GameState; winner: string | null; reason: string; replayId?: string | null }) => {
+      if (gameState.mesa) mesaResume.clear()
       setGameState(gameState)
       setReplayId(rid ?? null)
       setMessage(winner
@@ -540,6 +557,7 @@ export default function App() {
 
     socket.on('RECONNECT_FAILED', ({ message }: { message: string }) => {
       sessionStorage.removeItem('reconnectData')
+      mesaResume.clear()
       setMessage(message)
     })
 
@@ -552,7 +570,7 @@ export default function App() {
     return () => {
       socket.off('connect'); socket.off('disconnect'); socket.off('connect_error')
       socket.off('ROOM_CREATED'); socket.off('JOIN_ERROR'); socket.off('MATCH_SEARCHING')
-      socket.off('MATCH_CANCELLED'); socket.off('SQUAD_SELECTION_STARTED'); socket.off('SQUAD_ACCEPTED'); socket.off('MESA_RIVAL_ACCEPTED'); socket.off('GAME_STARTED')
+      socket.off('MATCH_CANCELLED'); socket.off('SQUAD_SELECTION_STARTED'); socket.off('SQUAD_ACCEPTED'); socket.off('MESA_RIVAL_ACCEPTED'); socket.off('MESA_FINISHED'); socket.off('GAME_STARTED')
       socket.off('CHAT_MESSAGE')
       socket.off('GAME_STATE_UPDATE'); socket.off('GAME_OVER'); socket.off('ACTION_ERROR')
       socket.off('OPPONENT_DISCONNECTED'); socket.off('OPPONENT_RECONNECTED'); socket.off('OPPONENT_ABANDONED')
@@ -1497,7 +1515,7 @@ export default function App() {
       onSetSquadStep={setSquadStep}
       squadSubmitted={squadSubmitted}
       onConfirm={(unitCardIds, cardIds) => mesaPhase === 'rival'
-        ? socket.emit('MESA_RIVAL', { unitCardIds, first: rivalFirst })
+        ? socket.emit('MESA_RIVAL', { unitCardIds, cardIds, first: rivalFirst })
         : socket.emit('SELECT_SQUAD', { unitCardIds, cardIds })}
       mesa={mesaPhase !== null}
       rivalStep={mesaPhase === 'rival' ? { name: mesaRivalName, first: rivalFirst, onFirst: setRivalFirst } : undefined}
@@ -1679,7 +1697,9 @@ export default function App() {
       {gameState.mesa && seatId && myPlayerId && !isFinished && (
         <MesaBar gameState={gameState} seatId={seatId} acting={myPlayerId} compact={isMobile}
           onUndo={() => socket.emit('MESA_UNDO')}
-          toPick={gameState.players[seatId].tactics.toPick ?? 0}
+          onFinish={() => socket.emit('MESA_FINISH')}
+          toPick={pickSide ? gameState.players[pickSide].tactics.toPick ?? 0 : 0}
+          pickName={pickSide && pickSide !== seatId ? gameState.players[pickSide].name : undefined}
           onPick={() => setDrawLater(null)}
           onNobodyResponds={() => setAutoPassSig(passSig)} />
       )}
@@ -1743,12 +1763,13 @@ export default function App() {
         )}
         <ToastContainer toasts={toasts} tooltip={tokenTooltip} />
 
-        {gameState.mesa && seatId && !isFinished && !gameState.pendingDice && (gameState.players[seatId].tactics.toPick ?? 0) > 0
-          && drawLater !== gameState.players[seatId].tactics.toPick && (
-          <DrawPicker key={gameState.players[seatId].tactics.toPick} compact={isMobile}
-            deck={gameState.players[seatId].tactics.deck} count={gameState.players[seatId].tactics.toPick ?? 0}
-            onLater={() => setDrawLater(gameState.players[seatId].tactics.toPick ?? 0)}
-            onConfirm={cardIds => socket.emit('GAME_ACTION', { action: { type: 'MESA_DRAW', cardIds } })} />
+        {gameState.mesa && seatId && pickSide && !isFinished && !gameState.pendingDice
+          && drawLater !== `${pickSide}:${gameState.players[pickSide].tactics.toPick}` && (
+          <DrawPicker key={`${pickSide}:${gameState.players[pickSide].tactics.toPick}`} compact={isMobile}
+            owner={pickSide === seatId ? undefined : gameState.players[pickSide].name}
+            deck={gameState.players[pickSide].tactics.deck} count={gameState.players[pickSide].tactics.toPick ?? 0}
+            onLater={() => setDrawLater(`${pickSide}:${gameState.players[pickSide].tactics.toPick}`)}
+            onConfirm={cardIds => socket.emit('GAME_ACTION', { action: { type: 'MESA_DRAW', cardIds, player: pickSide } })} />
         )}
 
         {(gameState.mesa || gameState.sandbox) && gameState.pendingDice && seatId && (
@@ -1910,12 +1931,13 @@ export default function App() {
           gameState={gameState}
           myPlayerId={seatId}
           rematch={rematch}
-          onRematch={myPlayerId ? () => { setRematch('sent'); socket.emit('REMATCH') } : undefined}
+          onRematch={myPlayerId && !gameState.mesa ? () => { setRematch('sent'); socket.emit('REMATCH') } : undefined}
           onWatchReplay={replayId ? () => openReplay(replayId) : undefined}
           onReturnToLobby={() => {
             if (spectating) socket.emit('STOP_SPECTATING')
             setSpectating(false)
             sessionStorage.removeItem('reconnectData')
+            if (gameState.mesa) mesaResume.clear()
             setScreen('lobby')
             setGameState(null)
             setMyPlayerId(null)
