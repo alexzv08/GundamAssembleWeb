@@ -1,0 +1,20 @@
+{
+  "games": 100,
+  "workers": 12,
+  "level": "experto",
+  "squads": 94,
+  "strategies": [
+    "equilibrada",
+    "agresion",
+    "control",
+    "velocidad"
+  ],
+  "maps": [
+    "AzureFang",
+    "DemoMap",
+    "OperationGravedigger",
+    "OperationLockdown"
+  ],
+  "total": 37600,
+  "started": "2026-12-11T08:31:26.630Z"
+}

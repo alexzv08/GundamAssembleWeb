@@ -42,6 +42,21 @@ export const DEFAULT_WEIGHTS: PlannerWeights = {
 let ACTIVE: PlannerWeights = DEFAULT_WEIGHTS
 export function setPlannerWeights(w: Partial<PlannerWeights>): void { ACTIVE = { ...DEFAULT_WEIGHTS, ...w } }
 
+// Estrategias del experto (las mismas que las de bot.ts para normal y difícil), como
+// cambios sobre los pesos activos:
+//   agresión  — daño y derribos por encima de todo; arriesga más y le importa menos el TL
+//   control   — Objetivos, Garrisons y no exponerse; ataca menos
+//   velocidad — el TL cuesta más: acciones baratas para activar más a menudo
+const STRATEGY_WEIGHTS: Record<string, Partial<PlannerWeights>> = {
+    equilibrada: {},
+    agresion: { damage: 1.4, kill: 1.5, objective: 0.6, approach: 0.08, safety: 0.3, offense: 1.1, tl: 0.5, garrison: 0.7, rescue: 0.6, cluster: 0.3 },
+    control: { damage: 0.75, kill: 0.85, objective: 1.8, approach: 0.3, safety: 1.0, offense: 0.3, garrison: 1.6, rescue: 1.7 },
+    velocidad: { tl: 1.3, approach: 0.25, safety: 0.5, energy: 0.1 },
+}
+export function plannerWeightsFor(strategy: string = 'equilibrada'): PlannerWeights {
+    return { ...ACTIVE, ...(STRATEGY_WEIGHTS[strategy] ?? {}) }
+}
+
 export interface PlanPart { label: string; value: number }
 export interface Plan {
     steps: GameAction[]

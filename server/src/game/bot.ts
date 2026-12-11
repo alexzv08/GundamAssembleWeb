@@ -4,7 +4,7 @@ import type { GameState, GameAction, PlayerId } from '../types'
 import { followUpReady, reachableFor, attackableHexes, attackableHexesWith, targetAt, canPlayResponseCard, rwsDeployHexes, baseOwnerAt, responseAbilityOptions } from './queries'
 import { previewAttack } from './combat'
 import { keyToHex, gridDistance, hexKey } from './hexGrid'
-import { planActivation } from './planner'
+import { planActivation, plannerWeightsFor } from './planner'
 import { loadUnitCatalog, loadTacticsCatalog, validateSquad, eligibleCards, requiredDeckSize } from './catalog'
 import { presetSquads, randomPreset } from './squads'
 import { bestCommand, bestExtraAttack, bestResponse, bestForcedMove, bestFollowUp } from './tactician'
@@ -295,7 +295,7 @@ export function chooseBotAction(s: GameState, player: PlayerId, rand: () => numb
         }
         // Experto: planifica la activación completa (planner.ts) y hace su primer paso
         if (level === 'experto') {
-            const plan = planActivation(s, player)[0]
+            const plan = planActivation(s, player, plannerWeightsFor(strategy))[0]
             if (plan) return plan.steps[0]
         }
         const smartMove = smartAction(s, player, rand, level === 'experto' ? 'dificil' : level, PROFILES[strategy])

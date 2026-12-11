@@ -259,3 +259,23 @@ describe('Federation Advance', () => {
 })
 
 const keyToHexT = (k: string) => { const [q, r] = k.split(',').map(Number); return { q, r } }
+
+describe('Estrategias del experto', () => {
+  it('cada estrategia cambia los pesos del planificador en su sentido', async () => {
+    const { plannerWeightsFor } = await import('../planner')
+    const eq = plannerWeightsFor('equilibrada'), ag = plannerWeightsFor('agresion'), co = plannerWeightsFor('control'), ve = plannerWeightsFor('velocidad')
+    expect(ag.damage).toBeGreaterThan(eq.damage); expect(ag.safety).toBeLessThan(eq.safety)
+    expect(co.objective).toBeGreaterThan(eq.objective); expect(co.safety).toBeGreaterThan(eq.safety)
+    expect(ve.tl).toBeGreaterThan(eq.tl)
+    expect(plannerWeightsFor('desconocida')).toEqual(eq)
+  })
+  it('agresión prefiere atacar y control prefiere capturar un Objetivo', async () => {
+    const { planActivation, plannerWeightsFor } = await import('../planner')
+    const zaku = cat('DX01-U07', 'player1', P)
+    const s = game([zaku, dummy('e', { q: 7, r: 4 }, { vp: 5 })])
+    s.board['1,4'].objectiveToken = { id: 'obj1', vpValue: 5, controlledBy: null }
+    const first = (st: string) => planActivation(s, 'player1', plannerWeightsFor(st))[0]
+    expect(first('agresion').steps.some(a => a.type === 'ATTACK')).toBe(true)
+    expect(first('control').parts.some(x => x.label.startsWith('Captura'))).toBe(true)
+  })
+})

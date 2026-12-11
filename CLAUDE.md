@@ -114,6 +114,9 @@ server/scripts/
   bot-match.ts            — enfrenta dos niveles de bot y da el % de victorias (npm run duelo; --ua/--ub 0 sin valorar Upgrades por unidad, --con ids solo escuadras con esas unidades o cartas)
   progress.ts             — barra de progreso de las simulaciones (duelo, self-play)
   upgrade-profile.ts      — tabla de lo que gana cada unidad con cada Upgrade
+  strategy-check.ts       — comprueba que las estrategias del experto juegan distinto (de dónde saca los VP, ataques, activaciones)
+  simulation.ts           — simulación de combates: cada escuadra predefinida × cada estrategia del experto × N partidas (varios procesos, reanudable y ampliable)
+  simulation-report.ts    — resume la simulación en summary.json (estrategias, mapas, bando, escuadras, unidades, cartas)
   tournament.ts           — torneo de estrategias por escuadra (npm run torneo / torneo:informe)
   socket-smoke.ts         — prueba de la capa Socket.IO sin Supabase (npm run smoke)
   seed-catalog.ts         — vuelca el catálogo a Supabase
@@ -579,3 +582,15 @@ Offset **odd-r** (pointy-top): `q` = columna, `r` = fila; las filas impares se d
 - **Resultado**: experto nuevo contra el anterior, 56,9 % ± 7,7 en 160 partidas con escuadras que llevan Torohachi, Delta Plus, Unicorn o Federation Advance (58,0 VP de media contra 54,2) y 53,8 % ± 7,7 con todas las escuadras; 0 rechazos. Self-play experto contra difícil 16/16; smoke completo.
 - **Tests**: 565 (7 nuevos en `ai.test.ts`: tabla, evaluación, Material Transfer, no repartir si ya está bien, acercar al Torohachi, Federation Advance, no exponer a un aliado tocado).
 - Archivos: `server/src/game/{upgradeValue,tactician,planner}.ts`, `server/scripts/{progress,upgrade-profile,bot-match,self-play,tournament}.ts`, `server/src/game/__tests__/ai.test.ts`, `GAMEPLAN.md`, `CLAUDE.md`.
+
+### 2026-12-11 — Estrategias en el bot experto
+- Antes las estrategias (agresión, control, velocidad) solo cambiaban los niveles normal y difícil; el experto jugaba siempre equilibrado. Ahora `plannerWeightsFor(strategy)` (planner.ts) cambia los pesos del planificador: agresión (daño y derribos, menos peligro y TL), control (Objetivos, Garrisons, no exponerse) y velocidad (el TL cuesta más).
+- `scripts/strategy-check.ts`: cada estrategia contra el experto equilibrado, 80 partidas con los mismos enfrentamientos y mapas. VP por partida de la estrategia (equilibrada contra sí misma como referencia): derribos 22,7 / agresión 27,5 / control 16,8 / velocidad 25,3; Garrisons 11,1 / 7,5 / 14,8 / 10,8; Objetivos 16,1 / 14,3 / 17,6 / 17,9. Victorias: 46 / 36 / 41 / 64 % (± 11).
+- Tests: 567 (2 nuevos en `ai.test.ts`).
+- Archivos: `server/src/game/{planner,bot}.ts`, `server/scripts/strategy-check.ts`, `server/src/game/__tests__/ai.test.ts`, `GAMEPLAN.md`, `CLAUDE.md`.
+
+### 2026-12-11 — Simulación de combates (fase 6)
+- `scripts/simulation.ts`: las 94 escuadras predefinidas × las 4 estrategias del experto × N partidas, experto contra experto. Las partidas van por parejas (mismo rival y mapa, una en cada bando) y los mapas rotan entre los 4 escenarios oficiales. Las tareas van por rondas (la ronda g juega la partida g de todas las combinaciones), así que un resultado a medias cubre todo por igual y se puede ampliar de 100 a 200 con el mismo `--out`. 12 procesos, ~6.000 partidas/h en un i9-9900K; resultados en JSONL por proceso y `progress.txt` con la barra de progreso. `scripts/simulation-report.ts` escribe `summary.json` con intervalos de Wilson del 95 %.
+- **Resultado** (37.600 partidas, 100 por escuadra y estrategia, 2 con error): velocidad 55,9 %, equilibrada 53,3 %, agresión 45,5 %, control 45,3 %. Velocidad es la mejor estrategia para 61 de las 94 escuadras y gana a las otras tres cara a cara. Escuadras: de 67 % (OYW 1) a 23 % (tres Torohachi). Ventaja de bando como mucho 52,5 % (Gravedigger). Guardados en `server/data/simulaciones/2026-12-11/` (`summary.json`, `meta.json`, `partidas.jsonl.gz`); informe publicado como artifact "Simulación de combates".
+- Pendiente: las 2 partidas con error ("Cannot read properties of null (reading 'q')", una unidad sin posición).
+- Archivos: `server/scripts/{simulation,simulation-report}.ts`, `server/data/simulaciones/2026-12-11/*`, `CLAUDE.md`.
